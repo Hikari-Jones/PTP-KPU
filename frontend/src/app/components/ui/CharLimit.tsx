@@ -12,7 +12,7 @@ export function CharLimit({ value, max, className = '', exact = false }: CharLim
 
   const tone = exact
     ? len === max
-      ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+      ? 'text-red-600 dark:text-red-400 font-bold'
       : 'text-slate-500 dark:text-slate-400'
     : atLimit
       ? 'text-red-600 dark:text-red-400 font-bold'

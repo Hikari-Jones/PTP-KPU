@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react'
 import { Files, Loader2, Trash2, UploadCloud, CheckCircle2, AlertCircle, X, RotateCcw } from 'lucide-react'
 import { request, message } from '../../../services/operations'
-import { filesApi } from '../../../services/api'
+import { filesApi, MAX_UPLOAD_SIZE_MB } from '../../../services/api'
 import { showToast as notify, withQuietFeedback } from '../../../services/activity'
 import { field, button } from '../ui/operations'
 import { CharLimit } from '../ui/CharLimit'
 
 /** Must match backend/app/api/v1/endpoints/files.py and MAX_UPLOAD_SIZE_MB. */
 const ALLOWED_EXTENSIONS = ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.csv', '.jpg', '.jpeg', '.png']
-const MAX_SIZE_MB = 25
+const MAX_SIZE_MB = MAX_UPLOAD_SIZE_MB
 const MAX_FILES = 50
 const PARALLEL_UPLOADS = 3
 

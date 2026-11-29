@@ -930,8 +930,15 @@ export const authApi = {
   },
 };
 
+export const MAX_UPLOAD_SIZE_MB = 20;
+export const MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024;
+export const ALLOWED_UPLOAD_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png';
+
 export const filesApi = {
   upload: async (file: File, category: string = 'realisasi'): Promise<FileUploadResponse> => {
+    if (file.size > MAX_UPLOAD_SIZE_BYTES) {
+      throw new Error(`Ukuran berkas melebihi batas maksimal ${MAX_UPLOAD_SIZE_MB} MB.`);
+    }
     const formData = new FormData();
     formData.append('file', file);
     formData.append('category', category);
@@ -949,6 +956,10 @@ export const filesApi = {
     });
 
     if (!res.ok) {
+      if (res.status === 413) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Ukuran berkas melebihi batas maksimal ${MAX_UPLOAD_SIZE_MB} MB.`);
+      }
       const err = await res.json().catch(() => ({ detail: 'Gagal mengunggah berkas ke server' }));
       throw new Error(err.detail || `Upload berkas gagal (${res.status})`);
     }

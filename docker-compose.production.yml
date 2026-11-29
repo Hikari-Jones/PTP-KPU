@@ -69,6 +69,7 @@ services:
       # Keep "false" until the office validates number format and signing authority.
       OFFICIAL_ISSUANCE_ENABLED: ${OFFICIAL_ISSUANCE_ENABLED:-false}
       ENABLE_API_DOCS: "false"
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-20}
       KIRANA_MODEL_DIR: /models
       # Free the AI model's ~3.5 GB after this many idle minutes (0 = never).
       KIRANA_IDLE_UNLOAD_MINUTES: ${KIRANA_IDLE_UNLOAD_MINUTES:-15}

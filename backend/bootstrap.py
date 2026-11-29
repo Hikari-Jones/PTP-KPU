@@ -12,9 +12,9 @@ import app.models
 async def main():
     nip = os.environ.get('BOOTSTRAP_ADMIN_NIP') or input('Administrator NIP: ').strip()
     name = os.environ.get('BOOTSTRAP_ADMIN_NAME') or input('Administrator name: ').strip()
-    password = os.environ.get('BOOTSTRAP_ADMIN_PASSWORD') or getpass.getpass('Administrator password (12+ characters): ')
-    if len(password) < 12:
-        raise ValueError('Bootstrap password must have at least 12 characters')
+    password = os.environ.get('BOOTSTRAP_ADMIN_PASSWORD') or getpass.getpass('Administrator password (8+ characters): ')
+    if len(password) < 8:
+        raise ValueError('Bootstrap password must have at least 8 characters')
     account = PegawaiCreate(nip=nip, nama=name, password=password, role='Admin')
     if not account.nama.strip(): raise ValueError('Administrator name is required')
     try:

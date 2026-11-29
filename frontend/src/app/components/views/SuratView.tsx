@@ -25,7 +25,7 @@ import {
 } from "lucide-react"
 import type { SuratKeluar, KodeKlasifikasiArsip, JenisSurat } from "../../../types"
 import { request, download, message } from "../../../services/operations"
-import { createKlasifikasi, filesApi } from "../../../services/api"
+import { createKlasifikasi, filesApi, MAX_UPLOAD_SIZE_MB, MAX_UPLOAD_SIZE_BYTES } from "../../../services/api"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import { Badge } from "../ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table"
@@ -1567,7 +1567,16 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
                 <input
                   type="file"
                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                  onChange={(e) => setLaporanFile(e.target.files?.[0] ?? null)}
+                  onChange={(e) => {
+                    const picked = e.target.files?.[0] ?? null
+                    if (picked && picked.size > MAX_UPLOAD_SIZE_BYTES) {
+                      notify("error", `Ukuran berkas melebihi batas maksimal ${MAX_UPLOAD_SIZE_MB} MB.`)
+                      e.target.value = ""
+                      setLaporanFile(null)
+                      return
+                    }
+                    setLaporanFile(picked)
+                  }}
                   className={`${field} !w-auto text-xs`}
                 />
                 <button
@@ -1579,6 +1588,9 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
                   {detailTugas.laporan_file_id ? "Ganti Laporan" : "Unggah Laporan"}
                 </button>
               </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Format: PDF, DOC, DOCX, JPG, PNG · Ukuran maksimal berkas {MAX_UPLOAD_SIZE_MB} MB.
+              </p>
             </div>
 
             <div className="space-y-1.5">

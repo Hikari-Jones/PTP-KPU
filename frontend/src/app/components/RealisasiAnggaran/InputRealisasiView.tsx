@@ -11,6 +11,9 @@ import {
   realisasiAnggaranApi,
   tahunAnggaranApi,
   filesApi,
+  MAX_UPLOAD_SIZE_MB,
+  MAX_UPLOAD_SIZE_BYTES,
+  ALLOWED_UPLOAD_ACCEPT,
 } from "../../../services/api"
 import {
   formatCurrencyInput,
@@ -125,8 +128,9 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
       return
     }
 
-    if (file.size > 25 * 1024 * 1024) {
-      setUploadError("Ukuran berkas melebihi batas maksimal 25 MB.")
+    if (file.size > MAX_UPLOAD_SIZE_BYTES) {
+      setUploadError(`Ukuran berkas melebihi batas maksimal ${MAX_UPLOAD_SIZE_MB} MB.`)
+      e.target.value = ""
       return
     }
 
@@ -525,16 +529,21 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
 
           {/* Baris 4: Lampiran Bukti Transaksi */}
           <div className="space-y-1.5 pt-1">
-            <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
-              Lampiran Bukti Transaksi (Kuitansi / SPJ / Nota)
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
+                Lampiran Bukti Transaksi (Kuitansi / SPJ / Nota)
+              </label>
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Maks. {MAX_UPLOAD_SIZE_MB} MB
+              </span>
+            </div>
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-3">
                 <input
                   type="file"
                   id="input-bukti-file"
                   className="hidden"
-                  accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png"
+                  accept={ALLOWED_UPLOAD_ACCEPT}
                   onChange={handleFileSelect}
                   disabled={isSubmitting || isUploading}
                 />
@@ -576,7 +585,7 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
                   </div>
                 ) : (
                   <span className={`text-[11px] ${isDark ? "text-slate-400" : "text-slate-500"}`}>
-                    PDF, DOCX, XLSX, JPG, PNG (Maks. 25 MB)
+                    PDF, DOCX, XLSX, JPG, PNG (Maks. {MAX_UPLOAD_SIZE_MB} MB)
                   </span>
                 )}
               </div>

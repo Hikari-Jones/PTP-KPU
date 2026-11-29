@@ -9,6 +9,9 @@ import {
   realisasiAnggaranApi,
   tahunAnggaranApi,
   filesApi,
+  MAX_UPLOAD_SIZE_MB,
+  MAX_UPLOAD_SIZE_BYTES,
+  ALLOWED_UPLOAD_ACCEPT,
 } from "../../../services/api"
 import {
   formatCurrencyInput,
@@ -147,8 +150,9 @@ export function TambahRealisasiModal({ isOpen, onClose, onSuccess, theme }: Prop
       return
     }
 
-    if (file.size > 25 * 1024 * 1024) {
-      setUploadError("Ukuran berkas melebihi batas maksimal 25 MB.")
+    if (file.size > MAX_UPLOAD_SIZE_BYTES) {
+      setUploadError(`Ukuran berkas melebihi batas maksimal ${MAX_UPLOAD_SIZE_MB} MB.`)
+      e.target.value = ""
       return
     }
 
@@ -551,20 +555,25 @@ export function TambahRealisasiModal({ isOpen, onClose, onSuccess, theme }: Prop
 
           {/* Upload Bukti Transaksi */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <label className={`font-bold block ${isDark ? "text-white" : "text-black"}`}>
                 Lampiran Bukti Transaksi (Kuitansi / SPJ / Nota)
               </label>
-              {fileName && (
-                <button
-                  type="button"
-                  onClick={handleHapusFile}
-                  disabled={isSubmitting || isUploading}
-                  className="text-[11px] text-red-500 hover:underline font-semibold cursor-pointer"
-                >
-                  Hapus Berkas
-                </button>
-              )}
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Maks. {MAX_UPLOAD_SIZE_MB} MB
+                </span>
+                {fileName && (
+                  <button
+                    type="button"
+                    onClick={handleHapusFile}
+                    disabled={isSubmitting || isUploading}
+                    className="text-[11px] text-red-500 hover:underline font-semibold cursor-pointer"
+                  >
+                    Hapus Berkas
+                  </button>
+                )}
+              </div>
             </div>
 
             <div
@@ -581,7 +590,7 @@ export function TambahRealisasiModal({ isOpen, onClose, onSuccess, theme }: Prop
               <input
                 type="file"
                 onChange={handleFileChange}
-                accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png"
+                accept={ALLOWED_UPLOAD_ACCEPT}
                 className="hidden"
                 id="bukti-file-input"
                 disabled={isSubmitting || isUploading}
@@ -616,7 +625,7 @@ export function TambahRealisasiModal({ isOpen, onClose, onSuccess, theme }: Prop
                       Pilih File Bukti Transaksi
                     </span>
                     <span className={`text-[10px] ${isDark ? "text-gray-400" : "text-slate-600"}`}>
-                      Format: PDF, Word, Excel, CSV, Gambar (Maks. 25 MB)
+                      Format: PDF, Word, Excel, CSV, Gambar (Maks. {MAX_UPLOAD_SIZE_MB} MB)
                     </span>
                   </>
                 )}

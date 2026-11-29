@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { request, download, message } from '../../../services/operations'
-import { filesApi } from '../../../services/api'
+import { filesApi, MAX_UPLOAD_SIZE_MB, MAX_UPLOAD_SIZE_BYTES, ALLOWED_UPLOAD_ACCEPT } from '../../../services/api'
 import type { RealisasiAnggaranResponse } from './types'
 import { CharLimit } from '../ui/CharLimit'
 
@@ -221,8 +221,29 @@ export function BudgetActions({ item, userId, canReview, onSuccess }: Props) {
             />
           </label>
           <label className="block font-semibold">
-            Ganti bukti
-            <input type="file" className={inputCls} onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            <span className="flex items-center justify-between gap-2">
+              <span>Ganti bukti</span>
+              <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">Maks. {MAX_UPLOAD_SIZE_MB} MB</span>
+            </span>
+            <input
+              type="file"
+              accept={ALLOWED_UPLOAD_ACCEPT}
+              className={inputCls}
+              onChange={(e) => {
+                const picked = e.target.files?.[0] || null
+                if (picked && picked.size > MAX_UPLOAD_SIZE_BYTES) {
+                  setError(`Ukuran berkas melebihi batas maksimal ${MAX_UPLOAD_SIZE_MB} MB.`)
+                  e.target.value = ''
+                  setFile(null)
+                  return
+                }
+                setError('')
+                setFile(picked)
+              }}
+            />
+            <span className="mt-0.5 block text-[10px] font-normal text-slate-500 dark:text-slate-400">
+              Format: PDF, Word, Excel, CSV, JPG, PNG · Ukuran maksimal {MAX_UPLOAD_SIZE_MB} MB.
+            </span>
           </label>
           <button
             type="button"

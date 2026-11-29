@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { request, download, message } from '../../../services/operations'
 import type { Employee } from '../../../services/operations'
-import { filesApi } from '../../../services/api'
+import { filesApi, MAX_UPLOAD_SIZE_MB, MAX_UPLOAD_SIZE_BYTES, ALLOWED_UPLOAD_ACCEPT } from '../../../services/api'
 import { Workspace, field, button, useOperation } from '../ui/operations'
 import { CharLimit } from '../ui/CharLimit'
 import { useAuth } from '../../context/AuthContext'
@@ -407,15 +407,36 @@ export function SuratMenyuratModule({ theme, subTab = 'ringkasan', onNavigate }:
               </div>
 
               <div className="space-y-1.5 md:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Lampiran Berkas <span className="text-slate-400 font-normal">(Opsional)</span>
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Lampiran Berkas <span className="text-slate-400 font-normal">(Opsional)</span>
+                  </label>
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Maks. {MAX_UPLOAD_SIZE_MB} MB
+                  </span>
+                </div>
                 <input
                   ref={fileInputRef}
                   type="file"
-                  onChange={(e) => setFile(e.target.files?.[0] || null)}
+                  accept={ALLOWED_UPLOAD_ACCEPT}
+                  onChange={(e) => {
+                    const picked = e.target.files?.[0] || null
+                    if (picked && picked.size > MAX_UPLOAD_SIZE_BYTES) {
+                      const msg = `Ukuran berkas melebihi batas maksimal ${MAX_UPLOAD_SIZE_MB} MB.`
+                      setError(msg)
+                      notify('error', msg)
+                      e.target.value = ''
+                      setFile(null)
+                      return
+                    }
+                    setError('')
+                    setFile(picked)
+                  }}
                   className={`${field} file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-red-600 file:text-white file:cursor-pointer hover:file:bg-red-700`}
                 />
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Format didukung: PDF, Word, Excel, CSV, JPG, PNG · Ukuran maksimal berkas {MAX_UPLOAD_SIZE_MB} MB.
+                </p>
               </div>
             </div>
 

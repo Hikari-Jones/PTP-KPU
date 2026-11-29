@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     OFFICIAL_ISSUANCE_ENABLED: bool = False
     AUTHORITY_GRANTS: list[dict] = []
     UPLOAD_DIR: str = "uploads"
-    MAX_UPLOAD_SIZE_MB: int = 25
+    MAX_UPLOAD_SIZE_MB: int = 20
 
     class Config:
         # Absolute paths so scripts work from any folder. Later files override earlier
