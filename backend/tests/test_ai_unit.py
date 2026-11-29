@@ -70,6 +70,23 @@ class AssistantTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(closed, [True])
         self.assertEqual(ai._inference_slots._value, 2)
 
+    async def test_stream_emits_keepalive_during_slow_inference(self):
+        async def slow_generate(*args):
+            await asyncio.sleep(0.06)
+            yield {'type': 'token', 'text': 'Siap'}
+            yield {'type': 'done', 'model': 'test', 'used_database': False}
+
+        with patch.object(ai, '_run_agent', slow_generate), \
+             patch.object(ai, '_SSE_KEEPALIVE_SECONDS', 0.02):
+            response = await ai.chat_with_ai_stream(ai.ChatRequest(message='Halo'), USER)
+            raw_chunks = [chunk async for chunk in response.body_iterator]
+
+        self.assertIn(': keepalive\n\n', raw_chunks)
+        data_events = [json.loads(c[6:]) for c in raw_chunks if c.startswith('data: ')]
+        self.assertEqual([e['type'] for e in data_events], ['token', 'done'])
+        self.assertEqual(data_events[0]['text'], 'Siap')
+        self.assertEqual(ai._inference_slots._value, 2)
+
     async def test_concurrency_limit(self):
         for endpoint in [ai.chat_with_ai, ai.chat_with_ai_stream]:
             with patch.object(ai, '_inference_slots', asyncio.Semaphore(0)):
@@ -117,6 +134,81 @@ class AssistantTests(unittest.IsolatedAsyncioTestCase):
             result = [event async for event in kirana_agent.run_agent('Rekap', user=USER)]
         self.assertTrue(result[-1]['used_database'])
         self.assertIs(query.call_args.kwargs['user'], USER)
+
+    def test_topic_switch_drops_stale_history_while_preserving_followups(self):
+        anggaran_history = [
+            {'role': 'user', 'content': 'Berapa total pagu aktif dan realisasi anggaran 2026?'},
+            {'role': 'assistant', 'content': 'Total pagu aktif Rp 500.000.000, realisasi Rp 120.000.000.'},
+        ]
+        # Switching domain (Anggaran -> Surat) clears stale history
+        self.assertEqual(
+            kirana_agent._select_relevant_history('Tampilkan 5 surat keluar terbaru', anggaran_history),
+            [],
+        )
+        # Switching from Anggaran to unrelated general topic clears stale history
+        self.assertEqual(
+            kirana_agent._select_relevant_history('Apa itu inflasi ekonomi?', anggaran_history),
+            [],
+        )
+        # Fresh standalone same-domain query clears history so 3B calls query_database cleanly
+        self.assertEqual(
+            kirana_agent._select_relevant_history('Berapa sisa pagu belanja barang?', anggaran_history),
+            [],
+        )
+        # Genuine follow-up with reference cue preserves history
+        self.assertEqual(
+            len(kirana_agent._select_relevant_history('Rincikan anggaran tersebut per akun', anggaran_history)),
+            2,
+        )
+        # Draft revision follow-up preserves previous draft history
+        draft_history = [
+            {'role': 'user', 'content': 'Buatkan draf nota dinas pengadaan ATK'},
+            {'role': 'assistant', 'content': 'NOTA DINAS\nNomor: [nomor]'},
+        ]
+        self.assertEqual(
+            len(kirana_agent._select_relevant_history('Ubah sifat surat menjadi Penting', draft_history)),
+            2,
+        )
+
+    async def test_greeting_replies_naturally_without_calling_model(self):
+        called = False
+        async def fail_stream(*args, **kwargs):
+            nonlocal called
+            called = True
+            yield 'Siapa yang mau berkomunikasi?'
+
+        named_user = SimpleNamespace(id_pegawai=1, id_bagian=10, role='Operator', nama='Budi Santoso')
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_agent, '_stream_model', fail_stream):
+            events_out = [ev async for ev in kirana_agent.run_agent('halo', user=named_user)]
+
+        self.assertFalse(called)
+        text = ''.join(e['text'] for e in events_out if e['type'] == 'token')
+        self.assertIn('Halo, Budi Santoso!', text)
+        self.assertIn('KIRANA', text)
+        self.assertNotIn('berkomunikasi', text.lower())
+        self.assertFalse(events_out[-1]['used_database'])
+
+    async def test_rag_hides_fenced_and_raw_sql_queries_from_stream(self):
+        async def stream_with_fenced_sql(messages, **kwargs):
+            if len(messages) == 2:
+                for ch in ['Baik, saya cek:\n```sql\n', 'SELECT COUNT(*) FROM dokumen_arsip\n```']:
+                    yield ch
+            else:
+                yield 'Saat ini terdapat 3 dokumen arsip.'
+
+        from unittest.mock import AsyncMock
+        query = AsyncMock(return_value='Hasil: 1 baris.\ncount\n3')
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_agent, '_stream_model', stream_with_fenced_sql), \
+             patch.object(kirana_db, 'run_query', query):
+            events_out = [ev async for ev in kirana_agent.run_agent('Berapa jumlah arsip?', user=USER)]
+
+        emitted_tokens = ''.join(e['text'] for e in events_out if e['type'] == 'token')
+        self.assertNotIn('SELECT', emitted_tokens)
+        self.assertNotIn('```sql', emitted_tokens)
+        self.assertEqual(emitted_tokens, 'Saat ini terdapat 3 dokumen arsip.')
+        self.assertTrue(events_out[-1]['used_database'])
 
 
 class ScopedDatabaseTests(unittest.TestCase):

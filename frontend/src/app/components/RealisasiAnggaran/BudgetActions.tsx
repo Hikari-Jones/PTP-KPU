@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { request, download, message } from '../../../services/operations'
-import { filesApi } from '../../../services/api'
+import { filesApi, MAX_UPLOAD_SIZE_MB, MAX_UPLOAD_SIZE_BYTES, ALLOWED_UPLOAD_ACCEPT } from '../../../services/api'
 import type { RealisasiAnggaranResponse } from './types'
+import { CharLimit } from '../ui/CharLimit'
 
 type HistoryEvent = {
   id: number
@@ -181,19 +182,27 @@ export function BudgetActions({ item, userId, canReview, onSuccess }: Props) {
             />
           </label>
           <label className="block font-semibold">
-            Nomor dokumen
+            <span className="flex items-center justify-between gap-2">
+              <span>Nomor dokumen</span>
+              <CharLimit value={form.nomor_dokumen} max={100} />
+            </span>
             <input
               required
+              maxLength={100}
               className={inputCls}
               value={form.nomor_dokumen}
               onChange={(e) => setForm({ ...form, nomor_dokumen: e.target.value })}
             />
           </label>
           <label className="block font-semibold">
-            Uraian
+            <span className="flex items-center justify-between gap-2">
+              <span>Uraian</span>
+              <CharLimit value={form.uraian_kegiatan} max={1000} />
+            </span>
             <textarea
               required
               rows={2}
+              maxLength={1000}
               className={inputCls}
               value={form.uraian_kegiatan}
               onChange={(e) => setForm({ ...form, uraian_kegiatan: e.target.value })}
@@ -212,8 +221,29 @@ export function BudgetActions({ item, userId, canReview, onSuccess }: Props) {
             />
           </label>
           <label className="block font-semibold">
-            Ganti bukti
-            <input type="file" className={inputCls} onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            <span className="flex items-center justify-between gap-2">
+              <span>Ganti bukti</span>
+              <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">Maks. {MAX_UPLOAD_SIZE_MB} MB</span>
+            </span>
+            <input
+              type="file"
+              accept={ALLOWED_UPLOAD_ACCEPT}
+              className={inputCls}
+              onChange={(e) => {
+                const picked = e.target.files?.[0] || null
+                if (picked && picked.size > MAX_UPLOAD_SIZE_BYTES) {
+                  setError(`Ukuran berkas melebihi batas maksimal ${MAX_UPLOAD_SIZE_MB} MB.`)
+                  e.target.value = ''
+                  setFile(null)
+                  return
+                }
+                setError('')
+                setFile(picked)
+              }}
+            />
+            <span className="mt-0.5 block text-[10px] font-normal text-slate-500 dark:text-slate-400">
+              Format: PDF, Word, Excel, CSV, JPG, PNG · Ukuran maksimal {MAX_UPLOAD_SIZE_MB} MB.
+            </span>
           </label>
           <button
             type="button"
@@ -228,9 +258,13 @@ export function BudgetActions({ item, userId, canReview, onSuccess }: Props) {
       {canReview && !own && item.status === 'submitted' && (
         <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-2.5">
           <label className="block font-semibold text-slate-700 dark:text-slate-200">
-            Catatan pemeriksaan
+            <span className="flex items-center justify-between gap-2">
+              <span>Catatan pemeriksaan</span>
+              <CharLimit value={note} max={500} />
+            </span>
             <textarea
               rows={2}
+              maxLength={500}
               className={inputCls}
               placeholder="Catatan persetujuan (opsional) atau alasan pengembalian (wajib min. 3 karakter)..."
               value={note}

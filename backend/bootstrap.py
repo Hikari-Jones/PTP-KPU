@@ -12,9 +12,9 @@ import app.models
 async def main():
     nip = os.environ.get('BOOTSTRAP_ADMIN_NIP') or input('Administrator NIP: ').strip()
     name = os.environ.get('BOOTSTRAP_ADMIN_NAME') or input('Administrator name: ').strip()
-    password = os.environ.get('BOOTSTRAP_ADMIN_PASSWORD') or getpass.getpass('Administrator password (12+ characters): ')
-    if len(password) < 12:
-        raise ValueError('Bootstrap password must have at least 12 characters')
+    password = os.environ.get('BOOTSTRAP_ADMIN_PASSWORD') or getpass.getpass('Administrator password (8+ characters): ')
+    if len(password) < 8:
+        raise ValueError('Bootstrap password must have at least 8 characters')
     account = PegawaiCreate(nip=nip, nama=name, password=password, role='Admin')
     if not account.nama.strip(): raise ValueError('Administrator name is required')
     try:
@@ -28,8 +28,9 @@ async def main():
             await db.flush()
             db.add(Pegawai(nip=account.nip, nama=account.nama, password=hash_password(password),
                            role='Admin', is_active=True, id_bagian=section.id_bagian))
-            from app.core.reference_data import ensure_reference_data
+            from app.core.reference_data import ensure_reference_data, ensure_subbagian_master
             await ensure_reference_data(db)
+            await ensure_subbagian_master(db)
             await db.commit()
         print('Created one administrator and the official reference data (archive classifications, '
               'letter types). No sample users, letters or financial transactions were inserted.')
