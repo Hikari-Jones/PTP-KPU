@@ -12,6 +12,8 @@ import {
   PieChart,
   FileCheck,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   RefreshCw,
   AlertCircle,
   Download,
@@ -239,6 +241,61 @@ export function RealisasiAnggaranView({ theme, subTab = "ringkasan", onNavigate 
   const formatRupiah = (val: number | string) => {
     const num = Number(val) || 0
     return `Rp ${new Intl.NumberFormat("id-ID").format(Math.round(num))}`
+  }
+
+  const formatShortDate = (isoDate: string) => {
+    if (!isoDate) return "—"
+    const parts = isoDate.split("-").map(Number)
+    if (parts.length === 3 && parts[0] > 1900 && parts[1] >= 1 && parts[1] <= 12 && parts[2] >= 1 && parts[2] <= 31) {
+      const dt = new Date(parts[0], parts[1] - 1, parts[2])
+      return dt.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
+    }
+    return isoDate
+  }
+
+  const renderStatusBadge = (status: RealisasiAnggaranResponse["status"]) => {
+    const config: Record<
+      RealisasiAnggaranResponse["status"],
+      { label: string; dot: string; cls: string }
+    > = {
+      draft: {
+        label: "Draft",
+        dot: "bg-slate-400",
+        cls: isDark
+          ? "border-slate-700 bg-slate-800/90 text-slate-200"
+          : "border-slate-200 bg-slate-100 text-slate-700",
+      },
+      submitted: {
+        label: "Diajukan",
+        dot: "bg-amber-500",
+        cls: isDark
+          ? "border-amber-800/80 bg-amber-950/60 text-amber-300"
+          : "border-amber-200 bg-amber-50 text-amber-700",
+      },
+      verified: {
+        label: "Terverifikasi",
+        dot: "bg-emerald-500",
+        cls: isDark
+          ? "border-emerald-800/80 bg-emerald-950/60 text-emerald-300"
+          : "border-emerald-200 bg-emerald-50 text-emerald-700",
+      },
+      rejected: {
+        label: "Dikembalikan",
+        dot: "bg-rose-500",
+        cls: isDark
+          ? "border-rose-800/80 bg-rose-950/60 text-rose-300"
+          : "border-rose-200 bg-rose-50 text-rose-700",
+      },
+    }
+    const meta = config[status] || config.draft
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold leading-none whitespace-nowrap ${meta.cls}`}
+      >
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${meta.dot}`} />
+        {meta.label}
+      </span>
+    )
   }
 
   const currentTa = tahunList.find((t) => t.id_tahun_anggaran === selectedTahunId)
@@ -807,141 +864,208 @@ export function RealisasiAnggaranView({ theme, subTab = "ringkasan", onNavigate 
       {/* ========================================================================= */}
       {subTab === "transaksi" && (
         <div className="space-y-6">
-
-          <Card className={`${isDark ? "bg-[#1e293b]/70 border-white/10" : "bg-white/85 border-slate-200"} backdrop-blur-md shadow-lg rounded-2xl overflow-hidden`}>
-            <CardHeader className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <CardTitle className={`text-base font-bold my-0 ${isDark ? "text-white" : "text-black"}`}>
-                Daftar Transaksi Realisasi ({total} Transaksi)
-              </CardTitle>
+          <Card className={`${isDark ? "bg-[#1e293b]/70 border-white/10" : "bg-white/95 border-slate-200"} backdrop-blur-md shadow-lg rounded-2xl overflow-hidden`}>
+            <CardHeader className={`px-5 py-4 border-b flex-row flex-wrap items-center justify-between space-y-0 gap-3 ${isDark ? "border-white/10 bg-[#0f172a]/50" : "border-slate-200 bg-slate-50/70"}`}>
+              <div>
+                <CardTitle className={`text-base font-bold my-0 ${isDark ? "text-white" : "text-slate-900"}`}>
+                  Daftar Transaksi Realisasi
+                </CardTitle>
+                <p className={`text-xs mt-0.5 font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                  Tahun Anggaran {displayYear} · Riwayat pencatatan, pengajuan, dan verifikasi belanja
+                </p>
+              </div>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+                  isDark
+                    ? "border-red-500/30 bg-red-950/50 text-red-300"
+                    : "border-red-200 bg-red-50 text-red-700"
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                {total} Transaksi
+              </span>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className={isDark ? "border-b border-white/20 bg-[#0a0e1a]" : "border-b border-slate-200 bg-slate-100"}>
-                    <TableHead className={`text-[11px] font-extrabold ${isDark ? "text-white" : "text-black"}`}>No. Dokumen</TableHead>
-                    <TableHead className={`text-[11px] font-extrabold ${isDark ? "text-white" : "text-black"}`}>Tanggal</TableHead>
-                    <TableHead className={`text-[11px] font-extrabold ${isDark ? "text-white" : "text-black"}`}>Akun Anggaran</TableHead>
-                    <TableHead className={`text-[11px] font-extrabold ${isDark ? "text-white" : "text-black"}`}>Bagian</TableHead>
-                    <TableHead className={`text-[11px] font-extrabold ${isDark ? "text-white" : "text-black"}`}>Uraian Kegiatan</TableHead>
-                    <TableHead className={`text-[11px] font-extrabold text-right ${isDark ? "text-white" : "text-black"}`}>Jumlah (Rp)</TableHead>
-                    <TableHead className={`text-[11px] font-extrabold text-center ${isDark ? "text-white" : "text-black"}`}>Status</TableHead>
-                    {isRendatin && (
-                      <TableHead className={`text-[11px] font-extrabold text-center ${isDark ? "text-white" : "text-black"}`}>Aksi (RENDATIN)</TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {loading ? (
-                    <TableRow>
-                      <TableCell colSpan={isRendatin ? 8 : 7} className="text-center py-6 text-xs text-slate-500">
-                        Memuat transaksi realisasi...
-                      </TableCell>
-                    </TableRow>
-                  ) : realisasiList.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={isRendatin ? 8 : 7} className="text-center py-6 text-xs text-slate-500">
-                        Tidak ada transaksi realisasi sesuai filter yang dipilih.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    realisasiList.map((item) => (
-                      <TableRow key={item.id_realisasi} className={isDark ? "border-b border-white/10" : "border-b border-slate-100"}>
-                        <TableCell className="text-xs font-bold text-red-600 dark:text-red-400">
-                          {item.nomor_dokumen}
-                          <span className="block text-[10px] font-semibold text-slate-500">
-                            {item.mekanisme_bayar || "LS"} · {item.jenis_dokumen_bayar || "SP2D"}
-                            {item.is_koreksi ? " (SSPB)" : ""}
-                          </span>
-                        </TableCell>
-                        <TableCell className={`text-xs font-semibold whitespace-nowrap ${isDark ? "text-gray-300" : "text-black"}`}>
-                          {item.tanggal_transaksi}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          <span className={`font-bold block ${isDark ? "text-white" : "text-black"}`}>{item.kode_akun}</span>
-                          <span className={`text-[11px] font-semibold ${isDark ? "text-gray-300" : "text-slate-800"}`}>{item.nama_akun}</span>
-                        </TableCell>
-                        <TableCell className={`text-xs font-bold ${isDark ? "text-gray-200" : "text-black"}`}>
-                          {item.nama_bagian || "Umum"}
-                        </TableCell>
-                        <TableCell className={`font-bold text-xs truncate max-w-xs ${isDark ? "text-white" : "text-black"}`}>
-                          {item.uraian_kegiatan}
-                        </TableCell>
-                        <TableCell className="text-xs font-black text-red-600 dark:text-red-400 text-right whitespace-nowrap">
-                          {formatRupiah(item.jumlah_realisasi)}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Badge
-                            variant={
-                              item.status === "verified"
-                                ? "success"
-                                : item.status === "rejected"
-                                ? "outline"
-                                : "draft"
-                            }
-                          >
-                            {item.status}
-                          </Badge>
-                          <BudgetActions item={item} userId={capabilities.user_id} canReview={capabilities.can_review} onSuccess={refetchData} />
-                        </TableCell>
-                        {isRendatin && (
-                          <TableCell className="text-center whitespace-nowrap">
-                            {item.status === "verified" ? (
-                              <div className="flex items-center justify-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingItem(item)}
-                                  className={`p-1.5 rounded-lg border text-xs font-semibold transition-all hover:scale-105 cursor-pointer ${
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[980px] border-collapse text-left">
+                  <thead>
+                    <tr
+                      className={`border-b text-[11px] font-extrabold uppercase tracking-wider ${
+                        isDark
+                          ? "border-white/15 bg-[#0a0e1a] text-slate-300"
+                          : "border-slate-200 bg-slate-100/90 text-slate-600"
+                      }`}
+                    >
+                      <th className="px-4 py-3.5 whitespace-nowrap">No. Dokumen</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Tanggal</th>
+                      <th className="px-4 py-3.5">Akun Anggaran</th>
+                      <th className="px-4 py-3.5">Bagian</th>
+                      <th className="px-4 py-3.5">Uraian Kegiatan</th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Jumlah (Rp)</th>
+                      <th className="px-4 py-3.5 text-center whitespace-nowrap">Status</th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className={`divide-y ${isDark ? "divide-white/10" : "divide-slate-200/80"}`}>
+                    {loading ? (
+                      <tr>
+                        <td colSpan={8} className="px-4 py-10 text-center text-xs font-medium text-slate-500">
+                          Memuat transaksi realisasi...
+                        </td>
+                      </tr>
+                    ) : realisasiList.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="px-4 py-10 text-center text-xs font-medium text-slate-500">
+                          Tidak ada transaksi realisasi sesuai filter yang dipilih.
+                        </td>
+                      </tr>
+                    ) : (
+                      realisasiList.map((item) => (
+                        <tr
+                          key={item.id_realisasi}
+                          className={`transition-colors ${
+                            isDark ? "hover:bg-white/[0.03]" : "hover:bg-slate-50/90"
+                          }`}
+                        >
+                          <td className="px-4 py-3.5 align-middle whitespace-nowrap">
+                            <span className="text-xs font-bold text-red-600 dark:text-red-400 block">
+                              {item.nomor_dokumen}
+                            </span>
+                            <div className="mt-1 flex items-center gap-1">
+                              <span
+                                className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                  isDark
+                                    ? "bg-slate-800 text-slate-300"
+                                    : "bg-slate-100 text-slate-600"
+                                }`}
+                              >
+                                {item.mekanisme_bayar || "LS"} · {item.jenis_dokumen_bayar || "SP2D"}
+                              </span>
+                              {item.is_koreksi && (
+                                <span
+                                  className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold ${
                                     isDark
-                                      ? "border-blue-900 bg-blue-950/60 text-blue-400 hover:bg-blue-900/60"
-                                      : "border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
+                                      ? "bg-amber-950/70 text-amber-300"
+                                      : "bg-amber-100 text-amber-800"
                                   }`}
-                                  title="Koreksi Transaksi Verified (RENDATIN)"
                                 >
-                                  <Edit2 className="w-3.5 h-3.5" />
-                                </button>
-                                {!item.is_koreksi && (
+                                  SSPB
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td
+                            title={item.tanggal_transaksi}
+                            className={`px-4 py-3.5 align-middle text-xs font-semibold whitespace-nowrap tabular-nums ${
+                              isDark ? "text-slate-300" : "text-slate-700"
+                            }`}
+                          >
+                            {formatShortDate(item.tanggal_transaksi)}
+                          </td>
+                          <td className="px-4 py-3.5 align-middle max-w-[200px]">
+                            <span className={`text-xs font-bold block ${isDark ? "text-white" : "text-slate-900"}`}>
+                              {item.kode_akun}
+                            </span>
+                            <span
+                              title={item.nama_akun || ""}
+                              className={`text-[11px] font-medium line-clamp-2 ${isDark ? "text-slate-400" : "text-slate-600"}`}
+                            >
+                              {item.nama_akun}
+                            </span>
+                          </td>
+                          <td className={`px-4 py-3.5 align-middle text-xs font-semibold max-w-[160px] ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+                            <span className="line-clamp-2">{item.nama_bagian || "Umum"}</span>
+                          </td>
+                          <td className="px-4 py-3.5 align-middle max-w-[260px]">
+                            <p
+                              title={item.uraian_kegiatan}
+                              className={`text-xs font-semibold line-clamp-2 ${isDark ? "text-white" : "text-slate-900"}`}
+                            >
+                              {item.uraian_kegiatan}
+                            </p>
+                            {item.status === "rejected" && item.catatan_verifikasi && (
+                              <p
+                                title={item.catatan_verifikasi}
+                                className="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400 line-clamp-1"
+                              >
+                                Catatan: {item.catatan_verifikasi}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5 align-middle text-xs font-black text-red-600 dark:text-red-400 text-right whitespace-nowrap tabular-nums">
+                            {formatRupiah(item.jumlah_realisasi)}
+                          </td>
+                          <td className="px-4 py-3.5 align-middle text-center whitespace-nowrap">
+                            {renderStatusBadge(item.status)}
+                          </td>
+                          <td className="px-4 py-3.5 align-middle text-right">
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              <BudgetActions
+                                item={item}
+                                userId={capabilities.user_id}
+                                canReview={capabilities.can_review}
+                                onSuccess={refetchData}
+                                theme={theme}
+                              />
+                              {isRendatin && item.status === "verified" && (
+                                <>
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      setKoreksiTarget(item)
-                                      setKoreksiNomor(`SSPB-${item.id_realisasi}-${displayYear}`)
-                                      setKoreksiNominal("")
-                                      setKoreksiAlasan("")
-                                    }}
-                                    className={`p-1.5 rounded-lg border text-xs font-semibold transition-all hover:scale-105 cursor-pointer ${
+                                    onClick={() => setEditingItem(item)}
+                                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold leading-none transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap ${
                                       isDark
-                                        ? "border-amber-900 bg-amber-950/60 text-amber-400 hover:bg-amber-900/60"
-                                        : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                                        ? "border-blue-800/80 bg-blue-950/60 text-blue-300 hover:bg-blue-900/70"
+                                        : "border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
                                     }`}
-                                    title="Catat Koreksi / SSPB Pengembalian Belanja"
+                                    title="Koreksi Transaksi Verified (RENDATIN)"
                                   >
-                                    <RotateCcw className="w-3.5 h-3.5" />
+                                    <Edit2 className="w-3.5 h-3.5" />
+                                    <span>Koreksi</span>
                                   </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteTransaction(item)}
-                                  disabled={isDeleting === item.id_realisasi}
-                                  className={`p-1.5 rounded-lg border text-xs font-semibold transition-all hover:scale-105 disabled:opacity-50 cursor-pointer ${
-                                    isDark
-                                      ? "border-red-900 bg-red-950/60 text-red-400 hover:bg-red-900/60"
-                                      : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                                  }`}
-                                  title="Hapus Transaksi Verified (RENDATIN)"
-                                >
-                                  <Trash2 className={`w-3.5 h-3.5 ${isDeleting === item.id_realisasi ? "animate-spin" : ""}`} />
-                                </button>
-                              </div>
-                            ) : (
-                              <span className="text-[10px] text-slate-400">—</span>
-                            )}
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                                  {!item.is_koreksi && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setKoreksiTarget(item)
+                                        setKoreksiNomor(`SSPB-${item.id_realisasi}-${displayYear}`)
+                                        setKoreksiNominal("")
+                                        setKoreksiAlasan("")
+                                      }}
+                                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold leading-none transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap ${
+                                        isDark
+                                          ? "border-amber-800/80 bg-amber-950/60 text-amber-300 hover:bg-amber-900/70"
+                                          : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                                      }`}
+                                      title="Catat Koreksi / SSPB Pengembalian Belanja"
+                                    >
+                                      <RotateCcw className="w-3.5 h-3.5" />
+                                      <span>SSPB</span>
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteTransaction(item)}
+                                    disabled={isDeleting === item.id_realisasi}
+                                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold leading-none transition-all disabled:opacity-50 cursor-pointer active:scale-[0.98] whitespace-nowrap ${
+                                      isDark
+                                        ? "border-rose-800/80 bg-rose-950/60 text-rose-300 hover:bg-rose-900/70"
+                                        : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                                    }`}
+                                    title="Hapus Transaksi Verified (RENDATIN)"
+                                  >
+                                    <Trash2 className={`w-3.5 h-3.5 ${isDeleting === item.id_realisasi ? "animate-spin" : ""}`} />
+                                    <span>Hapus</span>
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -1024,48 +1148,118 @@ export function RealisasiAnggaranView({ theme, subTab = "ringkasan", onNavigate 
       {/* ========================================================================= */}
       {subTab === "verifikasi" && (
         <div className="space-y-6">
-          <Card className={`${isDark ? "bg-[#1e293b]/70 border-white/10" : "bg-white/85 border-slate-200"} backdrop-blur-md shadow-lg rounded-2xl`}>
-            <CardHeader className="p-5 pb-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <Card className={`${isDark ? "bg-[#1e293b]/70 border-white/10" : "bg-white/95 border-slate-200"} backdrop-blur-md shadow-lg rounded-2xl overflow-hidden`}>
+            <CardHeader className={`px-5 py-4 border-b flex-row flex-wrap items-center justify-between space-y-0 gap-3 ${isDark ? "border-white/10 bg-[#0f172a]/50" : "border-slate-200 bg-slate-50/70"}`}>
               <div>
-                <CardTitle className={`text-base font-bold my-0 ${isDark ? "text-white" : "text-black"}`}>
+                <CardTitle className={`text-base font-bold my-0 ${isDark ? "text-white" : "text-slate-900"}`}>
                   Pemeriksaan Internal Realisasi Keuangan
                 </CardTitle>
-                <p className={`text-xs mt-1 font-medium ${isDark ? "text-gray-300" : "text-slate-700"}`}>
+                <p className={`text-xs mt-0.5 font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
                   Pemeriksa harus memiliki penugasan aktif dan berbeda dari operator pembuat.
                 </p>
               </div>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+                  isDark
+                    ? "border-amber-500/30 bg-amber-950/50 text-amber-300"
+                    : "border-amber-200 bg-amber-50 text-amber-700"
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                {total} Transaksi
+              </span>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className={isDark ? "border-b border-white/20 bg-[#0a0e1a]" : "border-b border-slate-200 bg-slate-100"}>
-                    <TableHead className={`text-[11px] font-extrabold ${isDark ? "text-white" : "text-black"}`}>NO. DOKUMEN</TableHead>
-                    <TableHead className={`text-[11px] font-extrabold ${isDark ? "text-white" : "text-black"}`}>URAIAN</TableHead>
-                    <TableHead className={`text-[11px] font-extrabold text-right ${isDark ? "text-white" : "text-black"}`}>JUMLAH</TableHead>
-                    <TableHead className={`text-[11px] font-extrabold ${isDark ? "text-white" : "text-black"}`}>STATUS & CATATAN</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {realisasiList.map((t) => (
-                    <TableRow key={t.id_realisasi} className={isDark ? "border-b border-white/10" : "border-b border-slate-100"}>
-                      <TableCell className="text-xs font-bold text-red-600 dark:text-red-400">{t.nomor_dokumen}</TableCell>
-                      <TableCell className={`text-xs font-semibold ${isDark ? "text-white" : "text-black"}`}>
-                        {t.uraian_kegiatan}
-                      </TableCell>
-                      <TableCell className="text-xs font-black text-red-600 dark:text-red-400 text-right">{formatRupiah(t.jumlah_realisasi)}</TableCell>
-                      <TableCell className="text-xs">
-                        <Badge variant={t.status === "verified" ? "success" : "draft"}>
-                          {t.status}
-                        </Badge>
-                        <span className="block text-[10px] text-slate-400 mt-0.5">
-                          {t.catatan_verifikasi || "Belum ada catatan pemeriksaan"}
-                        </span>
-                        <BudgetActions item={t} userId={capabilities.user_id} canReview={capabilities.can_review} onSuccess={refetchData} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[860px] border-collapse text-left">
+                  <thead>
+                    <tr
+                      className={`border-b text-[11px] font-extrabold uppercase tracking-wider ${
+                        isDark
+                          ? "border-white/15 bg-[#0a0e1a] text-slate-300"
+                          : "border-slate-200 bg-slate-100/90 text-slate-600"
+                      }`}
+                    >
+                      <th className="px-4 py-3.5 whitespace-nowrap">No. Dokumen</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Tanggal &amp; Akun</th>
+                      <th className="px-4 py-3.5">Uraian Kegiatan</th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Jumlah (Rp)</th>
+                      <th className="px-4 py-3.5">Status &amp; Catatan</th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className={`divide-y ${isDark ? "divide-white/10" : "divide-slate-200/80"}`}>
+                    {loading ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-10 text-center text-xs font-medium text-slate-500">
+                          Memuat daftar pemeriksaan transaksi...
+                        </td>
+                      </tr>
+                    ) : realisasiList.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-10 text-center text-xs font-medium text-slate-500">
+                          Belum ada transaksi realisasi untuk diperiksa pada filter ini.
+                        </td>
+                      </tr>
+                    ) : (
+                      realisasiList.map((t) => (
+                        <tr
+                          key={t.id_realisasi}
+                          className={`transition-colors ${
+                            isDark ? "hover:bg-white/[0.03]" : "hover:bg-slate-50/90"
+                          }`}
+                        >
+                          <td className="px-4 py-3.5 align-middle text-xs font-bold text-red-600 dark:text-red-400 whitespace-nowrap">
+                            {t.nomor_dokumen}
+                            <span className={`block text-[10px] font-medium mt-0.5 ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                              {t.nama_bagian || "Umum"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 align-middle text-xs whitespace-nowrap">
+                            <span className={`font-semibold block tabular-nums ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+                              {formatShortDate(t.tanggal_transaksi)}
+                            </span>
+                            <span className={`text-[11px] ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                              {t.kode_akun}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 align-middle max-w-[260px]">
+                            <p
+                              title={t.uraian_kegiatan}
+                              className={`text-xs font-semibold line-clamp-2 ${isDark ? "text-white" : "text-slate-900"}`}
+                            >
+                              {t.uraian_kegiatan}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3.5 align-middle text-xs font-black text-red-600 dark:text-red-400 text-right whitespace-nowrap tabular-nums">
+                            {formatRupiah(t.jumlah_realisasi)}
+                          </td>
+                          <td className="px-4 py-3.5 align-middle max-w-[220px]">
+                            <div className="space-y-1">
+                              {renderStatusBadge(t.status)}
+                              <p
+                                title={t.catatan_verifikasi || ""}
+                                className={`text-[11px] line-clamp-2 ${isDark ? "text-slate-400" : "text-slate-500"}`}
+                              >
+                                {t.catatan_verifikasi || "Belum ada catatan pemeriksaan"}
+                              </p>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 align-middle text-right">
+                            <BudgetActions
+                              item={t}
+                              userId={capabilities.user_id}
+                              canReview={capabilities.can_review}
+                              onSuccess={refetchData}
+                              theme={theme}
+                            />
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -1269,11 +1463,50 @@ export function RealisasiAnggaranView({ theme, subTab = "ringkasan", onNavigate 
         theme={theme}
       />
 
-      {["transaksi", "verifikasi"].includes(subTab) && <nav aria-label="Halaman transaksi" className="flex gap-4 items-center text-xs">
-        <button disabled={page === 0 || loading} onClick={() => setPage(page - 1)}>Sebelumnya</button>
-        <span>Halaman {page + 1} / {Math.max(1, Math.ceil(total / 50))} · {total} transaksi</span>
-        <button disabled={(page + 1) * 50 >= total || loading} onClick={() => setPage(page + 1)}>Berikutnya</button>
-      </nav>}
+      {["transaksi", "verifikasi"].includes(subTab) && (
+        <nav
+          aria-label="Halaman transaksi"
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs ${
+            isDark
+              ? "border-white/10 bg-[#1e293b]/70 text-slate-300"
+              : "border-slate-200 bg-white/90 text-slate-600 shadow-xs"
+          }`}
+        >
+          <span className="font-semibold">
+            Halaman <strong className={isDark ? "text-white" : "text-slate-900"}>{page + 1}</strong> dari{" "}
+            <strong className={isDark ? "text-white" : "text-slate-900"}>{Math.max(1, Math.ceil(total / 50))}</strong> ·{" "}
+            {total} transaksi
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page === 0 || loading}
+              onClick={() => setPage(page - 1)}
+              className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                isDark
+                  ? "border-white/15 bg-slate-800/80 text-slate-200 hover:bg-slate-700"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Sebelumnya</span>
+            </button>
+            <button
+              type="button"
+              disabled={(page + 1) * 50 >= total || loading}
+              onClick={() => setPage(page + 1)}
+              className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                isDark
+                  ? "border-white/15 bg-slate-800/80 text-slate-200 hover:bg-slate-700"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <span>Berikutnya</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </nav>
+      )}
 
     </div>
   )

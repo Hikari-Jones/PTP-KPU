@@ -11,7 +11,9 @@
 The model decides by itself whether a question needs data. If it does, it emits
 a `<tool_call>` with a SQL query (the tool-calling format Qwen 2.5 was trained
 on), the query is validated and run by `kirana_db`, and the rows are fed back
-so the model can answer from real data.
+so the model can answer from real data. Complex multi-metric budget queries and
+failed/ungrounded live-data lookups are additionally backed by `kirana_queries`,
+which executes strictly through `kirana_db.run_query(..., user=user)`.
 """
 
 import asyncio
@@ -22,7 +24,7 @@ from contextlib import aclosing
 from datetime import date
 from typing import Any, AsyncIterator, Dict, List, Optional, Sequence
 
-from app.services import kirana_db
+from app.services import kirana_db, kirana_queries
 
 MAX_TOOL_ROUNDS = 3  # queries per question (lets the model fix a failed query)
 MAX_HISTORY_MESSAGES = 6
@@ -65,8 +67,8 @@ Cara menjawab:
 - Jika pengguna menyapa (seperti "halo", "hai", "selamat pagi"), balas dengan ramah, alami, dan singkat sebagai KIRANA (asisten AI PTP-KPU Sulut) tanpa kalimat kaku seperti "Siapa yang mau berkomunikasi?".
 - Gunakan Markdown bila membantu: daftar, **tebal**, dan tabel untuk data berbaris.
 - Tulis nominal uang sebagai Rupiah dengan pemisah ribuan, contoh Rp 1.250.000.
-- Jangan pernah mengarang data. Angka, nama, nomor surat, dan isi dokumen hanya boleh berasal dari hasil query_database. Jika hasilnya kosong atau query gagal, katakan apa adanya.
-- Jika pertanyaan membutuhkan data sistem, LANGSUNG panggil query_database tanpa kalimat pembuka seperti "mohon tunggu". Jangan pernah menulis SQL atau tanda seperti [hasil query] di dalam jawaban; jalankan query-nya, lalu jawab dengan hasilnya.
+- Jangan pernah mengarang data. Angka, nama, nomor surat, dan isi dokumen hanya boleh berasal dari hasil query_database. Jika hasilnya kosong atau query gagal, katakan apa adanya dengan sopan.
+- Jika pertanyaan membutuhkan data sistem, LANGSUNG panggil query_database tanpa kalimat pembuka seperti "mohon tunggu". Jangan pernah menulis SQL, instruksi sistem, atau pesan galat teknis di dalam jawaban.
 - Setiap pertanyaan baru yang membutuhkan data sistem WAJIB memanggil query_database baru, meskipun percakapan sebelumnya sudah membahas topik lain. Jangan pernah menyalin, menebak, atau mencampur angka/nama dari topik sebelumnya.
 - Semua draf dan saran AI perlu pemeriksaan manusia; bukan keputusan resmi.
 - Data yang tersedia dibatasi oleh hak akses pengguna.
@@ -107,15 +109,17 @@ Petunjuk query:
 - Hanya SELECT. Pilih kolom yang diperlukan saja dan JOIN untuk menampilkan nama, bukan id.
 - Jangan pernah menjumlahkan atau menghitung sendiri. Untuk "berapa", "total", "rekap" biarkan SQL yang menghitung dengan COUNT/SUM/GROUP BY, lalu salin angka hasilnya apa adanya.
 - Pencarian teks memakai LIKE '%kata%'. Urutkan data terbaru dengan ORDER BY tanggal DESC dan batasi dengan LIMIT.
-- Realisasi anggaran yang sah adalah yang status = 'verified'. Sisa anggaran = pagu_aktif - total realisasi verified. Tabel pagu_anggaran tidak punya kolom status.
+- Realisasi anggaran yang sah adalah yang r.status = 'verified'. Pagu efektif = pagu_aktif - COALESCE(pagu_blokir, 0). Sisa anggaran efektif = pagu_efektif - total realisasi verified. Tabel pagu_anggaran memakai kolom status_tahun (bukan status).
+- Selalu gunakan alias tabel untuk kolom tahun dan status saat JOIN (mis. p.tahun = 2027, r.status = 'verified') agar tidak ambigu.
+- Untuk MySQL 8 (ONLY_FULL_GROUP_BY), setiap kolom non-agregat pada SELECT wajib ada di GROUP BY, atau hitung SUM(jumlah_realisasi) di subquery terpisah (GROUP BY id_pagu) sebelum di-JOIN ke pagu_anggaran agar pagu tidak terhitung ganda.
 - Satu panggilan berisi satu query.
 - JANGAN menambahkan filter yang tidak diminta. "Berapa jumlah surat masuk" berarti semua status (termasuk archived). Tambahkan filter status hanya jika pengguna menyebut statusnya.
 - Contoh jumlah surat masuk: SELECT COUNT(*) AS jumlah FROM workflow_letter WHERE kind = 'masuk'
 - realisasi_anggaran dan pagu_anggaran sudah memiliki kolom tahun (tahun anggaran). Contoh total realisasi terverifikasi tahun 2026: SELECT COALESCE(SUM(jumlah_realisasi), 0) AS total FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026
 - Jika hasil query 0 atau kosong, itulah jawabannya: sampaikan "0" atau "belum ada data" dengan jelas. Jangan mengulang query yang sama.
-- Contoh TOTAL keseluruhan (satu baris): SELECT (SELECT SUM(pagu_aktif) FROM pagu_anggaran) AS total_pagu, (SELECT SUM(jumlah_realisasi) FROM realisasi_anggaran WHERE status = 'verified') AS total_realisasi
-- Arsip yang aktif adalah dokumen_arsip dengan status_hapus = 0. Cari arsip lewat nama_dokumen LIKE '%kata%'; cari surat lewat perihal LIKE '%kata%'.
-- Contoh RINCIAN per akun (hanya bila diminta per akun): SELECT a.kode_akun, a.nama_akun, p.pagu_aktif, COALESCE(SUM(r.jumlah_realisasi), 0) AS realisasi, p.pagu_aktif - COALESCE(SUM(r.jumlah_realisasi), 0) AS sisa FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN realisasi_anggaran r ON r.id_pagu = p.id_pagu AND r.status = 'verified' GROUP BY p.id_pagu, a.kode_akun, a.nama_akun, p.pagu_aktif
+- Contoh TOTAL keseluruhan (satu baris, ganti tahun sesuai permintaan): SELECT COALESCE((SELECT SUM(p.pagu_aktif) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_aktif, COALESCE((SELECT SUM(COALESCE(p.pagu_blokir, 0)) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_blokir, COALESCE((SELECT SUM(r.jumlah_realisasi) FROM realisasi_anggaran r WHERE r.status = 'verified' AND r.tahun = 2026), 0) AS total_realisasi
+- Arsip yang aktif adalah dokumen_arsip dengan (status_hapus = 0 OR status_hapus IS NULL). Cari arsip lewat nama_dokumen LIKE '%kata%'; cari surat lewat subject LIKE '%kata%'.
+- Contoh RINCIAN per akun (hanya bila diminta per akun): SELECT a.kode_akun, a.nama_akun, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, COALESCE(rv.realisasi, 0) AS realisasi, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0) - COALESCE(rv.realisasi, 0)) AS sisa FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS realisasi FROM realisasi_anggaran WHERE status = 'verified' GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 ORDER BY a.kode_akun ASC
 - Jika query gagal, perbaiki sesuai pesan galat lalu coba lagi.
 
 Hari ini {today}."""
@@ -161,19 +165,19 @@ def _is_draft_request(message: str) -> bool:
 
 _DOMAIN_PATTERNS = {
     "surat": re.compile(
-        r"\b(surat|nota\s+dinas|disposisi|undangan|perihal|alur\s+persuratan|nomor\s+surat|pengirim|penerima)\b",
+        r"\b(surta|surat|nota\s+dinas|disposisi|undangan|perihal|alur\s+persuratan|nomor\s+surat|pengirim|penerima|surat\s+tugas)\b",
         re.IGNORECASE,
     ),
     "anggaran": re.compile(
-        r"\b(anggaran|pagu|realisasi|dipa|pok|rpd|triwulan|akun\s+anggaran|belanja|revisi\s+anggaran|serapan|rupiah|blokir|tahun\s+anggaran)\b",
+        r"\b(ang+aran|pagu|realisa[st]i|dipa|pok|rpd|triwulan|akun\s+ang+aran|belanja|revisi\s+ang+aran|serapan|rupiah|blokir|tahun\s+ang+aran|sspb|sp2d|spby)\b",
         re.IGNORECASE,
     ),
     "arsip": re.compile(
-        r"\b(arsip|dokumen|berkas|klasifikasi|retensi|jra|penyusutan|alih\s+media|skkaad|rahasia)\b",
+        r"\b(arsip|dokumen|berkas|klasifikasi|retensi|jra|penyusutan|alih\s+media|skkaad|rahasia|legal\s+hold|arsip\s+vital)\b",
         re.IGNORECASE,
     ),
     "pegawai": re.compile(
-        r"\b(pegawai|nip|staf|staff|karyawan|subbagian|bagian|jabatan|kasubbag|sekretaris|admin|pengguna|user)\b",
+        r"\b(pegawai|pegawi|nip|staf|staff|karyawan|subbagian|sub\s+bagian|bagian|jabatan|kasubbag|sekretaris|admin|pengguna|user)\b",
         re.IGNORECASE,
     ),
 }
@@ -188,10 +192,31 @@ _FOLLOWUP_CUE = re.compile(
 )
 
 _DATA_DOMAIN_QUERY = re.compile(
-    r"\b(berapa|jumlah|total|rekap|daftar|tampilkan|lihat|cari|cek|siapa|"
-    r"apa\s+saja|terbaru|terakhir|status|sisa|persentase|statistik|laporan)\b",
+    r"\b(berapa|jumlah|total|rekap\w*|daftar|tampilkan|lihat|cari\w*|cek|siapa|"
+    r"apa\s+saja|terbaru|terakhir|status|sisa|persentase|statistik|laporan|ri?n?cian|rician)\b",
     re.IGNORECASE,
 )
+
+_LEAKED_INTERNAL_RE = re.compile(
+    r"(?:query\s+masih\s+gagal|"
+    r"perbaiki\s+query\s+sesuai\s+galat|"
+    r"panggil\s+query_database\s+lagi|"
+    r"jangan\s+menjawab\s+pengguna\s+sebelum\s+query\s+berhasil|"
+    r"tanpa\s+menyalin\s+teks\s+instruksi|"
+    r"catatan\s+sistem\s*:|"
+    r"format\s+tool_call\s+tidak\s+valid|"
+    r"gunakan\s+hanya\s+kolom\s+berikut|"
+    r"query\s+tidak\s+dapat\s+dijalankan\s+pada\s+percobaan\s+terakhir|"
+    r"^\s*error\s*:\s*(?:query|sql|hanya|tabel|kolom|identitas))",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _is_leaked_internal_reply(text: str) -> bool:
+    """Return True if the model echoed internal tool/retry prompts or raw DB errors."""
+    if not text or not text.strip():
+        return False
+    return bool(_LEAKED_INTERNAL_RE.search(text))
 
 
 def _detect_domains(text: str) -> set[str]:
@@ -249,6 +274,9 @@ def _clean_history(history: Optional[Sequence[Dict[str, Any]]]) -> List[Dict[str
     for turn in (history or [])[-MAX_HISTORY_MESSAGES:]:
         role, content = turn.get("role"), turn.get("content")
         if role in ("user", "assistant") and isinstance(content, str) and content.strip():
+            # Never feed leaked internal error turns from old browser threads back into the model.
+            if role == "assistant" and _is_leaked_internal_reply(content):
+                continue
             turns.append({"role": role, "content": content.strip()[:MAX_HISTORY_CHARS]})
     return turns
 
@@ -309,12 +337,13 @@ def _find_tool_start(output: str) -> int:
 
 
 def _strip_leaked_queries(text: str, user_asked_sql: bool) -> str:
-    """Remove any residual tool XML tags or SQL code blocks before showing text to the user."""
+    """Remove any residual tool XML tags, special tokens, or SQL code blocks before showing text to the user."""
     if not text:
         return ""
     cleaned = re.sub(r"<tool_call>[\s\S]*?</tool_call>", "", text, flags=re.IGNORECASE)
     cleaned = re.sub(r"<tool_response>[\s\S]*?</tool_response>", "", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"</?tool_(?:call|response)>", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"<\|im_(?:start|end)\|>", "", cleaned, flags=re.IGNORECASE)
     if not user_asked_sql:
         cleaned = re.sub(r"```\s*sql\b[\s\S]*?```", "", cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r'```\s*json\s*[\s\S]*?"query_database"[\s\S]*?```', "", cleaned, flags=re.IGNORECASE)
@@ -407,12 +436,18 @@ def _sql_written_as_text(output: str) -> List[str]:
     ][:3]
 
 
-def _with_guidance(result: str) -> str:
+def _with_guidance(result: str, *, allow_retry: bool = True) -> str:
     """Tell the model what to do next when a query did not produce rows."""
     if result.startswith("ERROR"):
+        if not allow_retry:
+            return (
+                "Query tidak dapat dijalankan pada percobaan terakhir. "
+                "Sampaikan dengan sopan kepada pengguna bahwa data belum dapat diambil saat ini, "
+                "tanpa menampilkan SQL atau pesan galat teknis."
+            )
         return (
-            result + "\nPerbaiki query sesuai galat di atas dan panggil query_database "
-            "lagi. Jangan menjawab pengguna sebelum query berhasil."
+            result + "\nPerbaiki query sesuai galat di atas lalu panggil query_database "
+            "lagi. Jangan menampilkan galat atau teks ini ke pengguna."
         )
     if result.startswith("Hasil: 0 baris"):
         return (
@@ -489,6 +524,23 @@ async def run_agent(
     draft_mode = _is_draft_request(message)
     user_asked_sql = bool(_ASKED_FOR_SQL_RE.search(message or ""))
     relevant_history = _select_relevant_history(message, history)
+
+    # High-precision direct execution for complex multi-metric financial queries,
+    # help/capabilities queries, and read-only write-attempt guards.
+    # All DB reads inside `kirana_queries` execute strictly via `kirana_db.run_query(..., user=user)`.
+    if not draft_mode and not user_asked_sql and kirana_queries.should_handle_directly(message, relevant_history):
+        if kirana_queries.match_data_intent(message) is not None or kirana_queries._is_complex_budget_query(message):
+            yield {"type": "status", "text": "Membaca database…"}
+        resolved = await kirana_queries.resolve_query(message, user=user, history=relevant_history)
+        if resolved is not None and resolved.get("text"):
+            yield {"type": "token", "text": resolved["text"]}
+            yield {
+                "type": "done",
+                "model": kirana_llm.MODEL_NAME,
+                "used_database": bool(resolved.get("used_database")),
+            }
+            return
+
     user_content = message
     if draft_mode:
         user_content += ("\n\n(Catatan sistem: ini permintaan penyusunan draf. Tulis drafnya langsung "
@@ -503,6 +555,7 @@ async def run_agent(
     ]
     used_database = False
     wrote_text = False
+    last_round_failed = False
     likely_rag = (not draft_mode) and bool(_DATA_DOMAIN_QUERY.search(message or "") or _detect_domains(message or ""))
 
     for round_no in range(MAX_TOOL_ROUNDS + 1):
@@ -510,9 +563,12 @@ async def run_agent(
         emitted = 0
         tool_at = -1
         can_query = round_no < MAX_TOOL_ROUNDS
-        # Buffer initial RAG round until we know whether the model emits a query,
-        # so SQL / preambles never flicker in the chatbox during database lookup.
-        buffer_round = can_query and likely_rag and round_no == 0 and not user_asked_sql
+        # Buffer initial RAG round AND any post-error round so SQL, preambles, or
+        # leaked internal retry messages never flicker in the chatbox.
+        buffer_round = (
+            (can_query and likely_rag and round_no == 0 and not user_asked_sql)
+            or (last_round_failed and not user_asked_sql)
+        )
 
         async with aclosing(_stream_model(messages, stop=[TOOL_CLOSE])) as stream:
             async for piece in stream:
@@ -525,7 +581,7 @@ async def run_agent(
                             yield {"type": "reset"}
                         yield {"type": "status", "text": "Membaca database…"}
                 if tool_at != -1 or buffer_round:
-                    continue  # collecting the tool call or buffering RAG round; hide SQL from chatbox
+                    continue  # collecting tool call or buffering sensitive round
                 safe = len(output) - _held_back(output, suppress_sql_prefix=can_query)
                 if safe > emitted:
                     text = output[emitted:safe]
@@ -542,16 +598,43 @@ async def run_agent(
         queries = _extract_queries_from_output(output, tool_at) if can_query else []
 
         if not queries and tool_at == -1:
-            if buffer_round:
-                cleaned_out = _strip_leaked_queries(output, user_asked_sql)
-                if cleaned_out:
+            # Anti-hallucination guard: if the model skipped querying the database on a
+            # concrete live-data question, rescue using RBAC-scoped `kirana_queries`.
+            if (
+                round_no == 0
+                and not used_database
+                and not draft_mode
+                and not user_asked_sql
+                and kirana_queries.match_data_intent(message) is not None
+            ):
+                if wrote_text:
+                    wrote_text = False
+                    yield {"type": "reset"}
+                yield {"type": "status", "text": "Membaca database…"}
+                rescued = await kirana_queries.resolve_query(message, user=user, history=relevant_history)
+                if rescued is not None and rescued.get("text"):
+                    used_database = used_database or bool(rescued.get("used_database"))
                     wrote_text = True
-                    yield {"type": "token", "text": cleaned_out}
-            elif emitted < len(output):  # held-back tail that was not a tag/query after all
-                tail = _strip_leaked_queries(output[emitted:], user_asked_sql)
-                if tail:
-                    wrote_text = True
-                    yield {"type": "token", "text": tail}
+                    yield {"type": "token", "text": rescued["text"]}
+                    break
+
+            candidate = _strip_leaked_queries(output, user_asked_sql) if buffer_round else _strip_leaked_queries(output[emitted:], user_asked_sql)
+            full_check = _strip_leaked_queries(output, user_asked_sql)
+            if _is_leaked_internal_reply(full_check):
+                if wrote_text:
+                    wrote_text = False
+                    yield {"type": "reset"}
+                if not draft_mode and not user_asked_sql:
+                    rescued = await kirana_queries.resolve_query(message, user=user, history=relevant_history)
+                    if rescued is not None and rescued.get("text"):
+                        used_database = used_database or bool(rescued.get("used_database"))
+                        wrote_text = True
+                        yield {"type": "token", "text": rescued["text"]}
+                break
+
+            if candidate:
+                wrote_text = True
+                yield {"type": "token", "text": candidate}
             break
 
         if not can_query:
@@ -559,9 +642,16 @@ async def run_agent(
             if wrote_text:
                 wrote_text = False
                 yield {"type": "reset"}
-            if cleaned_final:
-                wrote_text = True
-                yield {"type": "token", "text": cleaned_final}
+            if _is_leaked_internal_reply(cleaned_final) or not cleaned_final:
+                if not draft_mode and not user_asked_sql:
+                    rescued = await kirana_queries.resolve_query(message, user=user, history=relevant_history)
+                    if rescued is not None and rescued.get("text"):
+                        used_database = used_database or bool(rescued.get("used_database"))
+                        wrote_text = True
+                        yield {"type": "token", "text": rescued["text"]}
+                break
+            wrote_text = True
+            yield {"type": "token", "text": cleaned_final}
             break
 
         if queries:
@@ -573,17 +663,42 @@ async def run_agent(
             wrote_text = False
             yield {"type": "reset"}
 
+        allow_next_retry = round_no < (MAX_TOOL_ROUNDS - 1)
         if queries and draft_mode:
-            results = ["ERROR: Untuk draf, jangan membaca database. Tulis draf lengkap sekarang; "
-                       "isi data yang belum diketahui dengan tanda kurung siku, contoh [nama pejabat]."]
+            raw_results = ["ERROR: Untuk draf, jangan membaca database. Tulis draf lengkap sekarang; "
+                           "isi data yang belum diketahui dengan tanda kurung siku, contoh [nama pejabat]."]
+            results = raw_results
+            last_round_failed = False
         elif queries:
             yield {"type": "status", "text": "Membaca database…"}
-            results = [_with_guidance(await kirana_db.run_query(sql, user=user)) for sql in queries]
+            raw_results = [await kirana_db.run_query(sql, user=user) for sql in queries]
             used_database = True
+            all_failed = all(r.startswith("ERROR") for r in raw_results)
+            last_round_failed = all_failed
+            # Automatic rescue: if the 3B model wrote broken SQL on a supported PTP-KPU query,
+            # recover immediately via RBAC-scoped `kirana_queries` instead of looping into failure.
+            if all_failed and not user_asked_sql:
+                rescued = await kirana_queries.resolve_query(message, user=user, history=relevant_history)
+                if rescued is not None and rescued.get("text"):
+                    used_database = used_database or bool(rescued.get("used_database"))
+                    wrote_text = True
+                    yield {"type": "token", "text": rescued["text"]}
+                    break
+            results = [_with_guidance(r, allow_retry=allow_next_retry) for r in raw_results]
         else:
+            last_round_failed = True
+            if not draft_mode and not user_asked_sql:
+                rescued = await kirana_queries.resolve_query(message, user=user, history=relevant_history)
+                if rescued is not None and rescued.get("text"):
+                    used_database = used_database or bool(rescued.get("used_database"))
+                    wrote_text = True
+                    yield {"type": "token", "text": rescued["text"]}
+                    break
             results = [
-                'ERROR: Format tool_call tidak valid. Gunakan '
-                '{"name": "query_database", "arguments": {"sql": "SELECT ..."}}.'
+                _with_guidance(
+                    'ERROR: Format tool_call tidak valid. Gunakan {"name": "query_database", "arguments": {"sql": "SELECT ..."}}.',
+                    allow_retry=allow_next_retry,
+                )
             ]
 
         messages.append({"role": "assistant", "content": calls})
@@ -596,6 +711,9 @@ async def run_agent(
     if not wrote_text:
         yield {
             "type": "token",
-            "text": "Maaf, saya belum berhasil mendapatkan jawabannya. Coba ajukan pertanyaan dengan lebih spesifik.",
+            "text": (
+                "Maaf, saya belum berhasil mengambil data yang diminta saat ini. "
+                "Silakan perjelas pertanyaan Anda (misalnya menyebutkan tahun anggaran, jenis surat, atau nama arsip yang dicari)."
+            ),
         }
     yield {"type": "done", "model": kirana_llm.MODEL_NAME, "used_database": used_database}

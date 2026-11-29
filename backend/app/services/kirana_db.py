@@ -2,8 +2,9 @@
 
 The model writes a SQL query; this module decides whether it may run. Only a
 single SELECT over an allow-list of tables is accepted, sensitive columns are
-blocked, the query runs inside a read-only transaction with a time limit, and
-the result is capped in rows and size before it goes back to the model.
+blocked, safe MySQL 8.0 / dialect normalizations are applied to the AST, the
+query runs inside a read-only transaction with a time limit, and the result is
+capped in rows and size before it goes back to the model.
 """
 
 import asyncio
@@ -11,7 +12,7 @@ import logging
 import re
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, List
+from typing import Any, List, Set
 
 from sqlalchemy import text
 
@@ -62,6 +63,31 @@ BLOCKED_COLUMNS = {
     "legal_hold_alasan",
 }
 
+# Virtual columns injected by _scoped_relation() so hints & AST normalizer know about them.
+_VIRTUAL_COLUMNS = {
+    "pagu_anggaran": ("tahun", "status_tahun"),
+    "realisasi_anggaran": ("tahun",),
+}
+
+_TABLES_WITH_TAHUN = {
+    "tahun_anggaran",
+    "pagu_anggaran",
+    "realisasi_anggaran",
+    "surat_keluar",
+    "penomoran_sequence",
+}
+
+_TABLES_WITH_STATUS = {
+    "tahun_anggaran",
+    "akun_anggaran",
+    "realisasi_anggaran",
+    "workflow_letter",
+    "surat_keluar",
+    "disposisi",
+}
+
+_REALISASI_STATUS_VALUES = {"draft", "submitted", "verified", "rejected"}
+
 _BLOCKED_WORDS = re.compile(
     r"\b(load_file|outfile|dumpfile|sleep|benchmark|get_lock|release_lock|"
     r"information_schema|performance_schema|mysql\s*\.)",
@@ -86,7 +112,7 @@ disposisi(id_disposisi PK, id_surat_keluar FK surat_keluar, id_pegawai FK pegawa
 dokumen_arsip(id_dokumen PK, id_surat_keluar FK surat_keluar NULL, id_klasifikasi FK kode_klasifikasi_arsip, id_pegawai FK pegawai [pengunggah], nama_dokumen, nomor_dokumen, kategori, event, tanggal_dokumen DATE, ukuran_file, hak_akses ['biasa','internal','publik','terbatas','rahasia','sangat_rahasia'], status_retensi ['aktif','inaktif','siap_susut','disusutkan'], nasib_akhir ['musnah','permanen','dinilai_kembali'], tanggal_retensi_aktif DATE, tanggal_retensi_inaktif DATE, arsip_vital, legal_hold, lokasi_fisik, nomor_berkas, versi_dokumen, status_hapus [0=aktif, 1=di tempat sampah], sumber_modul ['arsip','surat','realisasi'], sub_kategori [Surat Masuk/Surat Keluar/Surat Tugas atau akun], created_at)
 tahun_anggaran(id_tahun_anggaran PK, tahun, status ['draft','active','closed'], tanggal_mulai, tanggal_selesai, deskripsi)
 akun_anggaran(id_akun_anggaran PK, id_bagian FK bagian, kode_akun, nama_akun, total_pagu, jenis_belanja, program, sub_program, status ['active','inactive'])
-pagu_anggaran(id_pagu PK, id_tahun_anggaran FK tahun_anggaran, tahun [tahun anggaran, mis. 2026], id_akun_anggaran FK akun_anggaran, pagu_awal, pagu_aktif [pagu yang berlaku sekarang], pagu_blokir [pagu diblokir/self-blocking], rpd_triwulan_1, rpd_triwulan_2, rpd_triwulan_3, rpd_triwulan_4, nomor_sk, tanggal_sk, keterangan)
+pagu_anggaran(id_pagu PK, id_tahun_anggaran FK tahun_anggaran, tahun [tahun anggaran, mis. 2026], status_tahun ['draft','active','closed'], id_akun_anggaran FK akun_anggaran, pagu_awal, pagu_aktif [pagu yang berlaku sekarang], pagu_blokir [pagu diblokir/self-blocking], rpd_triwulan_1, rpd_triwulan_2, rpd_triwulan_3, rpd_triwulan_4, nomor_sk, tanggal_sk, keterangan)
 revisi_anggaran(id_revisi PK, id_pagu FK pagu_anggaran, id_pegawai FK pegawai, nomor_revisi, jenis_revisi ['DIPA','POK'], batch_kode, tanggal_revisi DATE, pagu_sebelum, pagu_sesudah, alasan_revisi)
 realisasi_anggaran(id_realisasi PK, id_pagu FK pagu_anggaran, tahun [tahun anggaran, mis. 2026], id_akun_anggaran FK akun_anggaran, id_pegawai FK pegawai [penginput], id_verifier FK pegawai, tanggal_transaksi DATE, nomor_dokumen, uraian_kegiatan, jumlah_realisasi, mekanisme_bayar ['UP','TUP','GUP','LS'], jenis_dokumen_bayar ['SPBy','SPP','SPM','SP2D','Kuitansi','SSPB'], nomor_sp2d, penerima_pembayaran, potongan_pajak, is_koreksi, status ['draft','submitted','verified','rejected'], periode, catatan_verifikasi, verified_at)"""
 
@@ -98,6 +124,182 @@ class QueryRejected(ValueError):
 def _dialect() -> str:
     name = engine.dialect.name
     return name if name in ("mysql", "sqlite", "postgresql") else "mysql"
+
+
+def _collect_non_agg_columns(node, exp) -> list:
+    """Return bare Column nodes inside `node` outside AggFunc/Subquery/Select/Window."""
+    cols = []
+    stack = [node]
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, (exp.AggFunc, exp.Subquery, exp.Select, exp.Union, exp.Window)):
+            continue
+        if isinstance(cur, exp.Column):
+            cols.append(cur)
+            continue
+        for child in cur.iter_expressions():
+            stack.append(child)
+    return cols
+
+
+def _normalize_ast(tree, dialect: str) -> None:
+    """Apply safe, read-only AST fixes for common small-model MySQL 8.0 mistakes.
+
+    Fixes:
+    - PostgreSQL `ILIKE` -> `LIKE`
+    - MySQL-incompatible `ORDER BY ... NULLS LAST/FIRST`
+    - `pagu_anggaran.status` -> `pagu_anggaran.status_tahun`
+    - Ambiguous unqualified `tahun` / `status` in budget JOINs
+    - Missing non-aggregated columns in `GROUP BY` (MySQL 8.0 ONLY_FULL_GROUP_BY)
+    """
+    from sqlglot import exp
+    from sqlglot.optimizer.scope import traverse_scope
+
+    # 1. Convert ILIKE -> LIKE (MySQL does not support ILIKE)
+    for ilike in list(tree.find_all(exp.ILike)):
+        ilike.replace(
+            exp.Like(
+                this=ilike.this,
+                expression=ilike.expression,
+                escape=ilike.args.get("escape"),
+            )
+        )
+
+    # 2. Strip NULLS FIRST / NULLS LAST on MySQL
+    if dialect == "mysql":
+        for ordered in tree.find_all(exp.Ordered):
+            if ordered.args.get("nulls_first") is not None:
+                ordered.set("nulls_first", None)
+
+    # 3. Disambiguate columns and map pagu_anggaran.status -> status_tahun per scope
+    try:
+        for scope in traverse_scope(tree):
+            alias_to_table: dict[str, str] = {}
+            table_to_alias: dict[str, str] = {}
+            for alias, (_, source) in scope.selected_sources.items():
+                if isinstance(source, exp.Table):
+                    tbl = source.name.lower()
+                    alias_to_table[alias.lower()] = tbl
+                    table_to_alias.setdefault(tbl, alias)
+
+            if not alias_to_table:
+                continue
+
+            tahun_tables = [t for t in alias_to_table.values() if t in _TABLES_WITH_TAHUN]
+            status_tables = [t for t in alias_to_table.values() if t in _TABLES_WITH_STATUS]
+
+            preferred_tahun_alias = None
+            for candidate in ("tahun_anggaran", "pagu_anggaran", "realisasi_anggaran", "surat_keluar", "penomoran_sequence"):
+                if candidate in table_to_alias:
+                    preferred_tahun_alias = table_to_alias[candidate]
+                    break
+
+            for col in scope.columns:
+                col_name = col.name.lower()
+                tbl_alias = col.table.lower() if col.table else ""
+
+                # pagu_anggaran.status -> pagu_anggaran.status_tahun
+                if col_name == "status":
+                    if tbl_alias and alias_to_table.get(tbl_alias) == "pagu_anggaran":
+                        col.set("this", exp.to_identifier("status_tahun"))
+                        continue
+                    if not tbl_alias and set(alias_to_table.values()) == {"pagu_anggaran"}:
+                        col.set("this", exp.to_identifier("status_tahun"))
+                        continue
+
+                # Ambiguous bare `tahun` across joined tables
+                if not tbl_alias and col_name == "tahun" and len(tahun_tables) >= 2 and preferred_tahun_alias:
+                    col.set("table", exp.to_identifier(preferred_tahun_alias))
+                    continue
+
+                # Ambiguous bare `status` when realisasi_anggaran is joined with akun_anggaran/tahun_anggaran
+                if (
+                    not tbl_alias
+                    and col_name == "status"
+                    and len(status_tables) >= 2
+                    and "realisasi_anggaran" in table_to_alias
+                ):
+                    parent = col.parent
+                    qualify_realisasi = False
+                    if isinstance(parent, (exp.EQ, exp.NEQ)):
+                        other = parent.expression if parent.this is col else parent.this
+                        if isinstance(other, exp.Literal) and other.is_string:
+                            if str(other.this).lower() in _REALISASI_STATUS_VALUES:
+                                qualify_realisasi = True
+                    elif isinstance(parent, exp.In):
+                        literals = {
+                            str(e.this).lower()
+                            for e in (parent.expressions or [])
+                            if isinstance(e, exp.Literal) and e.is_string
+                        }
+                        if literals and literals.issubset(_REALISASI_STATUS_VALUES):
+                            qualify_realisasi = True
+                    elif isinstance(parent, exp.Group):
+                        qualify_realisasi = True
+                    if qualify_realisasi:
+                        col.set("table", exp.to_identifier(table_to_alias["realisasi_anggaran"]))
+    except Exception:
+        # Never block a valid query if scope disambiguation hits an exotic SQL shape.
+        logger.debug("KIRANA AST disambiguation skipped for query shape", exc_info=True)
+
+    # 4. Auto-complete missing non-aggregated SELECT columns into GROUP BY (MySQL ONLY_FULL_GROUP_BY)
+    try:
+        for select in tree.find_all(exp.Select):
+            group = select.args.get("group")
+            has_agg = False
+            for proj in select.expressions:
+                inner = proj.unalias() if isinstance(proj, exp.Alias) else proj
+                # Check for top-level aggregate outside subqueries
+                stack = [inner]
+                while stack and not has_agg:
+                    cur = stack.pop()
+                    if isinstance(cur, (exp.Subquery, exp.Select, exp.Union, exp.Window)):
+                        continue
+                    if isinstance(cur, exp.AggFunc):
+                        has_agg = True
+                        break
+                    for child in cur.iter_expressions():
+                        stack.append(child)
+                if has_agg:
+                    break
+
+            if group is None and not has_agg:
+                continue
+
+            existing_col_keys: Set[tuple[str, str]] = set()
+            existing_bare_names: Set[str] = set()
+            existing_sqls: Set[str] = set()
+            if group is not None:
+                for gexpr in group.expressions:
+                    existing_sqls.add(gexpr.sql(dialect=dialect).lower())
+                    if isinstance(gexpr, exp.Column):
+                        existing_col_keys.add((gexpr.table.lower() if gexpr.table else "", gexpr.name.lower()))
+                        existing_bare_names.add(gexpr.name.lower())
+
+            missing_cols = []
+            for proj in select.expressions:
+                alias_name = proj.alias.lower() if isinstance(proj, exp.Alias) and proj.alias else ""
+                inner = proj.unalias() if isinstance(proj, exp.Alias) else proj
+                if alias_name and alias_name in existing_bare_names:
+                    continue
+                if inner.sql(dialect=dialect).lower() in existing_sqls:
+                    continue
+                for col in _collect_non_agg_columns(inner, exp):
+                    key = (col.table.lower() if col.table else "", col.name.lower())
+                    if key in existing_col_keys:
+                        continue
+                    if not col.table and col.name.lower() in existing_bare_names:
+                        continue
+                    if col.table and ("", col.name.lower()) in existing_col_keys:
+                        continue
+                    existing_col_keys.add(key)
+                    existing_bare_names.add(col.name.lower())
+                    missing_cols.append(col.copy())
+
+            if missing_cols and (group is not None or has_agg):
+                select.group_by(*missing_cols, copy=False)
+    except Exception:
+        logger.debug("KIRANA GROUP BY auto-completion skipped", exc_info=True)
 
 
 def validate_sql(sql: str, *, user=None) -> str:
@@ -114,8 +316,9 @@ def validate_sql(sql: str, *, user=None) -> str:
     if _BLOCKED_WORDS.search(sql):
         raise QueryRejected("Query memakai fungsi atau skema yang tidak diizinkan.")
 
+    dialect = _dialect()
     try:
-        statements = [s for s in sqlglot.parse(sql, read=_dialect()) if s is not None]
+        statements = [s for s in sqlglot.parse(sql, read=dialect) if s is not None]
     except Exception as exc:
         # sqlglot decorates its message with terminal colour codes and a long
         # excerpt; keep only the first, plain line for the model.
@@ -156,13 +359,16 @@ def validate_sql(sql: str, *, user=None) -> str:
         if column.name.lower() in BLOCKED_COLUMNS:
             raise QueryRejected(f"Kolom '{column.name}' bersifat rahasia dan tidak boleh dibaca.")
 
+    # Safe MySQL 8.0 / small-model AST normalizations BEFORE RBAC relation rewrite
+    _normalize_ast(tree, dialect)
+
     # Resolve physical sources separately from CTE references. Replace every
     # physical relation before executing, so aliases, stars, subqueries and
     # aggregates all see the same authorized rows and safe columns.
     for scope in traverse_scope(tree):
         for alias, (_, source) in scope.selected_sources.items():
             if isinstance(source, exp.Table):
-                scoped = sqlglot.parse_one(_scoped_relation(source.name.lower(), user), read=_dialect())
+                scoped = sqlglot.parse_one(_scoped_relation(source.name.lower(), user), read=dialect)
                 source.replace(scoped.subquery(alias=alias))
 
     limit = tree.args.get("limit")
@@ -173,7 +379,7 @@ def validate_sql(sql: str, *, user=None) -> str:
         if not isinstance(value, exp.Literal) or not value.is_int or int(value.this) < 0:
             raise QueryRejected("LIMIT harus berupa bilangan bulat positif.")
         tree = tree.limit(min(int(value.this), MAX_ROWS + 1))
-    return tree.sql(dialect=_dialect())
+    return tree.sql(dialect=dialect)
 
 
 _WITH_TAHUN = {
@@ -198,10 +404,10 @@ def _scoped_relation(name: str, user) -> str:
     query = f"SELECT {columns} FROM `{name}`"
     if name in _WITH_TAHUN:
         # Budget rows carry their fiscal year directly, so "WHERE tahun = 2026" works
-        # without the multi-table join small models get wrong. Read-only, unrestricted
-        # tables only (same rows as before, one extra column).
+        # without the multi-table join small models get wrong. `status_tahun` avoids
+        # colliding with `realisasi_anggaran.status` and `akun_anggaran.status` in JOINs.
         prefixed = ", ".join(f"x.`{c.name}`" for c in table.columns if c.name.lower() not in BLOCKED_COLUMNS)
-        extra_cols = ", t.`tahun` AS `tahun`, t.`status` AS `status`" if name == "pagu_anggaran" else ", t.`tahun` AS `tahun`"
+        extra_cols = ", t.`tahun` AS `tahun`, t.`status` AS `status_tahun`" if name == "pagu_anggaran" else ", t.`tahun` AS `tahun`"
         query = (f"SELECT {prefixed}{extra_cols} FROM `{name}` x "
                  f"{_WITH_TAHUN[name]} LEFT JOIN `tahun_anggaran` t ON t.`id_tahun_anggaran` = {_TAHUN_KEY[name]}")
     if is_admin(user):
@@ -244,24 +450,44 @@ def _scoped_relation(name: str, user) -> str:
     return query
 
 
-def _column_hint(sql: str) -> str:
-    """List the real columns of the tables a failed query used, so the model
-    stops guessing column names."""
+def _column_hint(sql: str, error_detail: str = "") -> str:
+    """List the real + virtual columns of the tables a failed query used, plus
+    targeted MySQL repair tips so the model stops repeating the same mistake."""
     try:
         import sqlglot
         from sqlglot import exp
         import app.models.schema  # noqa: F401  (registers the tables on Base)
+        import app.models.operations  # noqa: F401
 
         names = {t.name.lower() for t in sqlglot.parse_one(sql, read=_dialect()).find_all(exp.Table)}
     except Exception:
-        return ""
+        names = set()
+
+    parts: List[str] = []
     lines = []
     for name in sorted(names & ALLOWED_TABLES):
         table = Base.metadata.tables.get(name)
         if table is not None:
             columns = [c.name for c in table.columns if c.name.lower() not in BLOCKED_COLUMNS]
+            for vcol in _VIRTUAL_COLUMNS.get(name, ()):
+                if vcol not in columns:
+                    columns.append(vcol)
             lines.append(f"Kolom {name}: {', '.join(columns)}")
-    return ("\nGunakan hanya kolom berikut.\n" + "\n".join(lines)) if lines else ""
+    if lines:
+        parts.append("Gunakan hanya kolom berikut.\n" + "\n".join(lines))
+
+    low = (error_detail or "").lower()
+    if "1055" in low or "only_full_group_by" in low or "group by" in low:
+        parts.append(
+            "Petunjuk: Setiap kolom non-agregat pada SELECT wajib tercantum di GROUP BY, "
+            "atau hitung SUM(realisasi) di dalam subquery terpisah."
+        )
+    elif "1052" in low or "ambiguous" in low:
+        parts.append(
+            "Petunjuk: Tambahkan alias tabel di depan kolom yang sama pada beberapa tabel (mis. p.tahun, r.status)."
+        )
+
+    return ("\n" + "\n".join(parts)) if parts else ""
 
 
 def _format_cell(value: Any) -> str:
@@ -347,7 +573,7 @@ async def run_query(sql: str, *, user=None) -> str:
     except Exception as exc:
         detail = str(getattr(exc, "orig", exc)).splitlines()[0][:300]
         logger.warning("KIRANA query failed (%s): %s", detail, safe_sql)
-        return f"ERROR: Query gagal dijalankan: {detail}" + _column_hint(safe_sql)
+        return f"ERROR: Query gagal dijalankan: {detail}" + _column_hint(sql, detail)
 
     truncated = len(rows) > MAX_ROWS
     return _format_result(columns, rows[:MAX_ROWS], truncated)

@@ -12,7 +12,7 @@ os.environ.setdefault('SECRET_KEY', 'unit-test-only-secret-not-for-production-12
 from fastapi import HTTPException
 from pydantic import ValidationError
 from app.api.v1.endpoints import ai, satker
-from app.services import kirana_agent, kirana_db
+from app.services import kirana_agent, kirana_db, kirana_queries
 
 USER = SimpleNamespace(id_pegawai=1, id_bagian=10, role='Operator')
 ADMIN = SimpleNamespace(id_pegawai=9, id_bagian=20, role='Admin')
@@ -210,6 +210,187 @@ class AssistantTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(emitted_tokens, 'Saat ini terdapat 3 dokumen arsip.')
         self.assertTrue(events_out[-1]['used_database'])
 
+    async def test_budget_2027_pagu_blokir_and_rincian_typo_never_errors(self):
+        """Regression for screenshot 2: complex TA 2027 budget + blokir + 'rician per akun'."""
+        from unittest.mock import AsyncMock
+
+        async def fake_run_query(sql, *, user=None):
+            self.assertIs(user, USER)
+            low = sql.lower()
+            if 'from tahun_anggaran' in low:
+                return 'Hasil: 2 baris.\ntahun | status\n2026 | active\n2027 | draft'
+            if 'total_pagu_aktif' in low:
+                return (
+                    'Hasil: 1 baris.\n'
+                    'total_pagu_aktif | total_pagu_blokir | total_pagu_efektif | total_realisasi_verified | jumlah_akun\n'
+                    '50.000.000 | 5.000.000 | 45.000.000 | 10.000.000 | 1'
+                )
+            return (
+                'Hasil: 1 baris.\n'
+                'kode_akun | nama_akun | nama_bagian | pagu_aktif | pagu_blokir | pagu_efektif | realisasi_verified\n'
+                '512 | belanja | Administrasi Sistem | 50.000.000 | 5.000.000 | 45.000.000 | 10.000.000'
+            )
+
+        query = AsyncMock(side_effect=fake_run_query)
+        prompt = (
+            'berapa total pagu aktif, pagu blokir, dan realisasi anggaran terverifikasi '
+            'Tahun Anggaran 2027 serta rician per akun'
+        )
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_db, 'run_query', query):
+            events_out = [ev async for ev in kirana_agent.run_agent(prompt, user=USER)]
+
+        text = ''.join(e['text'] for e in events_out if e['type'] == 'token')
+        self.assertTrue(events_out[-1]['used_database'])
+        self.assertNotIn('Query masih gagal', text)
+        self.assertNotIn('Perbaiki query', text)
+        self.assertIn('Tahun Anggaran 2027', text)
+        self.assertIn('Rp 50.000.000', text)
+        self.assertIn('Rp 5.000.000', text)
+        self.assertIn('Rp 45.000.000', text)
+        self.assertIn('Rp 10.000.000', text)
+        self.assertIn('| 512 | belanja |', text)
+
+    async def test_budget_2027_empty_reports_zero_and_available_years(self):
+        from unittest.mock import AsyncMock
+
+        async def fake_empty_query(sql, *, user=None):
+            if 'from tahun_anggaran' in sql.lower():
+                return 'Hasil: 2 baris.\ntahun | status\n2026 | active\n2027 | draft'
+            return (
+                'Hasil: 1 baris.\n'
+                'total_pagu_aktif | total_pagu_blokir | total_pagu_efektif | total_realisasi_verified | jumlah_akun\n'
+                '0 | 0 | 0 | 0 | 0'
+            )
+
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_db, 'run_query', AsyncMock(side_effect=fake_empty_query)):
+            events_out = [
+                ev async for ev in kirana_agent.run_agent(
+                    'berapa total pagu aktif, pagu blokir, dan realisasi Tahun Anggaran 2027 serta rician per akun',
+                    user=USER,
+                )
+            ]
+
+        text = ''.join(e['text'] for e in events_out if e['type'] == 'token')
+        self.assertIn('Belum terdapat data pagu', text)
+        self.assertIn('2026 (Aktif)', text)
+        self.assertTrue(events_out[-1]['used_database'])
+
+    async def test_failed_llm_sql_never_leaks_internal_retry_prompt(self):
+        """Even if every SQL attempt fails and the 3B model parrots the retry prompt,
+        the user must NEVER see internal prompt/error text."""
+        from unittest.mock import AsyncMock
+
+        async def broken_model(messages, **kwargs):
+            if len(messages) < 8:
+                yield '<tool_call>{"name":"query_database","arguments":{"sql":"SELECT bad_col FROM bagian"}}</tool_call>'
+            else:
+                yield 'Query masih gagal. Perbaiki query sesuai galat di atas dan panggil query_database lagi.'
+
+        query = AsyncMock(return_value='ERROR: Query gagal dijalankan: Unknown column bad_col')
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_agent, '_stream_model', broken_model), \
+             patch.object(kirana_db, 'run_query', query):
+            events_out = [ev async for ev in kirana_agent.run_agent('Tolong cek metrik khusus XYZ', user=USER)]
+
+        text = ''.join(e['text'] for e in events_out if e['type'] == 'token')
+        self.assertNotIn('Perbaiki query', text)
+        self.assertNotIn('panggil query_database', text)
+        self.assertNotIn('Query masih gagal', text)
+        self.assertIn('Maaf', text)
+
+    async def test_failed_llm_sql_rescues_known_intent_via_rbac_query(self):
+        """If the 3B model emits broken SQL for a known PTP-KPU query, kirana_queries rescues it."""
+        from unittest.mock import AsyncMock
+
+        async def bad_sql_model(messages, **kwargs):
+            yield '<tool_call>{"name":"query_database","arguments":{"sql":"SELECT bad FROM workflow_letter"}}</tool_call>'
+
+        async def fake_query(sql, *, user=None):
+            if 'bad' in sql:
+                return 'ERROR: Query gagal dijalankan: Unknown column bad'
+            return 'Hasil: 2 baris.\nkind | status | jumlah\nkeluar | draft | 2\nkeluar | approved | 5'
+
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_agent, '_stream_model', bad_sql_model), \
+             patch.object(kirana_db, 'run_query', AsyncMock(side_effect=fake_query)):
+            events_out = [
+                ev async for ev in kirana_agent.run_agent('Berapa jumlah surat keluar per status saat ini?', user=USER)
+            ]
+
+        text = ''.join(e['text'] for e in events_out if e['type'] == 'token')
+        self.assertIn('Rekap Surat Keluar', text)
+        self.assertIn('**7** surat', text)
+        self.assertNotIn('ERROR', text)
+
+    async def test_ungrounded_llm_reply_on_live_data_question_is_rescued(self):
+        """If the 3B model skips calling query_database and tries to guess numbers, rescue via DB."""
+        from unittest.mock import AsyncMock
+
+        async def hallucinating_model(messages, **kwargs):
+            yield 'Sepertinya ada sekitar 999 pegawai.'
+
+        query = AsyncMock(return_value='Hasil: 1 baris.\nnama_bagian | jumlah\nSubbagian RENDATIN | 12')
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_agent, '_stream_model', hallucinating_model), \
+             patch.object(kirana_db, 'run_query', query):
+            events_out = [ev async for ev in kirana_agent.run_agent('Berapa jumlah pegawai saat ini?', user=USER)]
+
+        text = ''.join(e['text'] for e in events_out if e['type'] == 'token')
+        self.assertNotIn('999', text)
+        self.assertIn('12', text)
+        self.assertTrue(events_out[-1]['used_database'])
+
+    async def test_write_attempt_and_help_handled_cleanly_without_model_error(self):
+        async def fail_stream(*args, **kwargs):
+            raise AssertionError('Should not call model for direct read-only refusal or help')
+            yield ''
+
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_agent, '_stream_model', fail_stream):
+            refusal = [ev async for ev in kirana_agent.run_agent('Hapus transaksi 001111', user=USER)]
+            help_ev = [ev async for ev in kirana_agent.run_agent('Apa yang bisa kamu lakukan?', user=USER)]
+
+        refusal_text = ''.join(e['text'] for e in refusal if e['type'] == 'token')
+        help_text = ''.join(e['text'] for e in help_ev if e['type'] == 'token')
+        self.assertIn('read-only', refusal_text.lower())
+        self.assertFalse(refusal[-1]['used_database'])
+        self.assertIn('KIRANA', help_text)
+        self.assertFalse(help_ev[-1]['used_database'])
+
+    def test_clean_history_strips_poisoned_internal_error_replies(self):
+        poisoned = [
+            {'role': 'user', 'content': 'Berapa pagu 2027?'},
+            {'role': 'assistant', 'content': 'Query masih gagal. Perbaiki query sesuai galat di atas dan panggil query_database lagi.'},
+            {'role': 'user', 'content': 'Halo lagi'},
+            {'role': 'assistant', 'content': 'Halo! Ada yang bisa saya bantu?'},
+        ]
+        cleaned = kirana_agent._clean_history(poisoned)
+        self.assertEqual(len(cleaned), 3)
+        self.assertTrue(all('Perbaiki query' not in t['content'] for t in cleaned))
+
+    def test_intent_matcher_covers_all_core_ptp_kpu_domains(self):
+        cases = {
+            'Berapa total pagu aktif, pagu blokir, dan realisasi Tahun Anggaran 2027 serta rician per akun': 'anggaran_summary_rincian',
+            'Berapa target RPD triwulan tahun 2026?': 'anggaran_rpd',
+            'Tampilkan transaksi realisasi yang masih draft': 'anggaran_transaksi',
+            'Tampilkan riwayat revisi DIPA 2026': 'anggaran_revisi',
+            'Daftar akun anggaran aktif': 'anggaran_akun',
+            'Daftar tahun anggaran': 'anggaran_tahun',
+            'Berapa jumlah surat masuk saat ini?': 'surat_rekap',
+            'Tampilkan 5 surat keluar terbaru': 'surat_list',
+            'Daftar surat tugas terbaru': 'surat_tugas',
+            'Daftar disposisi terbaru': 'disposisi',
+            'Daftar kode klasifikasi arsip': 'klasifikasi_jenis',
+            'Berapa jumlah arsip berdasarkan hak akses SKKAAD?': 'arsip_rekap',
+            'Tampilkan arsip vital terbaru': 'arsip_list',
+            'Daftar subbagian di KPU Sulut': 'pegawai_bagian',
+        }
+        for prompt, expected in cases.items():
+            with self.subTest(prompt=prompt):
+                self.assertEqual(kirana_queries.match_data_intent(prompt), expected)
+
 
 class ScopedDatabaseTests(unittest.TestCase):
     def setUp(self):
@@ -273,3 +454,28 @@ class SqlValidationTests(unittest.TestCase):
         self.assertIn('LIMIT 41',query)
         self.assertIn('id_pegawai = 1',query)
         self.assertNotIn('password',kirana_db.validate_sql('SELECT * FROM pegawai',user=ADMIN))
+
+    def test_ast_normalizes_only_full_group_by_ambiguous_columns_and_ilike(self):
+        raw = (
+            "SELECT a.kode_akun, a.nama_akun, p.pagu_aktif, p.pagu_blokir, "
+            "COALESCE(SUM(r.jumlah_realisasi), 0) AS realisasi "
+            "FROM pagu_anggaran p "
+            "JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran "
+            "LEFT JOIN realisasi_anggaran r ON r.id_pagu = p.id_pagu "
+            "WHERE tahun = 2027 AND status = 'verified' AND a.nama_akun ILIKE '%belanja%' "
+            "GROUP BY a.kode_akun"
+        )
+        safe = kirana_db.validate_sql(raw, user=ADMIN)
+        self.assertNotIn('ILIKE', safe.upper())
+        self.assertIn('p.tahun = 2027', safe)
+        self.assertIn("r.status = 'verified'", safe)
+        self.assertIn('p.pagu_blokir', safe.split('GROUP BY')[-1])
+        self.assertIn('a.nama_akun', safe.split('GROUP BY')[-1])
+
+        pagu_status = kirana_db.validate_sql("SELECT id_pagu FROM pagu_anggaran WHERE status = 'active'", user=ADMIN)
+        self.assertIn("status_tahun = 'active'", pagu_status)
+
+        hint = kirana_db._column_hint("SELECT * FROM pagu_anggaran WHERE tahun = 2027", "1055 ONLY_FULL_GROUP_BY")
+        self.assertIn('tahun', hint)
+        self.assertIn('status_tahun', hint)
+        self.assertIn('GROUP BY', hint)
