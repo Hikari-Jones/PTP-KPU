@@ -540,3 +540,151 @@ export async function exportRealisasiAnggaranToExcel(options: ExportExcelOptions
 
   saveFile(fileName, blob, `Laporan Excel ${fileName} berhasil diunduh`)
 }
+
+export interface ExportTahunAnggaranRow {
+  id_tahun_anggaran: number
+  tahun: number
+  status: string
+  tanggal_mulai: string
+  tanggal_selesai: string
+  total_pagu: number
+  total_realisasi_verified: number
+  sisa_anggaran: number
+  persentase_serapan: number
+  deskripsi?: string | null
+}
+
+export async function exportTahunAnggaranToExcel(data: ExportTahunAnggaranRow[]): Promise<void> {
+  const { default: ExcelJSLib } = await import('exceljs')
+  const workbook = new ExcelJSLib.Workbook()
+  workbook.creator = 'PTP-KPU Sulawesi Utara'
+  workbook.lastModifiedBy = 'PTP-KPU System'
+  workbook.created = new Date()
+  workbook.modified = new Date()
+
+  const worksheet = workbook.addWorksheet('Daftar Tahun Anggaran', {
+    views: [{ showGridLines: true }]
+  })
+
+  // Title Block
+  worksheet.mergeCells('A1:J1')
+  const titleCell = worksheet.getCell('A1')
+  titleCell.value = 'KOMISI PEMILIHAN UMUM PROVINSI SULAWESI UTARA'
+  titleCell.font = { bold: true, size: 13, color: { argb: 'FF991B1B' } }
+  titleCell.alignment = { horizontal: 'center', vertical: 'middle' }
+  worksheet.getRow(1).height = 24
+
+  worksheet.mergeCells('A2:J2')
+  const subTitleCell = worksheet.getCell('A2')
+  subTitleCell.value = 'DAFTAR REKAPITULASI TAHUN ANGGARAN & REALISASI'
+  subTitleCell.font = { bold: true, size: 11, color: { argb: 'FF1E293B' } }
+  subTitleCell.alignment = { horizontal: 'center', vertical: 'middle' }
+  worksheet.getRow(2).height = 20
+
+  worksheet.mergeCells('A3:J3')
+  const exportDateCell = worksheet.getCell('A3')
+  exportDateCell.value = `Tanggal Ekspor: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
+  exportDateCell.font = { italic: true, size: 9, color: { argb: 'FF64748B' } }
+  exportDateCell.alignment = { horizontal: 'center', vertical: 'middle' }
+  worksheet.getRow(3).height = 18
+
+  worksheet.addRow([]) // Row 4 Blank
+
+  // Table Headers
+  const headers = [
+    'No',
+    'Tahun',
+    'Status',
+    'Tanggal Mulai',
+    'Tanggal Selesai',
+    'Total Pagu (Rp)',
+    'Total Realisasi (Rp)',
+    'Sisa Anggaran (Rp)',
+    'Serapan (%)',
+    'Deskripsi / Catatan'
+  ]
+  const headerRow = worksheet.addRow(headers)
+  headerRow.height = 26
+
+  const headerFill: ExcelJS.Fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FF991B1B' }
+  }
+  const thinBorder: Partial<ExcelJS.Borders> = {
+    top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+    right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+  }
+
+  headerRow.eachCell((cell) => {
+    cell.fill = headerFill
+    cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 }
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+    cell.border = thinBorder
+  })
+
+  // Data Rows
+  data.forEach((row, index) => {
+    const dataRow = worksheet.addRow([
+      index + 1,
+      row.tahun,
+      row.status.toUpperCase(),
+      row.tanggal_mulai || '-',
+      row.tanggal_selesai || '-',
+      Number(row.total_pagu) || 0,
+      Number(row.total_realisasi_verified) || 0,
+      Number(row.sisa_anggaran) || 0,
+      (Number(row.persentase_serapan) || 0) / 100,
+      row.deskripsi || '-'
+    ])
+    dataRow.height = 20
+
+    dataRow.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' }
+    dataRow.getCell(2).alignment = { horizontal: 'center', vertical: 'middle' }
+    dataRow.getCell(3).alignment = { horizontal: 'center', vertical: 'middle' }
+    dataRow.getCell(4).alignment = { horizontal: 'center', vertical: 'middle' }
+    dataRow.getCell(5).alignment = { horizontal: 'center', vertical: 'middle' }
+
+    dataRow.getCell(6).numFmt = RUPIAH_FORMAT
+    dataRow.getCell(6).alignment = { horizontal: 'right', vertical: 'middle' }
+
+    dataRow.getCell(7).numFmt = RUPIAH_FORMAT
+    dataRow.getCell(7).alignment = { horizontal: 'right', vertical: 'middle' }
+
+    dataRow.getCell(8).numFmt = RUPIAH_FORMAT
+    dataRow.getCell(8).alignment = { horizontal: 'right', vertical: 'middle' }
+
+    dataRow.getCell(9).numFmt = PERCENT_FORMAT
+    dataRow.getCell(9).alignment = { horizontal: 'right', vertical: 'middle' }
+
+    dataRow.getCell(10).alignment = { horizontal: 'left', vertical: 'middle' }
+
+    dataRow.eachCell((cell) => {
+      cell.border = thinBorder
+      cell.font = { size: 9.5 }
+    })
+  })
+
+  // Column Widths
+  worksheet.columns = [
+    { width: 6 },   // No
+    { width: 10 },  // Tahun
+    { width: 14 },  // Status
+    { width: 16 },  // Tanggal Mulai
+    { width: 16 },  // Tanggal Selesai
+    { width: 25 },  // Total Pagu
+    { width: 25 },  // Total Realisasi
+    { width: 25 },  // Sisa Anggaran
+    { width: 15 },  // Serapan %
+    { width: 35 },  // Deskripsi
+  ]
+
+  const buffer = await workbook.xlsx.writeBuffer()
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  })
+  const dateStr = new Date().toISOString().split('T')[0]
+  saveFile(`Tahun_Anggaran_KPU_Sulut_${dateStr}.xlsx`, blob, `Laporan Tahun Anggaran berhasil diunduh`)
+}

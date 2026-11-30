@@ -3,21 +3,12 @@ import { X, AlertCircle, FileText, CheckCircle2, Loader2, Sparkles, RefreshCw } 
 import { Card, CardContent } from "../ui/card"
 import { Button } from "../ui/button"
 import { Input } from "../ui/input"
-import { CharLimit } from "../ui/CharLimit"
 import {
   paguAnggaranApi,
   realisasiAnggaranApi,
   tahunAnggaranApi,
 } from "../../../services/api"
-import {
-  decimalToEditableString,
-  derivePeriodeFromDate,
-  formatCurrencyInput,
-  formatRupiah,
-  parseCurrencyValue,
-  sanitizeCurrencyInput,
-} from "../../../utils/currency"
-import type { PaguAnggaranResponse, RealisasiAnggaranResponse } from "./types"
+import type { PaguAnggaranResponse, RealisasiAnggaranResponse, TahunAnggaranResponse } from "./types"
 
 interface Props {
   isOpen: boolean
@@ -37,8 +28,15 @@ export function EditRealisasiModal({ isOpen, onClose, onSuccess, transaksi, them
   const [uraian, setUraian] = useState("")
   const [jumlahStr, setJumlahStr] = useState("")
 
+  const formatThousand = (val: string | number) => {
+    const raw = String(val).replace(/\D/g, "")
+    if (!raw) return ""
+    return new Intl.NumberFormat("id-ID").format(Number(raw))
+  }
+
   const handleJumlahChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setJumlahStr(sanitizeCurrencyInput(e.target.value))
+    const raw = e.target.value.replace(/\D/g, "")
+    setJumlahStr(raw)
   }
   const [periode, setPeriode] = useState("")
 
@@ -54,12 +52,11 @@ export function EditRealisasiModal({ isOpen, onClose, onSuccess, transaksi, them
     let isMounted = true
     setErrorMessage(null)
     setSuccessMessage(null)
-    const txDate = transaksi.tanggal_transaksi || new Date().toLocaleDateString("en-CA")
-    setTanggal(txDate)
+    setTanggal(transaksi.tanggal_transaksi || new Date().toISOString().split("T")[0])
     setNoDokumen(transaksi.nomor_dokumen || "")
     setUraian(transaksi.uraian_kegiatan || "")
-    setJumlahStr(decimalToEditableString(transaksi.jumlah_realisasi))
-    setPeriode(transaksi.periode || derivePeriodeFromDate(txDate))
+    setJumlahStr(String(transaksi.jumlah_realisasi || 0))
+    setPeriode(transaksi.periode || "Agustus 2026")
     setSelectedPaguId(transaksi.id_pagu || null)
 
     const initPagu = async () => {
@@ -93,12 +90,18 @@ export function EditRealisasiModal({ isOpen, onClose, onSuccess, transaksi, them
 
   const selectedPagu = paguList.find((p) => p.id_pagu === selectedPaguId)
 
+  // Format IDR helper
+  const formatRupiah = (val: number | string) => {
+    const num = Number(val) || 0
+    return `Rp ${new Intl.NumberFormat("id-ID").format(Math.round(num))}`
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMessage(null)
     setSuccessMessage(null)
 
-    const numJumlah = parseCurrencyValue(jumlahStr)
+    const numJumlah = Number(jumlahStr.replace(/[^0-9.-]+/g, ""))
     if (isNaN(numJumlah) || numJumlah <= 0) {
       setErrorMessage("Nominal realisasi harus lebih besar dari 0")
       return
@@ -241,15 +244,11 @@ export function EditRealisasiModal({ isOpen, onClose, onSuccess, transaksi, them
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label className={`text-xs font-bold ${isDark ? "text-gray-300" : "text-slate-700"}`}>
-                  Nomor Dokumen (SPBY / SP2D / Kuitansi) *
-                </label>
-                <CharLimit value={noDokumen} max={100} />
-              </div>
+              <label className={`text-xs font-bold ${isDark ? "text-gray-300" : "text-slate-700"}`}>
+                Nomor Dokumen (SPBY / SP2D / Kuitansi) *
+              </label>
               <Input
                 type="text"
-                maxLength={100}
                 value={noDokumen}
                 onChange={(e) => setNoDokumen(e.target.value)}
                 required
@@ -263,17 +262,13 @@ export function EditRealisasiModal({ isOpen, onClose, onSuccess, transaksi, them
 
           {/* Nominal Realisasi */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label className={`text-xs font-bold ${isDark ? "text-gray-300" : "text-slate-700"}`}>
-                Jumlah Realisasi Belanja (Rp) *
-              </label>
-              <CharLimit value={formatCurrencyInput(jumlahStr)} max={22} />
-            </div>
+            <label className={`text-xs font-bold ${isDark ? "text-gray-300" : "text-slate-700"}`}>
+              Jumlah Realisasi Belanja (Rp) *
+            </label>
             <Input
               type="text"
-              inputMode="decimal"
-              maxLength={22}
-              value={formatCurrencyInput(jumlahStr)}
+              inputMode="numeric"
+              value={formatThousand(jumlahStr)}
               onChange={handleJumlahChange}
               required
               placeholder="0"
@@ -281,7 +276,7 @@ export function EditRealisasiModal({ isOpen, onClose, onSuccess, transaksi, them
                 isDark ? "bg-[#0f172a] border-white/10" : "bg-white border-slate-300"
               }`}
             />
-            {parseCurrencyValue(jumlahStr) > 0 && (
+            {Number(jumlahStr) > 0 && (
               <p className="text-[11px] font-bold text-slate-500">
                 Terbaca: {formatRupiah(jumlahStr)}
               </p>
@@ -290,15 +285,11 @@ export function EditRealisasiModal({ isOpen, onClose, onSuccess, transaksi, them
 
           {/* Uraian Kegiatan */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label className={`text-xs font-bold ${isDark ? "text-gray-300" : "text-slate-700"}`}>
-                Uraian / Deskripsi Belanja Kegiatan *
-              </label>
-              <CharLimit value={uraian} max={1000} />
-            </div>
+            <label className={`text-xs font-bold ${isDark ? "text-gray-300" : "text-slate-700"}`}>
+              Uraian / Deskripsi Belanja Kegiatan *
+            </label>
             <textarea
               rows={3}
-              maxLength={1000}
               value={uraian}
               onChange={(e) => setUraian(e.target.value)}
               required
@@ -313,15 +304,11 @@ export function EditRealisasiModal({ isOpen, onClose, onSuccess, transaksi, them
 
           {/* Periode Belanja */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label className={`text-xs font-bold ${isDark ? "text-gray-300" : "text-slate-700"}`}>
-                Periode Realisasi
-              </label>
-              <CharLimit value={periode} max={100} />
-            </div>
+            <label className={`text-xs font-bold ${isDark ? "text-gray-300" : "text-slate-700"}`}>
+              Periode Realisasi
+            </label>
             <Input
               type="text"
-              maxLength={100}
               value={periode}
               onChange={(e) => setPeriode(e.target.value)}
               placeholder="Contoh: Agustus 2026"
