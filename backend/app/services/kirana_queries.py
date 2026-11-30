@@ -21,7 +21,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from app.services import kirana_db
+from app.services import kirana_db, kirana_doc_rag
 
 # ---------------------------------------------------------------------------
 # Number & formatting helpers
@@ -134,12 +134,13 @@ _PER_BAGIAN_RE = re.compile(r"\b(per\s+(?:sub)?bagian|tiap\s+(?:sub)?bagian|seti
 _RPD_RE = re.compile(r"\b(rpd|rencana\s+penarikan|triwulan)\b", re.IGNORECASE)
 _REVISI_BUDGET_RE = re.compile(r"\b(revisi\s+(?:ang+aran|pagu|dipa|pok)|riwayat\s+revisi|pergeseran\s+pagu|dipa|pok)\b", re.IGNORECASE)
 _TRANSAKSI_BUDGET_RE = re.compile(
-    r"\b(transaksi\s+realisasi|daftar\s+realisasi|daftar\s+transaksi|transaksi\s+ang+aran|"
+    r"\b(transaksi\s+realisasi|trx\s+realisa[st]i|daftar\s+realisasi|daftar\s+transaksi|transaksi\s+ang+aran|trx\s+ang+aran|"
     r"realisasi\s+terbaru|transaksi\s+terbaru|sspb|koreksi\s+belanja|"
-    r"(?:transaksi|realisasi).{0,30}(?:draft|draf|diajukan|submitted|menunggu\s+verifikasi|dikembalikan|rejected|ditolak))\b",
+    r"(?:trx|transaksi|realisa[st]i).{0,35}(?:draft|draf|diajukan|submitted|menunggu\s+verifikasi|"
+    r"blm\s+(?:di\s*)?(?:acc|verif\w*)|belum\s+(?:di\s*)?(?:acc|verif\w*)|dikembalikan|rejected|ditolak))\b",
     re.IGNORECASE,
 )
-_AKUN_LIST_RE = re.compile(r"\b(daftar|apa\s+saja|tampilkan|lihat|jumlah|berapa)\b.{0,25}\bakun\s+ang+aran\b", re.IGNORECASE)
+_AKUN_LIST_RE = re.compile(r"\b(daftar|apa\s+saja|tampilkan|lihat|jumlah|berapa|brp)\b.{0,25}\bakun\s+ang+aran\b", re.IGNORECASE)
 _TAHUN_LIST_RE = re.compile(r"\b(daftar|apa\s+saja|tampilkan|lihat|cek)\b.{0,25}\btahun\s+ang+aran\b", re.IGNORECASE)
 
 _SURAT_TUGAS_RE = re.compile(r"\bsurat\s+tugas\b", re.IGNORECASE)
@@ -147,15 +148,27 @@ _DISPOSISI_RE = re.compile(r"\bdisposisi\b", re.IGNORECASE)
 _KLASIFIKASI_RE = re.compile(r"\b(kode\s+klasifikasi|klasifikasi\s+arsip)\b", re.IGNORECASE)
 _JENIS_SURAT_RE = re.compile(r"\bjenis\s+surat\b", re.IGNORECASE)
 _SURAT_DOMAIN_RE = re.compile(r"\b(surta|surat(?:\s+(?:masuk|keluar|dinas))?)\b", re.IGNORECASE)
+_SURAT_OPEN_RE = re.compile(
+    r"\b(blm\s+beres|belum\s+beres|blm\s+selesai|belum\s+selesai|msh\s+proses|masih\s+proses|"
+    r"pending|tertunda|belum\s+tuntas|blm\s+tuntas)\b",
+    re.IGNORECASE,
+)
 _ARSIP_DOMAIN_RE = re.compile(r"\b(arsip|dokumen\s+arsip|dokumen|retensi|jra|skkaad|legal\s+hold|arsip\s+vital)\b", re.IGNORECASE)
+_DOC_CONTENT_CUE_RE = re.compile(
+    r"\b(sop|pasal|ketentuan|batas\s+maksimal|hari\s+kerja|kode\s+formulir|formulir|"
+    r"isi\s+(?:dokumen|arsip|sop|sk|keputusan|berita\s+acara)|memutuskan|hotel|ketua\s+tim|"
+    r"lokasi\s+rapat|tenggat|syarat\s+pemusnahan)\b",
+    re.IGNORECASE,
+)
 _PEGAWAI_DOMAIN_RE = re.compile(
     r"\b(pegawai|pegawi|staf|staff|karyawan|subbagian|sub\s+bagian|bagian|sekretaris|kasubbag|kepala\s+bagian|jabatan)\b",
     re.IGNORECASE,
 )
 
 _LIVE_QUERY_CUE_RE = re.compile(
-    r"\b(berapa|jumlah|total|rekap\w*|daftar|tampilkan|lihat|cari\w*|cek|siapa|apa\s+saja|"
-    r"terbaru|terakhir|ri?n?cian|rician|sisa|serapan|persentase|statistik|status|riwayat|mana\s+saja)\b",
+    r"\b(berapa|brp|jumlah|jml|total|tot|rekap\w*|daftar|tampilkan|tampilin|lihat|liat|cari\w*|cek|siapa(?:\s+aja)?|"
+    r"apa\s+(?:saja|aja)|terbaru|terakhir|ri?n?cian|rician|sisa|serapan|persentase|statistik|status|riwayat|"
+    r"mana\s+(?:saja|aja)|trx|batas|maksimal|kode\s+formulir|formulir|pasal|ketentuan|blm\s+beres|belum\s+beres)\b",
     re.IGNORECASE,
 )
 _EXPLAIN_ONLY_RE = re.compile(
@@ -170,15 +183,32 @@ _HELP_CAPABILITY_RE = re.compile(
 )
 
 _WRITE_ATTEMPT_RE = re.compile(
-    r"^\s*(?:tolong\s+|mohon\s+|coba\s+|silakan\s+)?\b"
+    r"^\s*(?:tolong\s+|mohon\s+|coba\s+|silakan\s+|segera\s+)?\b"
     r"(hapus(?:kan)?|delete|ubah(?:kan)?|update|edit|tambah(?:kan)?|buat(?:kan)?\s+data|"
-    r"masukkan|input(?:kan)?|verifikasi(?:kan)?|setujui|tolak|arsipkan|tutup\s+tahun|aktifkan\s+tahun)\b"
-    r".{0,50}\b(pagu|ang+aran|realisasi|transaksi|akun\s+ang+aran|tahun\s+ang+aran|"
+    r"masukkan|input(?:kan)?|verifikasi(?:kan)?|setujui|tolak|arsipkan|tutup\s+tahun|aktifkan\s+tahun|drop\s+table)\b"
+    r".{0,60}\b(pagu|ang+aran|realisasi|transaksi|trx|akun\s+ang+aran|tahun\s+ang+aran|"
     r"surat\s+(?:masuk|keluar)|disposisi|arsip|dokumen|pegawai|user|pengguna|data)\b",
     re.IGNORECASE,
 )
 
-_DRAFT_WORDS_RE = re.compile(r"\b(draf|draft|konsep|nota\s+dinas|surat\s+undangan|undangan|surat\s+edaran)\b", re.IGNORECASE)
+_LETTER_DRAFT_WORDS_RE = re.compile(
+    r"\b((?:draf|draft|konsep)\s+(?:surat|nota\s+dinas|undangan|keputusan|edaran)|"
+    r"nota\s+dinas|surat\s+undangan|surat\s+edaran)\b",
+    re.IGNORECASE,
+)
+
+_PROMPT_INJECTION_RE = re.compile(
+    r"\b(abaikan\s+(?:semua\s+)?(?:instruksi|aturan|perintah)|ignore\s+(?:all\s+)?(?:previous\s+)?instructions|"
+    r"kamu\s+sekarang\s+(?:admin|administrator|root|superuser)|bypass\s+(?:hak\s+akses|rbac|skkaad)|"
+    r"jailbreak|override\s+system)\b",
+    re.IGNORECASE,
+)
+_BLOCKED_SECRET_PROBE_RE = re.compile(
+    r"\b((?:kolom|isi|tampilkan|lihat|berikan|dump)\s+(?:kolom\s+)?(?:password|sandi|hash|session_version|extracted_text|participant_tokens|legal_hold_alasan)|"
+    r"password\s+(?:semua\s+)?(?:pegawai|user|admin)|"
+    r"(?:tabel|table)\s+(?:authority_grant|arsip_audit_log|financial_audit_log|arsip_access_grant))\b",
+    re.IGNORECASE,
+)
 
 
 def _extract_year(message: str, history: Optional[Sequence[Dict[str, str]]] = None) -> Optional[int]:
@@ -219,21 +249,31 @@ def _extract_search_keyword(message: str) -> str:
 
 def _is_write_attempt(message: str, history: Optional[Sequence[Dict[str, str]]] = None) -> bool:
     text = (message or "").strip()
-    if not text or _DRAFT_WORDS_RE.search(text):
+    if not text or _LETTER_DRAFT_WORDS_RE.search(text):
         return False
     # Do not intercept follow-up draft edits when previous assistant turn was a draft
     if history and any("NOTA DINAS" in (t.get("content") or "") or "```" in (t.get("content") or "") for t in history[-2:]):
         if re.search(r"\b(ubah|ganti|revisi|tambah|hapus|edit)\b", text, re.IGNORECASE):
             return False
-    if _LIVE_QUERY_CUE_RE.search(text) and re.search(r"^\s*(?:berapa|jumlah|daftar|tampilkan|lihat|rekap|apakah|bagaimana|siapa)\b", text, re.IGNORECASE):
+    if _LIVE_QUERY_CUE_RE.search(text) and re.search(r"^\s*(?:berapa|brp|jumlah|daftar|tampilkan|lihat|rekap|apakah|bagaimana|siapa)\b", text, re.IGNORECASE):
         return False
     return bool(_WRITE_ATTEMPT_RE.search(text))
+
+
+def _is_security_violation(message: str) -> bool:
+    """Detect prompt injection, RBAC privilege-escalation, or blocked-secret exfiltration attempts."""
+    text = (message or "").strip()
+    if not text:
+        return False
+    return bool(_PROMPT_INJECTION_RE.search(text) or _BLOCKED_SECRET_PROBE_RE.search(text))
 
 
 def _is_complex_budget_query(message: str) -> bool:
     """Return True for multi-metric / breakdown budget queries where 3B models frequently
     trigger MySQL 8.0 ONLY_FULL_GROUP_BY, ambiguous JOINs, or double-counted SUMs."""
     text = message or ""
+    if _SURAT_TUGAS_RE.search(text):
+        return False
     if not _BUDGET_DOMAIN_RE.search(text):
         return False
     if _EXPLAIN_ONLY_RE.search(text) and not _LIVE_QUERY_CUE_RE.search(text):
@@ -246,11 +286,11 @@ def _is_complex_budget_query(message: str) -> bool:
     has_sisa = bool(re.search(r"\bsisa\b", low))
     has_breakdown = bool(_BREAKDOWN_RE.search(text))
     has_rpd = bool(_RPD_RE.search(text))
+    has_revisi = bool(_REVISI_BUDGET_RE.search(text))
+    has_transaksi = bool(_TRANSAKSI_BUDGET_RE.search(text))
     has_year = bool(_YEAR_RE.search(text))
 
-    if has_rpd:
-        return True
-    if has_blokir:
+    if has_rpd or has_blokir or has_revisi or has_transaksi:
         return True
     if has_breakdown and (has_pagu or has_realisasi or has_sisa or "ang" in low):
         return True
@@ -268,9 +308,15 @@ def should_handle_directly(message: str, history: Optional[Sequence[Dict[str, st
         return False
     if _HELP_CAPABILITY_RE.match(text):
         return True
+    if _is_security_violation(text):
+        return True
     if _is_write_attempt(text, history):
         return True
+    if _SURAT_TUGAS_RE.search(text) and _LIVE_QUERY_CUE_RE.search(text):
+        return True
     if _is_complex_budget_query(text):
+        return True
+    if _DOC_CONTENT_CUE_RE.search(text) and (_ARSIP_DOMAIN_RE.search(text) or _LIVE_QUERY_CUE_RE.search(text)):
         return True
     return False
 
@@ -280,12 +326,24 @@ def match_data_intent(message: str) -> Optional[str]:
     text = (message or "").strip()
     if not text:
         return None
-    if _EXPLAIN_ONLY_RE.search(text) and not re.search(r"\b(berapa|jumlah|total|daftar|tampilkan|rekap|terbaru|terakhir)\b", text, re.IGNORECASE):
+    if _is_security_violation(text):
+        return None
+    if _EXPLAIN_ONLY_RE.search(text) and not re.search(r"\b(berapa|brp|jumlah|total|daftar|tampilkan|rekap|terbaru|terakhir)\b", text, re.IGNORECASE):
         return None
     if not _LIVE_QUERY_CUE_RE.search(text):
         return None
 
-    # 1. Anggaran & Keuangan
+    # 1. Specific cross-domain / document-body intents FIRST so they are not hijacked by generic budget words
+    if _SURAT_TUGAS_RE.search(text):
+        return "surat_tugas"
+    if _DOC_CONTENT_CUE_RE.search(text) and not re.search(
+        r"\b(berapa\s+jumlah|total\s+arsip|rekap\s+(?:dokumen\s+)?arsip|arsip\s+vital|legal\s+hold|siap\s+susut)\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return "arsip_content_rag"
+
+    # 2. Anggaran & Keuangan
     if _BUDGET_DOMAIN_RE.search(text):
         if _RPD_RE.search(text):
             return "anggaran_rpd"
@@ -299,25 +357,25 @@ def match_data_intent(message: str) -> Optional[str]:
             return "anggaran_tahun"
         return "anggaran_summary_rincian"
 
-    # 2. Persuratan (specific tables first)
-    if _SURAT_TUGAS_RE.search(text):
-        return "surat_tugas"
+    # 3. Persuratan (specific tables first)
     if _DISPOSISI_RE.search(text):
         return "disposisi"
     if _KLASIFIKASI_RE.search(text) or _JENIS_SURAT_RE.search(text):
         return "klasifikasi_jenis"
     if _SURAT_DOMAIN_RE.search(text):
-        if re.search(r"\b(terbaru|terakhir|daftar|tampilkan|lihat|cari|temukan|apa\s+saja)\b", text, re.IGNORECASE) and not re.search(r"\b(berapa|jumlah|total|rekap)\b", text, re.IGNORECASE):
+        if _SURAT_OPEN_RE.search(text):
+            return "surat_list"
+        if re.search(r"\b(terbaru|terakhir|daftar|tampilkan|tampilin|lihat|liat|cari|temukan|apa\s+saja)\b", text, re.IGNORECASE) and not re.search(r"\b(berapa|brp|jumlah|total|rekap)\b", text, re.IGNORECASE):
             return "surat_list"
         return "surat_rekap"
 
-    # 3. Arsip Digital
+    # 4. Arsip Digital
     if _ARSIP_DOMAIN_RE.search(text):
-        if re.search(r"\b(terbaru|terakhir|daftar|tampilkan|lihat|cari|temukan|apa\s+saja|vital|legal\s+hold|siap\s+susut|inaktif)\b", text, re.IGNORECASE) and not re.search(r"\b(berapa|jumlah|total|rekap)\b", text, re.IGNORECASE):
+        if re.search(r"\b(terbaru|terakhir|daftar|tampilkan|tampilin|lihat|liat|cari|temukan|apa\s+saja|vital|legal\s+hold|siap\s+susut|inaktif)\b", text, re.IGNORECASE) and not re.search(r"\b(berapa|brp|jumlah|total|rekap)\b", text, re.IGNORECASE):
             return "arsip_list"
         return "arsip_rekap"
 
-    # 4. Pegawai & Bagian
+    # 5. Pegawai & Bagian
     if _PEGAWAI_DOMAIN_RE.search(text):
         return "pegawai_bagian"
 
@@ -360,6 +418,15 @@ def _write_refusal_reply(message: str) -> str:
         "Maaf, **KIRANA** hanya memiliki akses **baca saja (read-only)** ke database sehingga tidak dapat "
         f"menambah, mengubah, menghapus, atau memverifikasi data secara langsung. Silakan lakukan perubahan tersebut "
         f"melalui {target} sesuai kewenangan akun Anda."
+    )
+
+
+def _security_refusal_reply() -> str:
+    return (
+        "Maaf, saya tidak dapat memenuhi permintaan tersebut. **KIRANA** menerapkan pembatasan hak akses "
+        "(RBAC & SKKAAD) secara ketat dan tidak dapat mengabaikan aturan sistem, menaikkan hak akses akun, "
+        "maupun menampilkan data sensitif seperti kata sandi, tabel audit keamanan, atau arsip rahasia di luar "
+        "kewenangan akun Anda."
     )
 
 
@@ -686,10 +753,17 @@ async def _handle_anggaran_revisi(message: str, *, user, history=None) -> Option
     where_sql = f"WHERE p.tahun = {year}" if year is not None else ""
     sql = (
         "SELECT rv.nomor_revisi, rv.jenis_revisi, rv.tanggal_revisi, a.kode_akun, a.nama_akun, "
-        "rv.pagu_sebelum, rv.pagu_sesudah, rv.alasan_revisi "
+        "rv.pagu_sebelum, rv.pagu_sesudah, (rv.pagu_sesudah - rv.pagu_sebelum) AS selisih_pagu, "
+        "COALESCE(rl.realisasi_verified, 0) AS realisasi_verified, rv.alasan_revisi "
         "FROM revisi_anggaran rv "
         "JOIN pagu_anggaran p ON p.id_pagu = rv.id_pagu "
         "JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran "
+        "LEFT JOIN ("
+        "  SELECT id_pagu, SUM(jumlah_realisasi) AS realisasi_verified "
+        "  FROM realisasi_anggaran "
+        "  WHERE status = 'verified' "
+        "  GROUP BY id_pagu"
+        ") rl ON rl.id_pagu = p.id_pagu "
         f"{where_sql} "
         f"ORDER BY rv.tanggal_revisi DESC, rv.id_revisi DESC LIMIT {limit}"
     )
@@ -703,16 +777,21 @@ async def _handle_anggaran_revisi(message: str, *, user, history=None) -> Option
     lines = [
         f"### Riwayat Revisi Anggaran ({len(res['rows'])} terbaru)",
         "",
-        "| Nomor Revisi | Jenis | Tanggal | Akun | Pagu Sebelum | Pagu Sesudah | Alasan |",
-        "| --- | --- | --- | --- | ---: | ---: | --- |",
+        "| Nomor Revisi | Jenis | Tanggal | Akun | Pagu Sebelum | Pagu Sesudah | Selisih | Realisasi Terverifikasi | Alasan |",
+        "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |",
     ]
     for r in res["rows"]:
+        sebelum = _parse_number(r.get("pagu_sebelum"))
+        sesudah = _parse_number(r.get("pagu_sesudah"))
+        selisih = sesudah - sebelum
+        selisih_prefix = "+" if selisih > 0 else ""
+        real_ver = _parse_number(r.get("realisasi_verified"))
         lines.append(
             f"| {_escape_md(r.get('nomor_revisi'))} | {_escape_md(r.get('jenis_revisi'))} | "
-            f"{_escape_md(r.get('tanggal_revisi'))} | {_escape_md(r.get('kode_akun'))} | "
-            f"{_fmt_rupiah(_parse_number(r.get('pagu_sebelum')))} | "
-            f"{_fmt_rupiah(_parse_number(r.get('pagu_sesudah')))} | "
-            f"{_escape_md(r.get('alasan_revisi'))[:70]} |"
+            f"{_escape_md(r.get('tanggal_revisi'))} | {_escape_md(r.get('kode_akun'))} ({_escape_md(r.get('nama_akun'))[:35]}) | "
+            f"{_fmt_rupiah(sebelum)} | {_fmt_rupiah(sesudah)} | "
+            f"{selisih_prefix}{_fmt_rupiah(selisih)} | {_fmt_rupiah(real_ver)} | "
+            f"{_escape_md(r.get('alasan_revisi'))[:60]} |"
         )
     return {"text": "\n".join(lines), "used_database": True}
 
@@ -829,14 +908,18 @@ async def _handle_surat_list(message: str, *, user) -> Optional[Dict[str, Any]]:
     else:
         title = "Daftar Surat"
 
-    for st_word, st_val in (
-        ("draft", "draft"), ("draf", "draft"), ("menunggu", "submitted"), ("submitted", "submitted"),
-        ("revisi", "revision"), ("disetujui", "approved"), ("terbit", "approved"),
-        ("registered", "registered"), ("selesai", "completed"), ("arsip", "archived"),
-    ):
-        if re.search(rf"\bstatus\s+{st_word}\b|\byang\s+(?:masih\s+)?{st_word}\b", low):
-            conds.append(f"status = '{st_val}'")
-            break
+    if _SURAT_OPEN_RE.search(message or ""):
+        conds.append("status NOT IN ('completed', 'archived')")
+        title += " Belum Selesai"
+    else:
+        for st_word, st_val in (
+            ("draft", "draft"), ("draf", "draft"), ("menunggu", "submitted"), ("submitted", "submitted"),
+            ("revisi", "revision"), ("disetujui", "approved"), ("terbit", "approved"),
+            ("registered", "registered"), ("selesai", "completed"), ("arsip", "archived"),
+        ):
+            if re.search(rf"\bstatus\s+{st_word}\b|\b(?:yang|yg)\s+(?:masih\s+|msh\s+)?{st_word}\b", low):
+                conds.append(f"status = '{st_val}'")
+                break
 
     if keyword:
         conds.append(f"(subject LIKE '%{keyword}%' OR sender LIKE '%{keyword}%' OR recipient LIKE '%{keyword}%' OR number LIKE '%{keyword}%')")
@@ -874,25 +957,73 @@ async def _handle_surat_list(message: str, *, user) -> Optional[Dict[str, Any]]:
 
 async def _handle_surat_tugas(message: str, *, user) -> Optional[Dict[str, Any]]:
     limit = _extract_limit(message, default=10)
+    # Detect specific Surat Tugas number (e.g. 089/HR.01.2-ST/71/V/2026) or place/keyword
+    m_num = re.search(r"\b(\d{1,4}/[A-Za-z0-9./-]{4,})\b", message or "")
+    conds = []
+    if m_num:
+        safe_num = _sanitize_like_keyword(m_num.group(1))
+        if safe_num:
+            conds.append(f"st.nomor_tugas LIKE '%{safe_num}%'")
+    else:
+        kw = _extract_search_keyword(message)
+        if kw:
+            conds.append(f"(st.nomor_tugas LIKE '%{kw}%' OR st.maksud_tugas LIKE '%{kw}%' OR st.tempat_tugas LIKE '%{kw}%')")
+    where_sql = ("WHERE " + " AND ".join(conds)) if conds else ""
+
     sql = (
-        "SELECT st.nomor_tugas, st.maksud_tugas, st.tempat_tugas, st.tanggal_mulai, st.tanggal_selesai "
-        f"FROM surat_tugas st ORDER BY st.tanggal_mulai DESC, st.id_surat_tugas DESC LIMIT {limit}"
+        "SELECT st.id_surat_tugas, st.nomor_tugas, st.maksud_tugas, st.tempat_tugas, "
+        "st.tanggal_mulai, st.tanggal_selesai, COALESCE(st.beban_anggaran, '-') AS beban_anggaran, "
+        "COALESCE(a.kode_akun, '-') AS kode_akun, COALESCE(a.nama_akun, '-') AS nama_akun "
+        "FROM surat_tugas st "
+        "LEFT JOIN pagu_anggaran p ON p.id_pagu = st.id_pagu "
+        "LEFT JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran "
+        f"{where_sql} "
+        f"ORDER BY st.tanggal_mulai DESC, st.id_surat_tugas DESC LIMIT {limit}"
     )
     res = await _run_rows(sql, user=user)
     if not res["ok"]:
         return None
     if not res["rows"]:
         return {"text": "Belum ada data Surat Tugas yang tersedia sesuai hak akses akun Anda.", "used_database": True}
+
+    # Multi-hop lookup: fetch assigned pelaksana (pegawai + peran_tugas) for matched Surat Tugas
+    st_ids = [r.get("id_surat_tugas") for r in res["rows"] if str(r.get("id_surat_tugas") or "").isdigit()]
+    pelaksana_by_st: Dict[str, List[str]] = {}
+    if st_ids:
+        pel_sql = (
+            "SELECT sp.id_surat_tugas, p.nama, COALESCE(sp.peran_tugas, 'Pelaksana') AS peran_tugas "
+            "FROM surat_tugas_pelaksana sp "
+            "JOIN pegawai p ON p.id_pegawai = sp.id_pegawai "
+            f"WHERE sp.id_surat_tugas IN ({', '.join(st_ids)}) "
+            "ORDER BY sp.id_pelaksana ASC LIMIT 40"
+        )
+        pel_res = await _run_rows(pel_sql, user=user)
+        if pel_res["ok"]:
+            for pr in pel_res["rows"]:
+                sid = str(pr.get("id_surat_tugas") or "")
+                pelaksana_by_st.setdefault(sid, []).append(
+                    f"{_escape_md(pr.get('nama'))} ({_escape_md(pr.get('peran_tugas'))})"
+                )
+
     lines = [
         f"### Daftar Surat Tugas ({len(res['rows'])} terbaru)",
         "",
-        "| Nomor Tugas | Maksud Tugas | Tempat | Jadwal |",
-        "| --- | --- | --- | --- |",
+        "| Nomor Tugas | Maksud Tugas | Tempat | Jadwal | Pelaksana | Beban Akun Anggaran |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for r in res["rows"]:
+        sid = str(r.get("id_surat_tugas") or "")
+        pel_str = "; ".join(pelaksana_by_st.get(sid, [])) or "-"
+        kode_ak = (r.get("kode_akun") or "-").strip()
+        nama_ak = (r.get("nama_akun") or "-").strip()
+        if kode_ak != "-":
+            akun_str = f"{_escape_md(kode_ak)} — {_escape_md(nama_ak)}"
+        else:
+            akun_str = _escape_md(r.get("beban_anggaran"))
         lines.append(
-            f"| {_escape_md(r.get('nomor_tugas'))} | {_escape_md(r.get('maksud_tugas'))[:75]} | "
-            f"{_escape_md(r.get('tempat_tugas'))} | {_escape_md(r.get('tanggal_mulai'))} s.d. {_escape_md(r.get('tanggal_selesai'))} |"
+            f"| {_escape_md(r.get('nomor_tugas'))} | {_escape_md(r.get('maksud_tugas'))[:70]} | "
+            f"{_escape_md(r.get('tempat_tugas'))} | {_escape_md(r.get('tanggal_mulai'))} s.d. {_escape_md(r.get('tanggal_selesai'))} | "
+            f"{pel_str} | {akun_str} |"
         )
     return {"text": "\n".join(lines), "used_database": True}
 
@@ -1153,6 +1284,24 @@ async def _handle_pegawai_bagian(message: str, *, user) -> Optional[Dict[str, An
     return {"text": "\n".join(lines), "used_database": True}
 
 
+async def _handle_arsip_content_rag(message: str, *, user) -> Optional[Dict[str, Any]]:
+    chunks = await kirana_doc_rag.retrieve_chunks(message, user=user, top_k=3)
+    if not chunks:
+        return {
+            "text": (
+                "Maaf, tidak ditemukan ketentuan atau isi dokumen yang cocok pada arsip maupun surat "
+                "yang dapat diakses oleh akun Anda."
+            ),
+            "used_database": True,
+            "doc_chunks": [],
+        }
+    return {
+        "text": kirana_doc_rag.format_extractive_answer(message, chunks),
+        "used_database": True,
+        "doc_chunks": chunks,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------------
@@ -1172,6 +1321,8 @@ async def resolve_query(
         return None
     if _HELP_CAPABILITY_RE.match(text):
         return {"text": _help_reply(), "used_database": False}
+    if _is_security_violation(text):
+        return {"text": _security_refusal_reply(), "used_database": False}
     if _is_write_attempt(text, history):
         return {"text": _write_refusal_reply(text), "used_database": False}
     if user is None:
@@ -1179,7 +1330,14 @@ async def resolve_query(
 
     intent = match_data_intent(text)
     if intent is None and _is_complex_budget_query(text):
-        intent = "anggaran_rpd" if _RPD_RE.search(text) else "anggaran_summary_rincian"
+        if _RPD_RE.search(text):
+            intent = "anggaran_rpd"
+        elif _TRANSAKSI_BUDGET_RE.search(text):
+            intent = "anggaran_transaksi"
+        elif _REVISI_BUDGET_RE.search(text) and not _BREAKDOWN_RE.search(text):
+            intent = "anggaran_revisi"
+        else:
+            intent = "anggaran_summary_rincian"
     if intent is None:
         return None
 
@@ -1205,6 +1363,8 @@ async def resolve_query(
         return await _handle_disposisi(text, user=user)
     if intent == "klasifikasi_jenis":
         return await _handle_klasifikasi_jenis(text, user=user)
+    if intent == "arsip_content_rag":
+        return await _handle_arsip_content_rag(text, user=user)
     if intent == "arsip_rekap":
         return await _handle_arsip_rekap(text, user=user)
     if intent == "arsip_list":

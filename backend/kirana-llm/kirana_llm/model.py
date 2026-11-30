@@ -81,15 +81,34 @@ def get_llm():
             if _llm is None:
                 from llama_cpp import Llama
 
-                _llm = Llama(
+                kwargs = dict(
                     model_path=ensure_model(),
                     n_ctx=config.N_CTX,
                     n_batch=config.N_BATCH,
                     n_gpu_layers=config.N_GPU_LAYERS,
                     n_threads=config.N_THREADS,
                     n_threads_batch=config.N_THREADS_BATCH,
+                    use_mmap=True,
                     verbose=False,
                 )
+                if config.FLASH_ATTN:
+                    try:
+                        _llm = Llama(flash_attn=True, **kwargs)
+                    except TypeError:
+                        _llm = Llama(**kwargs)
+                else:
+                    _llm = Llama(**kwargs)
+
+                # Attach bounded in-RAM KV-prefix cache so repeated system prompts
+                # skip re-evaluating ~1,000+ tokens on CPU (major TTFT reduction).
+                if config.PROMPT_CACHE_MB > 0:
+                    try:
+                        from llama_cpp import LlamaRAMCache
+
+                        _llm.set_cache(LlamaRAMCache(capacity_bytes=config.PROMPT_CACHE_MB * 1024 * 1024))
+                    except Exception:
+                        pass
+
                 _touch()
                 _start_watcher()
     _touch()
@@ -131,8 +150,10 @@ def _fit_to_context(llm, messages: Sequence[Message], max_tokens: int) -> List[M
 def stream_chat(
     messages: Sequence[Message],
     *,
-    temperature: float = 0.3,
+    temperature: float = 0.2,
     top_p: float = 0.9,
+    min_p: Optional[float] = None,
+    repeat_penalty: float = 1.05,
     max_tokens: Optional[int] = None,
     stop: Optional[List[str]] = None,
     cancel: Optional[threading.Event] = None,
@@ -145,18 +166,23 @@ def stream_chat(
     """
     llm = get_llm()
     max_tokens = max_tokens or config.MAX_TOKENS
+    effective_min_p = config.MIN_P if min_p is None else min_p
     with _lock:
         if cancel is not None and cancel.is_set():
             return
-        stream = llm.create_chat_completion(
+        completion_kwargs = dict(
             messages=_fit_to_context(llm, messages, max_tokens),
             temperature=temperature,
             top_p=top_p,
-            repeat_penalty=1.05,
+            repeat_penalty=repeat_penalty,
             max_tokens=max_tokens,
             stop=stop or [],
             stream=True,
         )
+        try:
+            stream = llm.create_chat_completion(min_p=effective_min_p, **completion_kwargs)
+        except TypeError:
+            stream = llm.create_chat_completion(**completion_kwargs)
         try:
             for chunk in stream:
                 if cancel is not None and cancel.is_set():
