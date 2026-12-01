@@ -16,8 +16,7 @@ import {
   Bug,
   Database,
   LayoutGrid,
-  Archive,
-  History
+  Archive
 } from "lucide-react"
 import { useAuth } from "../../context/AuthContext"
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
@@ -72,16 +71,12 @@ export function Sidebar({ collapsed, onToggleCollapse, activeMenu, onSelectMenu,
     { id: "realization-akun", label: "Akun Anggaran" },
     { id: "realization-pagu", label: "Pagu Anggaran" },
     { id: "realization-input", label: "Input Realisasi" },
-    { id: "realization-transaksi", label: "Daftar Transaksi" },
-    { id: "realization-verifikasi", label: "Verifikasi Realisasi" },
-    { id: "realization-audit", label: "Audit & Versi Laporan" },
   ]
 
   const restrictedRealisasiSubmenus = [
     { id: "realization-summary", label: "Dashboard" },
     { id: "realization-reports", label: "Laporan Bulanan" },
     { id: "realization-pagu", label: "Pagu Anggaran" },
-    { id: "realization-transaksi", label: "Daftar Transaksi" },
   ]
 
   const realisasiSubmenus = isRendatinOrKeuangan
@@ -99,7 +94,6 @@ export function Sidebar({ collapsed, onToggleCollapse, activeMenu, onSelectMenu,
   const adminMenu = [
     { id: "admin_dashboard", label: "Dashboard Admin", icon: LayoutGrid },
     { id: "kelola_user", label: "Kelola User", icon: Users },
-    { id: "arsip_admin", label: "Cadangan & Admin Arsip", icon: Database },
     { id: "bug_report", label: "Laporan Bug", icon: Bug },
   ]
 
@@ -345,21 +339,6 @@ export function Sidebar({ collapsed, onToggleCollapse, activeMenu, onSelectMenu,
               >
                 <Archive className={iconClass(activeMenu === "arsip")} />
                 {!collapsed && <span className="truncate">Arsip Data</span>}
-              </button>
-
-              {/* Audit Arsip */}
-              <button
-                onClick={() => onSelectMenu("arsip_audit")}
-                title={collapsed ? "Audit Arsip" : undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${activeMenu === "arsip_audit"
-                  ? "bg-red-600 text-white"
-                  : isDark
-                    ? "text-gray-400 hover:text-gray-100 hover:bg-[#131b2e]"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                  } ${collapsed ? "justify-center px-0" : ""}`}
-              >
-                <History className={iconClass(activeMenu === "arsip_audit")} />
-                {!collapsed && <span className="truncate">Audit Arsip</span>}
               </button>
 
               {/* FAQ */}

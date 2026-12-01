@@ -3,7 +3,6 @@ import { CheckCircle2, FileText, Upload, Sparkles, Loader2, AlertCircle, X } fro
 import { Card, CardContent } from "../ui/card"
 import { Button } from "../ui/button"
 import { Input } from "../ui/input"
-import { CharLimit } from "../ui/CharLimit"
 import { ReadOnlyFieldset } from "../ui/read-only"
 import { useAuth } from "../../context/AuthContext"
 import {
@@ -11,16 +10,7 @@ import {
   realisasiAnggaranApi,
   tahunAnggaranApi,
   filesApi,
-  MAX_UPLOAD_SIZE_MB,
-  MAX_UPLOAD_SIZE_BYTES,
-  ALLOWED_UPLOAD_ACCEPT,
 } from "../../../services/api"
-import {
-  formatCurrencyInput,
-  formatRupiah,
-  parseCurrencyValue,
-  sanitizeCurrencyInput,
-} from "../../../utils/currency"
 import type { PaguAnggaranResponse, TahunAnggaranResponse, FileUploadResponse } from "./types"
 
 export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
@@ -37,14 +27,16 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
   )
   const [uraian, setUraian] = useState("")
   const [jumlah, setJumlah] = useState("")
-  const [mekanismeBayar, setMekanismeBayar] = useState<"UP" | "TUP" | "GUP" | "LS">("LS")
-  const [jenisDokumenBayar, setJenisDokumenBayar] = useState<"SPBy" | "SPP" | "SPM" | "SP2D" | "Kuitansi">("SP2D")
-  const [nomorSp2d, setNomorSp2d] = useState("")
-  const [penerimaPembayaran, setPenerimaPembayaran] = useState("")
-  const [potonganPajak, setPotonganPajak] = useState("")
+
+  const formatThousand = (val: string | number) => {
+    const raw = String(val).replace(/\D/g, "")
+    if (!raw) return ""
+    return new Intl.NumberFormat("id-ID").format(Number(raw))
+  }
 
   const handleJumlahChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setJumlah(sanitizeCurrencyInput(e.target.value))
+    const raw = e.target.value.replace(/\D/g, "")
+    setJumlah(raw)
   }
   const [periode, setPeriode] = useState(new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" }))
   const [fileName, setFileName] = useState("")
@@ -104,10 +96,10 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
 
   const selectedPagu = paguList.find((p) => p.id_pagu === selectedPaguId)
   const remaining = selectedPagu ? Number(selectedPagu.sisa_anggaran) || 0 : 0
-  const numericAmount = parseCurrencyValue(jumlah)
-  const numericPajak = parseCurrencyValue(potonganPajak)
-  const numericNetto = Math.max(0, numericAmount - numericPajak)
+  const numericAmount = Number(jumlah) || 0
   const isOverBudget = Boolean(selectedPagu && numericAmount > remaining)
+
+  const formatRupiah = (value: number) => `Rp ${new Intl.NumberFormat("id-ID").format(Math.round(value))}`
 
   const inputClass = `w-full rounded-xl border px-3 py-2.5 text-xs font-semibold outline-none transition-colors ${
     isDark
@@ -128,9 +120,8 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
       return
     }
 
-    if (file.size > MAX_UPLOAD_SIZE_BYTES) {
-      setUploadError(`Ukuran berkas melebihi batas maksimal ${MAX_UPLOAD_SIZE_MB} MB.`)
-      e.target.value = ""
+    if (file.size > 25 * 1024 * 1024) {
+      setUploadError("Ukuran berkas melebihi batas maksimal 25 MB.")
       return
     }
 
@@ -188,11 +179,6 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
       return
     }
 
-    if (numericPajak >= numericAmount) {
-      setMessage({ type: "error", text: "Potongan pajak harus lebih kecil dari nominal bruto realisasi." })
-      return
-    }
-
     setIsSubmitting(true)
     try {
       const res = await realisasiAnggaranApi.createDraft({
@@ -201,11 +187,6 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
         nomor_dokumen: nomorDokumen.trim(),
         uraian_kegiatan: uraian.trim(),
         jumlah_realisasi: numericAmount,
-        mekanisme_bayar: mekanismeBayar,
-        jenis_dokumen_bayar: jenisDokumenBayar,
-        nomor_sp2d: nomorSp2d.trim() || null,
-        penerima_pembayaran: penerimaPembayaran.trim() || null,
-        potongan_pajak: numericPajak,
         periode,
         bukti_file_path: uploadedFileData ? `/api/v1/files/${uploadedFileData.file_id}` : null,
         bukti_file_nama: uploadedFileData ? uploadedFileData.filename : null,
@@ -215,16 +196,13 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
 
       setMessage({
         type: "success",
-        text: `Draft realisasi ${res.nomor_dokumen} berhasil disimpan (Status: ${res.status}). Ajukan transaksi pada menu Daftar Transaksi untuk pemeriksaan terpisah.`,
+        text: `Realisasi ${res.nomor_dokumen} berhasil disimpan langsung sah (Status: ${res.status}).`,
       })
 
       // Reset form
       setNomorDokumen("")
       setUraian("")
       setJumlah("")
-      setNomorSp2d("")
-      setPenerimaPembayaran("")
-      setPotonganPajak("")
       setFileName("")
       setSelectedFile(null)
       setUploadedFileData(null)
@@ -301,15 +279,11 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
               />
             </div>
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
-                  Nomor Dokumen / SPD <span className="text-red-500">*</span>
-                </label>
-                <CharLimit value={nomorDokumen} max={100} />
-              </div>
+              <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
+                Nomor Dokumen / SPD <span className="text-red-500">*</span>
+              </label>
               <Input
                 type="text"
-                maxLength={100}
                 placeholder="Contoh: 001/SPD/KPU-SULUT/XI/2026"
                 value={nomorDokumen}
                 onChange={(e) => setNomorDokumen(e.target.value)}
@@ -351,15 +325,11 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
-                  Periode Anggaran <span className="text-red-500">*</span>
-                </label>
-                <CharLimit value={periode} max={100} />
-              </div>
+              <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
+                Periode Anggaran <span className="text-red-500">*</span>
+              </label>
               <Input
                 type="text"
-                maxLength={100}
                 value={periode}
                 onChange={(e) => setPeriode(e.target.value)}
                 disabled={isSubmitting}
@@ -389,15 +359,11 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
           {/* Baris 3: Uraian Transaksi Belanja & Nominal Realisasi */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
-                  Uraian Transaksi Belanja <span className="text-red-500">*</span>
-                </label>
-                <CharLimit value={uraian} max={1000} />
-              </div>
+              <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
+                Uraian Transaksi Belanja <span className="text-red-500">*</span>
+              </label>
               <Input
                 type="text"
-                maxLength={1000}
                 placeholder="Contoh: Belanja Operasional Rapat Evaluasi Anggaran"
                 value={uraian}
                 onChange={(e) => setUraian(e.target.value)}
@@ -407,25 +373,21 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between">
                 <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
                   Nominal Realisasi (Rp) <span className="text-red-500">*</span>
                 </label>
-                <div className="flex items-center gap-2">
-                  {isOverBudget && (
-                    <span className="text-[10px] font-bold text-red-600 dark:text-red-400 animate-pulse">
-                      Nominal melebihi sisa anggaran!
-                    </span>
-                  )}
-                  <CharLimit value={formatCurrencyInput(jumlah)} max={22} />
-                </div>
+                {isOverBudget && (
+                  <span className="text-[10px] font-bold text-red-600 dark:text-red-400 animate-pulse">
+                    Nominal melebihi sisa anggaran!
+                  </span>
+                )}
               </div>
               <Input
                 type="text"
-                inputMode="decimal"
-                maxLength={22}
+                inputMode="numeric"
                 placeholder="0"
-                value={formatCurrencyInput(jumlah)}
+                value={formatThousand(jumlah)}
                 onChange={handleJumlahChange}
                 disabled={isSubmitting}
                 className={`${inputClass} font-mono ${isOverBudget ? "border-red-500 text-red-500" : ""}`}
@@ -433,117 +395,18 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
             </div>
           </div>
 
-          {/* Baris 3b: Mekanisme Pembayaran, Rantai Dokumen & Pajak (PMK 62/2023) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <div className="space-y-1.5">
-              <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
-                Mekanisme Bayar
-              </label>
-              <select
-                value={mekanismeBayar}
-                onChange={(e) => setMekanismeBayar(e.target.value as "UP" | "TUP" | "GUP" | "LS")}
-                disabled={isSubmitting}
-                className={inputClass}
-              >
-                <option value="LS">LS (Langsung)</option>
-                <option value="UP">UP (Uang Persediaan)</option>
-                <option value="TUP">TUP (Tambahan UP)</option>
-                <option value="GUP">GUP (Ganti UP)</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
-                Jenis Dokumen
-              </label>
-              <select
-                value={jenisDokumenBayar}
-                onChange={(e) => setJenisDokumenBayar(e.target.value as "SPBy" | "SPP" | "SPM" | "SP2D" | "Kuitansi")}
-                disabled={isSubmitting}
-                className={inputClass}
-              >
-                <option value="SP2D">SP2D</option>
-                <option value="SPM">SPM</option>
-                <option value="SPP">SPP</option>
-                <option value="SPBy">SPBy</option>
-                <option value="Kuitansi">Kuitansi</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
-                  Nomor SP2D (Opsional)
-                </label>
-                <CharLimit value={nomorSp2d} max={100} />
-              </div>
-              <Input
-                type="text"
-                maxLength={100}
-                placeholder="No. SP2D KPPN"
-                value={nomorSp2d}
-                onChange={(e) => setNomorSp2d(e.target.value)}
-                disabled={isSubmitting}
-                className={inputClass}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
-                  Penerima / Rekanan
-                </label>
-                <CharLimit value={penerimaPembayaran} max={255} />
-              </div>
-              <Input
-                type="text"
-                maxLength={255}
-                placeholder="Nama penyedia / bendahara"
-                value={penerimaPembayaran}
-                onChange={(e) => setPenerimaPembayaran(e.target.value)}
-                disabled={isSubmitting}
-                className={inputClass}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
-                  Potongan Pajak (Rp)
-                </label>
-                <CharLimit value={formatCurrencyInput(potonganPajak)} max={22} />
-              </div>
-              <Input
-                type="text"
-                inputMode="decimal"
-                maxLength={22}
-                placeholder="0"
-                value={formatCurrencyInput(potonganPajak)}
-                onChange={(e) => setPotonganPajak(sanitizeCurrencyInput(e.target.value))}
-                disabled={isSubmitting}
-                className={`${inputClass} font-mono`}
-              />
-              {numericAmount > 0 && (
-                <p className="text-[10px] font-bold text-slate-500">
-                  Netto dibayarkan: {formatRupiah(numericNetto)}
-                </p>
-              )}
-            </div>
-          </div>
-
           {/* Baris 4: Lampiran Bukti Transaksi */}
           <div className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between gap-2">
-              <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
-                Lampiran Bukti Transaksi (Kuitansi / SPJ / Nota)
-              </label>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Maks. {MAX_UPLOAD_SIZE_MB} MB
-              </span>
-            </div>
+            <label className={`font-bold block ${isDark ? "text-gray-200" : "text-slate-800"}`}>
+              Lampiran Bukti Transaksi (Kuitansi / SPJ / Nota)
+            </label>
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-3">
                 <input
                   type="file"
                   id="input-bukti-file"
                   className="hidden"
-                  accept={ALLOWED_UPLOAD_ACCEPT}
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png"
                   onChange={handleFileSelect}
                   disabled={isSubmitting || isUploading}
                 />
@@ -585,7 +448,7 @@ export function InputRealisasiView({ theme }: { theme: "light" | "dark" }) {
                   </div>
                 ) : (
                   <span className={`text-[11px] ${isDark ? "text-slate-400" : "text-slate-500"}`}>
-                    PDF, DOCX, XLSX, JPG, PNG (Maks. {MAX_UPLOAD_SIZE_MB} MB)
+                    PDF, DOCX, XLSX, JPG, PNG (Maks. 25 MB)
                   </span>
                 )}
               </div>
