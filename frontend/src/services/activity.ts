@@ -36,6 +36,8 @@ export function subscribeActivity(listener: Listener): () => void {
 export function getActivity(): ActivityState { return state }
 
 export function showToast(kind: ToastKind, text: string, ms = kind === 'error' ? 7000 : 3500) {
+  // Avoid stacking duplicate identical notifications when parallel requests fail together.
+  if (state.toasts.some((t) => t.kind === kind && t.text === text)) return
   const id = nextToastId++
   // Keep at most 4 toasts on screen.
   emit({ toasts: [...state.toasts.slice(-3), { id, kind, text }] })

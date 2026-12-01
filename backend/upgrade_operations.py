@@ -51,9 +51,16 @@ TABLE_COLUMN_UPGRADES = {
     "file_record": [
         ("sha256_hash", "VARCHAR(64) NULL", "ix_file_record_sha256_hash"),
     ],
+    "kode_klasifikasi_arsip": [
+        ("retensi_aktif_bulan", "INT NOT NULL DEFAULT 0", None),
+        ("default_nasib_akhir", "VARCHAR(30) NOT NULL DEFAULT 'musnah'", None),
+        ("pemicu_retensi", "VARCHAR(255) NULL", None),
+        ("wajib_arsip_digital_musnah", "BOOLEAN NOT NULL DEFAULT FALSE", None),
+    ],
     "dokumen_arsip": [
         ("status_retensi", "VARCHAR(30) NOT NULL DEFAULT 'aktif'", "ix_dokumen_arsip_status_retensi"),
         ("nasib_akhir", "VARCHAR(30) NULL", None),
+        ("tanggal_mulai_retensi", "DATE NULL", "ix_dokumen_arsip_tanggal_mulai_retensi"),
         ("tanggal_retensi_aktif", "DATE NULL", "ix_dokumen_arsip_tanggal_retensi_aktif"),
         ("tanggal_retensi_inaktif", "DATE NULL", "ix_dokumen_arsip_tanggal_retensi_inaktif"),
         ("arsip_vital", "BOOLEAN NOT NULL DEFAULT FALSE", "ix_dokumen_arsip_arsip_vital"),
@@ -189,13 +196,20 @@ async def upgrade():
     async with engine.begin() as connection:
         await apply_schema_upgrades(connection)
     from app.core.database import AsyncSessionLocal
-    from app.core.reference_data import ensure_reference_data, ensure_subbagian_master
+    from app.core.reference_data import (
+        ensure_reference_data,
+        ensure_subbagian_master,
+        sync_pkpu17_jra_defaults,
+    )
+    from app.services.arsip_utils import recalculate_all_jra
     async with AsyncSessionLocal() as session:
         await ensure_reference_data(session)
+        await sync_pkpu17_jra_defaults(session)
         await ensure_subbagian_master(session)
         await session.commit()
+        jra_stats = await recalculate_all_jra(session)
     await engine.dispose()
-    print("Operations schema upgrade completed without reseeding demo data")
+    print(f"Operations schema upgrade completed without reseeding demo data (JRA: {jra_stats})")
 
 
 if __name__ == "__main__":

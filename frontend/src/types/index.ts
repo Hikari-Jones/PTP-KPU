@@ -20,7 +20,11 @@ export interface KodeKlasifikasiArsip {
   kategori_utama: string;
   deskripsi?: string;
   retensi_aktif_tahun: number;
+  retensi_aktif_bulan?: number;
   retensi_inaktif_tahun: number;
+  default_nasib_akhir?: 'musnah' | 'permanen';
+  pemicu_retensi?: string | null;
+  wajib_arsip_digital_musnah?: boolean;
   hak_akses: string;
 }
 

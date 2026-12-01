@@ -1,6 +1,7 @@
 """Archive utilities: JRA retention calculation, lightweight text extraction, and Berita Acara PDF."""
 from __future__ import annotations
 
+import calendar
 import io
 import logging
 from datetime import date, datetime
@@ -9,19 +10,38 @@ from typing import Optional, Tuple
 
 logger = logging.getLogger("ptp_kpu.arsip_utils")
 
-# Permanent archival classification prefixes per PKPU 17/2023 & ANRI guidelines
-PERMANENT_KLASIFIKASI_PREFIXES = ("HK.01", "PL.02.4", "KU.03")
+# Fallback permanent archival classification prefixes per PKPU 17/2023 & ANRI guidelines
+# (used only if KodeKlasifikasiArsip.default_nasib_akhir is not provided)
+PERMANENT_KLASIFIKASI_PREFIXES = ("HK.01", "HK.03", "PL.02.4", "KU.03", "PW.01.1", "OT.01", "PS.01")
 
 
 def add_years(d: date, years: int) -> date:
     """Safely add years to a date (handling leap day Feb 29 -> Feb 28)."""
+    if years == 0:
+        return d
     try:
         return d.replace(year=d.year + years)
     except ValueError:
         return d.replace(year=d.year + years, day=28)
 
 
-def default_nasib_akhir(kode_klasifikasi: Optional[str]) -> str:
+def add_months(d: date, months: int) -> date:
+    """Safely add months to a date (clamping day to the last valid day of target month)."""
+    if months == 0:
+        return d
+    total = (d.year * 12 + (d.month - 1)) + months
+    year, month_idx = divmod(total, 12)
+    month = month_idx + 1
+    day = min(d.day, calendar.monthrange(year, month)[1])
+    return date(year, month, day)
+
+
+def default_nasib_akhir(
+    kode_klasifikasi: Optional[str],
+    klasifikasi_default: Optional[str] = None,
+) -> str:
+    if klasifikasi_default and klasifikasi_default.strip().lower() in ("musnah", "permanen"):
+        return klasifikasi_default.strip().lower()
     if not kode_klasifikasi:
         return "musnah"
     upper = kode_klasifikasi.strip().upper()
@@ -37,16 +57,35 @@ def compute_jra(
     kode_klasifikasi: Optional[str] = None,
     existing_nasib_akhir: Optional[str] = None,
     today: Optional[date] = None,
+    *,
+    retensi_aktif_bulan: Optional[int] = 0,
+    default_nasib_akhir_klasifikasi: Optional[str] = None,
+    tanggal_mulai_retensi: Optional[date] = None,
 ) -> Tuple[Optional[date], Optional[date], str, Optional[str]]:
-    """Return (tanggal_retensi_aktif, tanggal_retensi_inaktif, status_retensi, nasib_akhir)."""
-    if retensi_aktif_tahun is None and retensi_inaktif_tahun is None:
+    """Return (tanggal_retensi_aktif, tanggal_retensi_inaktif, status_retensi, nasib_akhir).
+
+    Sesuai PKPU Nomor 17 Tahun 2023:
+    - Jika `tanggal_mulai_retensi` diisi (pemicu peristiwa/event seperti setelah tidak berlaku,
+      inkrah, UU APBN disahkan, pelantikan, atau pensiun), perhitungan dimulai dari tanggal itu;
+      jika kosong, dihitung dari `tanggal_dokumen`.
+    - Mendukung retensi aktif dalam tahun dan/atau bulan (mis. Surat Suara = 1 bulan).
+    - Nasib akhir memprioritaskan penetapan eksplisit dokumen, lalu `default_nasib_akhir`
+      dari master klasifikasi, dan fallback ke prefix.
+    """
+    if (
+        retensi_aktif_tahun is None
+        and retensi_inaktif_tahun is None
+        and not retensi_aktif_bulan
+    ):
         return None, None, "aktif", existing_nasib_akhir
 
     ref_today = today or date.today()
+    anchor_date = tanggal_mulai_retensi or tanggal_dokumen
     aktif_yrs = max(0, int(retensi_aktif_tahun or 0))
+    aktif_mos = max(0, int(retensi_aktif_bulan or 0))
     inaktif_yrs = max(0, int(retensi_inaktif_tahun or 0))
 
-    tgl_aktif = add_years(tanggal_dokumen, aktif_yrs)
+    tgl_aktif = add_months(add_years(anchor_date, aktif_yrs), aktif_mos)
     tgl_inaktif = add_years(tgl_aktif, inaktif_yrs)
 
     if ref_today <= tgl_aktif:
@@ -56,8 +95,66 @@ def compute_jra(
     else:
         status_ret = "siap_susut"
 
-    nasib = existing_nasib_akhir or default_nasib_akhir(kode_klasifikasi)
+    nasib = existing_nasib_akhir or default_nasib_akhir(
+        kode_klasifikasi,
+        klasifikasi_default=default_nasib_akhir_klasifikasi,
+    )
     return tgl_aktif, tgl_inaktif, status_ret, nasib
+
+
+async def recalculate_all_jra(
+    db,
+    *,
+    today: Optional[date] = None,
+    id_klasifikasi: Optional[int] = None,
+    sync_nasib_from_klasifikasi: bool = False,
+) -> dict:
+    """Recalculate JRA active/inactive/siap_susut dates and statuses for classified archive docs."""
+    from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
+    from app.models.schema import DokumenArsip
+
+    ref_today = today or date.today()
+    stmt = (
+        select(DokumenArsip)
+        .options(selectinload(DokumenArsip.klasifikasi))
+        .where(
+            DokumenArsip.id_klasifikasi.is_not(None),
+            DokumenArsip.status_retensi != "disusutkan",
+        )
+    )
+    if id_klasifikasi is not None:
+        stmt = stmt.where(DokumenArsip.id_klasifikasi == id_klasifikasi)
+
+    docs = (await db.scalars(stmt)).all()
+    updated = 0
+    for doc in docs:
+        if not doc.klasifikasi:
+            continue
+        tgl_aktif, tgl_inaktif, status_ret, nasib = compute_jra(
+            doc.tanggal_dokumen,
+            doc.klasifikasi.retensi_aktif_tahun,
+            doc.klasifikasi.retensi_inaktif_tahun,
+            doc.klasifikasi.kode_klasifikasi,
+            existing_nasib_akhir=None if sync_nasib_from_klasifikasi else doc.nasib_akhir,
+            today=ref_today,
+            retensi_aktif_bulan=doc.klasifikasi.retensi_aktif_bulan,
+            default_nasib_akhir_klasifikasi=doc.klasifikasi.default_nasib_akhir,
+            tanggal_mulai_retensi=doc.tanggal_mulai_retensi,
+        )
+        if (
+            doc.tanggal_retensi_aktif != tgl_aktif
+            or doc.tanggal_retensi_inaktif != tgl_inaktif
+            or doc.status_retensi != status_ret
+            or doc.nasib_akhir != nasib
+        ):
+            doc.tanggal_retensi_aktif = tgl_aktif
+            doc.tanggal_retensi_inaktif = tgl_inaktif
+            doc.status_retensi = status_ret
+            doc.nasib_akhir = nasib
+            updated += 1
+    await db.commit()
+    return {"checked": len(docs), "updated": updated}
 
 
 def extract_text_from_file(path: Path, max_chars: int = 50000) -> Optional[str]:

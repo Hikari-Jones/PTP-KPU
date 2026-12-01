@@ -42,6 +42,15 @@ class Wave4MigrationsAndKiranaTests(unittest.IsolatedAsyncioTestCase):
                 await conn.execute(text("CREATE TABLE revisi_anggaran (id_revisi INTEGER PRIMARY KEY, nomor_revisi VARCHAR(100))"))
                 await conn.execute(text("CREATE TABLE realisasi_anggaran (id_realisasi INTEGER PRIMARY KEY, jumlah_realisasi DECIMAL(18,2))"))
                 await conn.execute(text("CREATE TABLE file_record (id_file INTEGER PRIMARY KEY, original_name VARCHAR(255))"))
+                await conn.execute(
+                    text(
+                        "CREATE TABLE kode_klasifikasi_arsip ("
+                        "id_klasifikasi INTEGER PRIMARY KEY, kode_klasifikasi VARCHAR(50), "
+                        "nama_klasifikasi VARCHAR(255), kategori_utama VARCHAR(100), "
+                        "retensi_aktif_tahun INT DEFAULT 2, retensi_inaktif_tahun INT DEFAULT 5, "
+                        "hak_akses VARCHAR(50) DEFAULT 'Internal')"
+                    )
+                )
                 await conn.execute(text("CREATE TABLE dokumen_arsip (id_dokumen INTEGER PRIMARY KEY, id_klasifikasi INT NULL, nama_dokumen VARCHAR(255))"))
                 await conn.execute(text("CREATE TABLE tahun_anggaran (id_tahun_anggaran INTEGER PRIMARY KEY, tahun INT, status VARCHAR(30))"))
                 await conn.execute(text("INSERT INTO tahun_anggaran (id_tahun_anggaran, tahun, status) VALUES (1, 2026, 'aktif')"))

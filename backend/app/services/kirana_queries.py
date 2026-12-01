@@ -1075,7 +1075,8 @@ async def _handle_klasifikasi_jenis(message: str, *, user) -> Optional[Dict[str,
     keyword = _extract_search_keyword(message)
     where_sql = f"WHERE kode_klasifikasi LIKE '%{keyword}%' OR nama_klasifikasi LIKE '%{keyword}%'" if keyword else ""
     res = await _run_rows(
-        f"SELECT kode_klasifikasi, nama_klasifikasi, kategori_utama, retensi_aktif_tahun, retensi_inaktif_tahun, hak_akses "
+        "SELECT kode_klasifikasi, nama_klasifikasi, kategori_utama, retensi_aktif_tahun, "
+        "retensi_aktif_bulan, retensi_inaktif_tahun, default_nasib_akhir, hak_akses "
         f"FROM kode_klasifikasi_arsip {where_sql} ORDER BY kode_klasifikasi ASC LIMIT 25",
         user=user,
     )
@@ -1086,14 +1087,20 @@ async def _handle_klasifikasi_jenis(message: str, *, user) -> Optional[Dict[str,
     lines = [
         f"### Kode Klasifikasi Arsip ({len(res['rows'])} ditampilkan)",
         "",
-        "| Kode | Nama Klasifikasi | Kategori | Retensi Aktif/Inaktif | Hak Akses |",
-        "| --- | --- | --- | --- | --- |",
+        "| Kode | Nama Klasifikasi | Kategori | Retensi Aktif/Inaktif | Nasib Akhir | Hak Akses |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for r in res["rows"]:
+        aktif_th = r.get("retensi_aktif_tahun") or 0
+        aktif_bln = r.get("retensi_aktif_bulan") or 0
+        aktif_str = f"{aktif_th} th {aktif_bln} bln" if aktif_bln else f"{aktif_th} th"
+        if aktif_th == 0 and aktif_bln:
+            aktif_str = f"{aktif_bln} bln"
         lines.append(
             f"| {_escape_md(r.get('kode_klasifikasi'))} | {_escape_md(r.get('nama_klasifikasi'))} | "
-            f"{_escape_md(r.get('kategori_utama'))} | {_escape_md(r.get('retensi_aktif_tahun'))} th / "
-            f"{_escape_md(r.get('retensi_inaktif_tahun'))} th | {_escape_md(r.get('hak_akses'))} |"
+            f"{_escape_md(r.get('kategori_utama'))} | {aktif_str} / "
+            f"{_escape_md(r.get('retensi_inaktif_tahun'))} th | {_escape_md(r.get('default_nasib_akhir') or 'musnah')} | "
+            f"{_escape_md(r.get('hak_akses'))} |"
         )
     return {"text": "\n".join(lines), "used_database": True}
 

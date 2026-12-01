@@ -19,9 +19,11 @@ from app.models.schema import (
     AkunAnggaran,
     DokumenArsip,
     FileRecord,
+    KodeKlasifikasiArsip,
     RealisasiAnggaran,
     SuratKeluar,
 )
+from app.services.arsip_utils import compute_jra
 
 logger = logging.getLogger("ptp_kpu.arsip_sync")
 _sync_lock = asyncio.Lock()
@@ -61,6 +63,7 @@ async def _upsert(
         doc = cache.docs.get((ref_tipe, ref_id))
         ukuran = cache.sizes.get(file_id, 0) if file_id is not None else 0
         sha256 = cache.hashes.get(file_id) if file_id is not None else None
+        klas = cache.klasifikasi.get(id_klasifikasi) if id_klasifikasi is not None else None
     else:
         doc = await db.scalar(
             select(DokumenArsip).where(DokumenArsip.ref_tipe == ref_tipe, DokumenArsip.ref_id == ref_id)
@@ -71,6 +74,7 @@ async def _upsert(
             record = await db.get(FileRecord, file_id)
             ukuran = record.file_size if record else 0
             sha256 = record.sha256_hash if record else None
+        klas = await db.get(KodeKlasifikasiArsip, id_klasifikasi) if id_klasifikasi is not None else None
     values = dict(
         sumber_modul=sumber,
         sub_kategori=_cut(sub_kategori, 150),
@@ -87,6 +91,23 @@ async def _upsert(
         id_klasifikasi=id_klasifikasi,
         hak_akses=hak_akses,
     )
+    if klas is not None and (doc is None or doc.status_retensi != "disusutkan"):
+        tgl_aktif, tgl_inaktif, status_ret, nasib = compute_jra(
+            tanggal,
+            klas.retensi_aktif_tahun,
+            klas.retensi_inaktif_tahun,
+            klas.kode_klasifikasi,
+            existing_nasib_akhir=doc.nasib_akhir if doc is not None else None,
+            retensi_aktif_bulan=klas.retensi_aktif_bulan,
+            default_nasib_akhir_klasifikasi=klas.default_nasib_akhir,
+            tanggal_mulai_retensi=doc.tanggal_mulai_retensi if doc is not None else None,
+        )
+        values.update(
+            tanggal_retensi_aktif=tgl_aktif,
+            tanggal_retensi_inaktif=tgl_inaktif,
+            status_retensi=status_ret,
+            nasib_akhir=nasib,
+        )
     if doc is None:
         doc = DokumenArsip(ref_tipe=ref_tipe, ref_id=ref_id, **values)
         db.add(doc)
@@ -102,11 +123,12 @@ async def _upsert(
 class _SyncCache:
     """Everything a full sync needs, loaded in a few bulk queries instead of per record."""
 
-    def __init__(self, docs, sizes, hashes, akun):
+    def __init__(self, docs, sizes, hashes, akun, klasifikasi):
         self.docs = docs
         self.sizes = sizes
         self.hashes = hashes
         self.akun = akun
+        self.klasifikasi = klasifikasi
 
     @classmethod
     async def load(cls, db: AsyncSession) -> "_SyncCache":
@@ -116,7 +138,8 @@ class _SyncCache:
         sizes = {r[0]: r[1] for r in file_rows}
         hashes = {r[0]: r[2] for r in file_rows}
         akun = {a.id_akun_anggaran: a for a in (await db.scalars(select(AkunAnggaran))).all()}
-        return cls(docs, sizes, hashes, akun)
+        klasifikasi = {k.id_klasifikasi: k for k in (await db.scalars(select(KodeKlasifikasiArsip))).all()}
+        return cls(docs, sizes, hashes, akun, klasifikasi)
 
 
 async def sync_workflow_letter(db: AsyncSession, letter: WorkflowLetter, cache: Optional[_SyncCache] = None) -> Optional[DokumenArsip]:
@@ -134,6 +157,7 @@ async def sync_workflow_letter(db: AsyncSession, letter: WorkflowLetter, cache: 
         tanggal=letter.date,
         file_id=letter.file_id,
         event=f"{letter.sender} → {letter.recipient}",
+        id_klasifikasi=getattr(letter, "id_klasifikasi", None),
         hak_akses=HAK_AKSES_WORKFLOW_LETTER,
         cache=cache,
     )

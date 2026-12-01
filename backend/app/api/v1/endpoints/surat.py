@@ -5,7 +5,7 @@ import hashlib
 import hmac
 import io
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Literal, Optional
 from xml.sax.saxutils import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -56,7 +56,11 @@ class KlasifikasiOut(BaseModel):
     kategori_utama: str
     deskripsi: Optional[str] = None
     retensi_aktif_tahun: int
+    retensi_aktif_bulan: int = 0
     retensi_inaktif_tahun: int
+    default_nasib_akhir: str = "musnah"
+    pemicu_retensi: Optional[str] = None
+    wajib_arsip_digital_musnah: bool = False
     hak_akses: str
 
     class Config:
@@ -64,21 +68,29 @@ class KlasifikasiOut(BaseModel):
 
 
 class KlasifikasiCreate(BaseModel):
-    kode_klasifikasi: str = Field(..., max_length=20)
-    nama_klasifikasi: str = Field(..., max_length=200)
+    kode_klasifikasi: str = Field(..., max_length=50)
+    nama_klasifikasi: str = Field(..., max_length=255)
     kategori_utama: str = Field(..., max_length=100)
-    deskripsi: Optional[str] = Field(None, max_length=255)
+    deskripsi: Optional[str] = Field(None, max_length=500)
     retensi_aktif_tahun: int = Field(2, ge=0)
+    retensi_aktif_bulan: int = Field(0, ge=0, le=11)
     retensi_inaktif_tahun: int = Field(5, ge=0)
+    default_nasib_akhir: Literal["musnah", "permanen"] = "musnah"
+    pemicu_retensi: Optional[str] = Field(None, max_length=255)
+    wajib_arsip_digital_musnah: bool = False
     hak_akses: str = Field("Terbatas", max_length=50)
 
 
 class KlasifikasiUpdate(BaseModel):
-    nama_klasifikasi: Optional[str] = Field(None, max_length=200)
+    nama_klasifikasi: Optional[str] = Field(None, max_length=255)
     kategori_utama: Optional[str] = Field(None, max_length=100)
-    deskripsi: Optional[str] = Field(None, max_length=255)
+    deskripsi: Optional[str] = Field(None, max_length=500)
     retensi_aktif_tahun: Optional[int] = Field(None, ge=0)
+    retensi_aktif_bulan: Optional[int] = Field(None, ge=0, le=11)
     retensi_inaktif_tahun: Optional[int] = Field(None, ge=0)
+    default_nasib_akhir: Optional[Literal["musnah", "permanen"]] = None
+    pemicu_retensi: Optional[str] = Field(None, max_length=255)
+    wajib_arsip_digital_musnah: Optional[bool] = None
     hak_akses: Optional[str] = Field(None, max_length=50)
 
 
@@ -318,9 +330,13 @@ async def create_klasifikasi(
         kode_klasifikasi=normalized_kode,
         nama_klasifikasi=payload.nama_klasifikasi.strip(),
         kategori_utama=payload.kategori_utama.strip(),
-        deskripsi=payload.deskripsi,
+        deskripsi=payload.deskripsi.strip() if payload.deskripsi else None,
         retensi_aktif_tahun=payload.retensi_aktif_tahun,
+        retensi_aktif_bulan=payload.retensi_aktif_bulan,
         retensi_inaktif_tahun=payload.retensi_inaktif_tahun,
+        default_nasib_akhir=payload.default_nasib_akhir,
+        pemicu_retensi=payload.pemicu_retensi.strip() if payload.pemicu_retensi else None,
+        wajib_arsip_digital_musnah=payload.wajib_arsip_digital_musnah,
         hak_akses=payload.hak_akses.strip(),
     )
     db.add(item)
@@ -343,9 +359,25 @@ async def update_klasifikasi(
     for key, val in updates.items():
         if isinstance(val, str):
             val = val.strip()
+            if key in ("deskripsi", "pemicu_retensi") and not val:
+                val = None
         setattr(item, key, val)
     await db.commit()
     await db.refresh(item)
+
+    jra_keys = {
+        "retensi_aktif_tahun",
+        "retensi_aktif_bulan",
+        "retensi_inaktif_tahun",
+        "default_nasib_akhir",
+    }
+    if jra_keys & set(updates.keys()):
+        from app.services.arsip_utils import recalculate_all_jra
+        await recalculate_all_jra(
+            db,
+            id_klasifikasi=item.id_klasifikasi,
+            sync_nasib_from_klasifikasi="default_nasib_akhir" in updates,
+        )
     return item
 
 

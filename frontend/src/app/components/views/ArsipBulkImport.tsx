@@ -33,6 +33,12 @@ export interface KlasifikasiOption {
   id_klasifikasi: number
   kode_klasifikasi: string
   nama_klasifikasi: string
+  retensi_aktif_tahun?: number
+  retensi_aktif_bulan?: number
+  retensi_inaktif_tahun?: number
+  default_nasib_akhir?: 'musnah' | 'permanen' | string
+  pemicu_retensi?: string | null
+  wajib_arsip_digital_musnah?: boolean
 }
 
 export function ArsipBulkImport({

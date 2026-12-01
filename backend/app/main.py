@@ -22,6 +22,16 @@ app = FastAPI(
 logger = logging.getLogger("ptp_kpu")
 
 
+async def _run_jra_recalculation() -> None:
+    from app.services.arsip_utils import recalculate_all_jra
+    try:
+        async with AsyncSessionLocal() as session:
+            stats = await recalculate_all_jra(session)
+        logger.info("Rekalkulasi JRA otomatis selesai: %s", stats)
+    except Exception:  # noqa: BLE001 - e.g. migration not applied yet; never crash background loop
+        logger.exception("Rekalkulasi JRA otomatis gagal; akan dicoba kembali pada jadwal berikutnya")
+
+
 async def _backfill_archive() -> None:
     from app.services.arsip_sync import sync_all
     try:
@@ -30,6 +40,23 @@ async def _backfill_archive() -> None:
         logger.info("Arsip tersinkron: %s", counts)
     except Exception:  # noqa: BLE001 - e.g. migration not applied yet; never block startup
         logger.exception("Sinkronisasi arsip saat startup gagal; jalankan migrasi lalu POST /arsip/sinkronkan")
+    await _run_jra_recalculation()
+
+
+async def _daily_jra_scheduler() -> None:
+    """Periodically recalculate JRA retention statuses every day at 00:05 local time."""
+    import asyncio
+    from datetime import datetime, timedelta
+
+    while True:
+        now = datetime.now()
+        next_run = (now + timedelta(days=1)).replace(hour=0, minute=5, second=0, microsecond=0)
+        delay = max(60.0, (next_run - now).total_seconds())
+        try:
+            await asyncio.sleep(delay)
+        except asyncio.CancelledError:
+            return
+        await _run_jra_recalculation()
 
 
 _background_tasks: set = set()
@@ -37,12 +64,20 @@ _background_tasks: set = set()
 
 @app.on_event("startup")
 async def backfill_archive() -> None:
-    """Make sure letters and budget evidence saved earlier appear in the archive.
+    """Make sure letters and budget evidence saved earlier appear in the archive,
+    and keep JRA retention statuses up to date automatically every day.
     Runs in the background so the app is available immediately after a restart."""
     import asyncio
-    task = asyncio.create_task(_backfill_archive())
-    _background_tasks.add(task)
-    task.add_done_callback(_background_tasks.discard)
+    for coro in (_backfill_archive(), _daily_jra_scheduler()):
+        task = asyncio.create_task(coro)
+        _background_tasks.add(task)
+        task.add_done_callback(_background_tasks.discard)
+
+
+@app.on_event("shutdown")
+async def stop_background_tasks() -> None:
+    for task in list(_background_tasks):
+        task.cancel()
 
 
 # Every request uses its own session; uncommitted changes are discarded (rolled back)
@@ -76,14 +111,6 @@ async def unexpected_error_handler(request, exc: Exception):
                            "untuk memeriksa data sebelum mencoba lagi, atau hubungi administrator."},
     )
 
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 PUBLIC_PATHS = {
     "/health",
@@ -142,6 +169,16 @@ async def require_jwt(request, call_next):
         # Exception handlers do not cover middleware: report the outage the same way.
         return await database_unavailable_handler(request, exc)
     return await call_next(request)
+
+# Register CORSMiddleware LAST so it is the outermost ASGI middleware and attaches
+# Access-Control-Allow-Origin headers even on 401/403/500/503 responses from require_jwt or routes.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(api_router, prefix="/api/v1")
 app.include_router(api_router, prefix="/api")

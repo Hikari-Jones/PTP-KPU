@@ -4,6 +4,8 @@ from pydantic import BaseModel, Field, field_validator
 
 HAK_AKSES_LITERAL = Literal["biasa", "publik", "internal", "terbatas", "rahasia", "sangat_rahasia"]
 STATUS_RETENSI_LITERAL = Literal["aktif", "inaktif", "siap_susut", "disusutkan"]
+# PKPU 17/2023 Pasal 3 huruf d menetapkan keterangan akhir: Musnah atau Permanen
+NASIB_AKHIR_INPUT_LITERAL = Literal["musnah", "permanen"]
 NASIB_AKHIR_LITERAL = Literal["musnah", "permanen", "dinilai_kembali"]
 
 
@@ -27,7 +29,8 @@ class DokumenArsipBase(BaseModel):
     ukuran_file: Optional[int] = Field(0, ge=0)
     hak_akses: HAK_AKSES_LITERAL = "internal"
     # JRA & Tata Kelola Fisik/Digital (PKPU 17/2023)
-    nasib_akhir: Optional[NASIB_AKHIR_LITERAL] = None
+    nasib_akhir: Optional[NASIB_AKHIR_INPUT_LITERAL] = None
+    tanggal_mulai_retensi: Optional[date] = None
     arsip_vital: bool = False
     legal_hold: bool = False
     legal_hold_alasan: Optional[str] = Field(None, max_length=255)
@@ -56,7 +59,8 @@ class DokumenArsipUpdate(BaseModel):
     ukuran_file: Optional[int] = Field(None, ge=0)
     hak_akses: Optional[HAK_AKSES_LITERAL] = None
     status_hapus: Optional[bool] = None
-    nasib_akhir: Optional[NASIB_AKHIR_LITERAL] = None
+    nasib_akhir: Optional[NASIB_AKHIR_INPUT_LITERAL] = None
+    tanggal_mulai_retensi: Optional[date] = None
     arsip_vital: Optional[bool] = None
     legal_hold: Optional[bool] = None
     legal_hold_alasan: Optional[str] = Field(None, max_length=255)
@@ -71,6 +75,7 @@ class DokumenArsipUpdate(BaseModel):
 
 class DokumenArsipResponse(DokumenArsipBase):
     id_dokumen: int
+    nasib_akhir: Optional[NASIB_AKHIR_LITERAL] = None
     status_hapus: bool
     dihapus_oleh: Optional[int] = None
     dihapus_pada: Optional[datetime] = None
@@ -83,9 +88,12 @@ class DokumenArsipResponse(DokumenArsipBase):
     nama_bagian: Optional[str] = None
     kode_klasifikasi: Optional[str] = None
     nama_klasifikasi: Optional[str] = None
+    pemicu_retensi: Optional[str] = None
+    wajib_arsip_digital_musnah: bool = False
 
     # JRA & Fixity & Versioning
     status_retensi: str = "aktif"
+    tanggal_mulai_retensi: Optional[date] = None
     tanggal_retensi_aktif: Optional[date] = None
     tanggal_retensi_inaktif: Optional[date] = None
     sha256_hash: Optional[str] = None

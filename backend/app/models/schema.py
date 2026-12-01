@@ -240,12 +240,38 @@ class KodeKlasifikasiArsip(Base):
         server_default="2",
     )
 
+    retensi_aktif_bulan: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+    )
+
     retensi_inaktif_tahun: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
         default=5,
         server_default="5",
     )
+
+    default_nasib_akhir: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="musnah",
+        server_default="musnah",
+    )  # musnah | permanen (PKPU 17/2023 Pasal 3 huruf d)
+
+    pemicu_retensi: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True,
+    )  # Keterangan pemicu awal hitung retensi (event-based trigger PKPU 17/2023)
+
+    wajib_arsip_digital_musnah: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="0",
+    )  # Pasal 7 PKPU 17/2023: BA/sertifikat penghitungan suara wajib punya arsip digital sebelum musnah
 
     hak_akses: Mapped[str] = mapped_column(
         String(50),
@@ -1019,7 +1045,8 @@ class DokumenArsip(Base):
     nasib_akhir: Mapped[Optional[str]] = mapped_column(
         String(30),
         nullable=True,
-    )  # musnah | permanen | dinilai_kembali
+    )  # musnah | permanen (legacy: dinilai_kembali)
+    tanggal_mulai_retensi: Mapped[Optional[date]] = mapped_column(Date, nullable=True, index=True)
     tanggal_retensi_aktif: Mapped[Optional[date]] = mapped_column(Date, nullable=True, index=True)
     tanggal_retensi_inaktif: Mapped[Optional[date]] = mapped_column(Date, nullable=True, index=True)
     arsip_vital: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0", index=True)
@@ -1160,6 +1187,14 @@ class DokumenArsip(Base):
     @property
     def nama_klasifikasi(self) -> Optional[str]:
         return self.klasifikasi.nama_klasifikasi if self.klasifikasi else None
+
+    @property
+    def pemicu_retensi(self) -> Optional[str]:
+        return self.klasifikasi.pemicu_retensi if self.klasifikasi else None
+
+    @property
+    def wajib_arsip_digital_musnah(self) -> bool:
+        return bool(self.klasifikasi.wajib_arsip_digital_musnah) if self.klasifikasi else False
 
 
 # =========================================================

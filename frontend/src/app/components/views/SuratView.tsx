@@ -217,7 +217,11 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
     kategori_utama: "Penyelenggaraan Pemilu",
     deskripsi: "",
     retensi_aktif_tahun: 2,
-    retensi_inaktif_tahun: 5,
+    retensi_aktif_bulan: 0,
+    retensi_inaktif_tahun: 3,
+    default_nasib_akhir: "musnah" as "musnah" | "permanen",
+    pemicu_retensi: "",
+    wajib_arsip_digital_musnah: false,
     hak_akses: "Terbatas",
   })
   const blankForm = {
@@ -1168,7 +1172,11 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
                     kategori_utama: "Penyelenggaraan Pemilu",
                     deskripsi: "",
                     retensi_aktif_tahun: 2,
-                    retensi_inaktif_tahun: 5,
+                    retensi_aktif_bulan: 0,
+                    retensi_inaktif_tahun: 3,
+                    default_nasib_akhir: "musnah",
+                    pemicu_retensi: "",
+                    wajib_arsip_digital_musnah: false,
                     hak_akses: "Terbatas",
                   })
                   setShowKlasifikasiModal(true)
@@ -1226,19 +1234,54 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
                   <TableHead className={headCell}>Nama Klasifikasi</TableHead>
                   <TableHead className={headCell}>Kategori</TableHead>
                   <TableHead className={headCell}>Retensi Aktif / Inaktif</TableHead>
+                  <TableHead className={headCell}>Nasib Akhir (JRA)</TableHead>
                   <TableHead className={headCell}>Hak Akses</TableHead>
                   {isAdmin && <TableHead className={headCell}>Aksi</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredKlasifikasi.length === 0
-                  ? emptyRow(isAdmin ? 6 : 5, klasFiltersActive ? "Tidak ada kode yang cocok dengan filter." : "Data master klasifikasi belum tersedia di server.")
-                  : filteredKlasifikasi.map((k) => (
+                  ? emptyRow(isAdmin ? 7 : 6, klasFiltersActive ? "Tidak ada kode yang cocok dengan filter." : "Data master klasifikasi belum tersedia di server.")
+                  : filteredKlasifikasi.map((k) => {
+                      const aktifBln = k.retensi_aktif_bulan ?? 0
+                      const aktifLabel =
+                        k.retensi_aktif_tahun === 0 && aktifBln > 0
+                          ? `${aktifBln} bln`
+                          : aktifBln > 0
+                            ? `${k.retensi_aktif_tahun} th ${aktifBln} bln`
+                            : `${k.retensi_aktif_tahun} th`
+                      const isPermanen = (k.default_nasib_akhir ?? "musnah") === "permanen"
+                      return (
                       <TableRow key={k.id_klasifikasi} className={isDark ? "border-b border-white/20" : "border-b border-slate-100"}>
                         <TableCell className="font-mono text-xs font-bold text-red-600 dark:text-red-400">{k.kode_klasifikasi}</TableCell>
-                        <TableCell className={`text-xs font-semibold ${isDark ? "text-white" : "text-black"}`}>{k.nama_klasifikasi}</TableCell>
+                        <TableCell className={`text-xs font-semibold ${isDark ? "text-white" : "text-black"}`}>
+                          <div>{k.nama_klasifikasi}</div>
+                          {k.pemicu_retensi && (
+                            <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400 mt-0.5">
+                              Pemicu: {k.pemicu_retensi}
+                            </div>
+                          )}
+                        </TableCell>
                         <TableCell className="text-xs">{k.kategori_utama}</TableCell>
-                        <TableCell className="text-xs">{k.retensi_aktif_tahun} th / {k.retensi_inaktif_tahun} th</TableCell>
+                        <TableCell className="text-xs whitespace-nowrap">{aktifLabel} / {k.retensi_inaktif_tahun} th</TableCell>
+                        <TableCell className="text-xs whitespace-nowrap">
+                          <div className="flex flex-col items-start gap-1">
+                            <span
+                              className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                                isPermanen
+                                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                                  : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                              }`}
+                            >
+                              {isPermanen ? "Permanen" : "Musnah"}
+                            </span>
+                            {k.wajib_arsip_digital_musnah && (
+                              <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                                Pasal 7 · Wajib Digital
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell><Badge variant="outline">{k.hak_akses}</Badge></TableCell>
                         {isAdmin && (
                           <TableCell className="whitespace-nowrap">
@@ -1254,7 +1297,11 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
                                     kategori_utama: k.kategori_utama,
                                     deskripsi: k.deskripsi || "",
                                     retensi_aktif_tahun: k.retensi_aktif_tahun,
+                                    retensi_aktif_bulan: k.retensi_aktif_bulan ?? 0,
                                     retensi_inaktif_tahun: k.retensi_inaktif_tahun,
+                                    default_nasib_akhir: (k.default_nasib_akhir === "permanen" ? "permanen" : "musnah"),
+                                    pemicu_retensi: k.pemicu_retensi || "",
+                                    wajib_arsip_digital_musnah: Boolean(k.wajib_arsip_digital_musnah),
                                     hak_akses: k.hak_akses,
                                   })
                                   setShowKlasifikasiModal(true)
@@ -1283,7 +1330,8 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
                           </TableCell>
                         )}
                       </TableRow>
-                    ))}
+                      )
+                    })}
               </TableBody>
             </Table>
           </CardContent>
@@ -1913,11 +1961,18 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
                     kategori_utama: klasifikasiForm.kategori_utama,
                     deskripsi: klasifikasiForm.deskripsi || null,
                     retensi_aktif_tahun: klasifikasiForm.retensi_aktif_tahun,
+                    retensi_aktif_bulan: klasifikasiForm.retensi_aktif_bulan,
                     retensi_inaktif_tahun: klasifikasiForm.retensi_inaktif_tahun,
+                    default_nasib_akhir: klasifikasiForm.default_nasib_akhir,
+                    pemicu_retensi: klasifikasiForm.pemicu_retensi.trim() || null,
+                    wajib_arsip_digital_musnah: klasifikasiForm.wajib_arsip_digital_musnah,
                     hak_akses: klasifikasiForm.hak_akses,
                   })
                 } else {
-                  await createKlasifikasi(klasifikasiForm)
+                  await createKlasifikasi({
+                    ...klasifikasiForm,
+                    pemicu_retensi: klasifikasiForm.pemicu_retensi.trim() || null,
+                  })
                 }
                 setShowKlasifikasiModal(false)
                 setEditingKlasifikasiId(null)
@@ -1927,7 +1982,11 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
                   kategori_utama: "Penyelenggaraan Pemilu",
                   deskripsi: "",
                   retensi_aktif_tahun: 2,
-                  retensi_inaktif_tahun: 5,
+                  retensi_aktif_bulan: 0,
+                  retensi_inaktif_tahun: 3,
+                  default_nasib_akhir: "musnah",
+                  pemicu_retensi: "",
+                  wajib_arsip_digital_musnah: false,
                   hak_akses: "Terbatas",
                 })
                 await load()
@@ -1982,12 +2041,22 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
                     onChange={(e) => setKlasifikasiForm({ ...klasifikasiForm, kategori_utama: e.target.value })}
                     className={field}
                   >
-                    <option value="Penyelenggaraan Pemilu">Penyelenggaraan Pemilu</option>
-                    <option value="Fasilitasi & Dukungan Teknis">Fasilitasi & Dukungan Teknis</option>
-                    <option value="Pengawasan & Hukum">Pengawasan & Hukum</option>
-                    <option value="Sosialisasi & Partisipasi">Sosialisasi & Partisipasi</option>
-                    <option value="Keuangan & Logistik">Keuangan & Logistik</option>
-                    <option value="Umum & Kepegawaian">Umum & Kepegawaian</option>
+                    {Array.from(
+                      new Set([
+                        "Penyelenggaraan Pemilu",
+                        "Partisipasi & Humas",
+                        "SDM & Kepegawaian",
+                        "Hukum",
+                        "Keuangan",
+                        "Perencanaan & Data",
+                        "Data & Informasi",
+                        "Umum & Logistik",
+                        "Pengawasan",
+                        ...kategoriOptions,
+                      ])
+                    ).map((kat) => (
+                      <option key={kat} value={kat}>{kat}</option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -2040,6 +2109,19 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-500 dark:text-slate-400">
+                    Retensi Aktif (bln)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="11"
+                    value={klasifikasiForm.retensi_aktif_bulan}
+                    onChange={(e) => setKlasifikasiForm({ ...klasifikasiForm, retensi_aktif_bulan: Math.min(11, Math.max(0, Number(e.target.value) || 0)) })}
+                    className={field}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-500 dark:text-slate-400">
                     Retensi Inaktif (th)
                   </label>
                   <input
@@ -2050,6 +2132,22 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
                     className={field}
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-500 dark:text-slate-400">
+                    Nasib Akhir Default (PKPU 17/2023)
+                  </label>
+                  <select
+                    value={klasifikasiForm.default_nasib_akhir}
+                    onChange={(e) => setKlasifikasiForm({ ...klasifikasiForm, default_nasib_akhir: e.target.value as "musnah" | "permanen" })}
+                    className={field}
+                  >
+                    <option value="musnah">Musnah</option>
+                    <option value="permanen">Permanen</option>
+                  </select>
+                </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-500 dark:text-slate-400">
                     Hak Akses
@@ -2059,12 +2157,39 @@ export function SuratView({ theme = "dark", subTab = "overview", onNavigate }: S
                     onChange={(e) => setKlasifikasiForm({ ...klasifikasiForm, hak_akses: e.target.value })}
                     className={field}
                   >
+                    <option value="Publik">Publik</option>
+                    <option value="Internal">Internal</option>
                     <option value="Terbuka">Terbuka</option>
                     <option value="Terbatas">Terbatas</option>
                     <option value="Rahasia">Rahasia</option>
                   </select>
                 </div>
               </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Pemicu Awal Retensi (Event JRA, Opsional)
+                  </label>
+                  <CharLimit value={klasifikasiForm.pemicu_retensi} max={255} />
+                </div>
+                <input
+                  maxLength={255}
+                  placeholder="Contoh: 2 Tahun Setelah Tidak Berlaku / Setelah Putusan Inkrah"
+                  value={klasifikasiForm.pemicu_retensi}
+                  onChange={(e) => setKlasifikasiForm({ ...klasifikasiForm, pemicu_retensi: e.target.value })}
+                  className={field}
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={klasifikasiForm.wajib_arsip_digital_musnah}
+                  onChange={(e) => setKlasifikasiForm({ ...klasifikasiForm, wajib_arsip_digital_musnah: e.target.checked })}
+                />
+                Wajib tersedia arsip digital sebelum dimusnahkan (Pasal 7 PKPU 17/2023)
+              </label>
             </div>
 
             <div className="flex justify-end gap-3 pt-3 border-t border-slate-200 dark:border-white/10">

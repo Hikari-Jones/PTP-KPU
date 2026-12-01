@@ -30,6 +30,7 @@ from app.services.arsip_utils import (
     build_berita_acara_penyusutan_pdf,
     compute_jra,
     extract_text_from_file,
+    recalculate_all_jra,
 )
 
 router = APIRouter()
@@ -62,6 +63,42 @@ async def _can_manage_disposal(db: AsyncSession, user: Pegawai) -> bool:
     if is_admin(user):
         return True
     return await has_authority_async(db, settings.AUTHORITY_GRANTS, user.id_pegawai, "approve_disposal")
+
+
+async def _validate_pasal7_digital_archive(db: AsyncSession, doc: DokumenArsip) -> None:
+    """Enforce PKPU 17/2023 Pasal 7: substantive election result documents (berita acara &
+    sertifikat hasil penghitungan suara) may only be destroyed if an accessible digital
+    archive copy is confirmed available."""
+    klas = doc.klasifikasi or (
+        await db.get(KodeKlasifikasiArsip, doc.id_klasifikasi) if doc.id_klasifikasi else None
+    )
+    if not klas or not klas.wajib_arsip_digital_musnah:
+        return
+
+    file_ref = (doc.file_path or "").strip()
+    if not file_ref:
+        raise HTTPException(
+            409,
+            f"Pasal 7 PKPU 17/2023: Dokumen #{doc.id_dokumen} ({doc.nama_dokumen}) tidak dapat "
+            "dimusnahkan sebelum arsip digitalnya tersedia dan dapat diakses",
+        )
+
+    if file_ref.isdigit():
+        rec = await db.get(FileRecord, int(file_ref))
+        if not rec:
+            raise HTTPException(
+                409,
+                f"Pasal 7 PKPU 17/2023: Arsip digital untuk dokumen #{doc.id_dokumen} ({doc.nama_dokumen}) "
+                "tidak ditemukan di penyimpanan sistem",
+            )
+        from app.api.v1.endpoints import files as files_ep
+        disk_path = (files_ep.STORAGE_ROOT / rec.relative_path).resolve()
+        if not (files_ep.STORAGE_ROOT in disk_path.parents and disk_path.is_file()):
+            raise HTTPException(
+                409,
+                f"Pasal 7 PKPU 17/2023: Berkas digital dokumen #{doc.id_dokumen} ({doc.nama_dokumen}) "
+                "tidak dapat diakses pada media penyimpanan",
+            )
 
 
 async def _serialize_penyusutan(db: AsyncSession, item: ArsipPenyusutan) -> dict:
@@ -144,40 +181,8 @@ async def rehitung_retensi_jra(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """Recalculate JRA active/inactive/siap_susut retention statuses for classified archive docs."""
-    from sqlalchemy.orm import selectinload
-    today = date.today()
-    docs = (
-        await db.scalars(
-            select(DokumenArsip)
-            .options(selectinload(DokumenArsip.klasifikasi))
-            .where(DokumenArsip.id_klasifikasi.is_not(None), DokumenArsip.status_retensi != "disusutkan")
-        )
-    ).all()
-    updated = 0
-    for doc in docs:
-        if not doc.klasifikasi:
-            continue
-        tgl_aktif, tgl_inaktif, status_ret, nasib = compute_jra(
-            doc.tanggal_dokumen,
-            doc.klasifikasi.retensi_aktif_tahun,
-            doc.klasifikasi.retensi_inaktif_tahun,
-            doc.klasifikasi.kode_klasifikasi,
-            existing_nasib_akhir=doc.nasib_akhir,
-            today=today,
-        )
-        if (
-            doc.tanggal_retensi_aktif != tgl_aktif
-            or doc.tanggal_retensi_inaktif != tgl_inaktif
-            or doc.status_retensi != status_ret
-            or doc.nasib_akhir != nasib
-        ):
-            doc.tanggal_retensi_aktif = tgl_aktif
-            doc.tanggal_retensi_inaktif = tgl_inaktif
-            doc.status_retensi = status_ret
-            doc.nasib_akhir = nasib
-            updated += 1
-    await db.commit()
-    return {"status": "success", "checked": len(docs), "updated": updated}
+    stats = await recalculate_all_jra(db)
+    return {"status": "success", **stats}
 
 
 @router.get("/my-audit-logs", response_model=List[ArsipAuditLogResponse])
@@ -315,6 +320,7 @@ async def create_penyusutan(
                     409,
                     f"Dokumen #{doc_id} ({doc.nama_dokumen}) masih dalam masa retensi JRA hingga {doc.tanggal_retensi_inaktif}",
                 )
+            await _validate_pasal7_digital_archive(db, doc)
         snapshots.append({
             "id_dokumen": doc.id_dokumen,
             "nama_dokumen": doc.nama_dokumen,
@@ -385,6 +391,10 @@ async def eksekusi_penyusutan(
             continue
         if doc.arsip_vital or doc.legal_hold:
             raise HTTPException(409, f"Dokumen #{doc_id} saat ini berstatus Vital/Legal Hold; batalkan penyusutan")
+        if item.jenis_penyusutan == "musnah":
+            if doc.nasib_akhir == "permanen":
+                raise HTTPException(409, f"Dokumen #{doc_id} bernasib akhir PERMANEN dan tidak boleh dimusnahkan")
+            await _validate_pasal7_digital_archive(db, doc)
         doc.status_retensi = "disusutkan"
         if item.jenis_penyusutan == "musnah":
             doc.status_hapus = True
@@ -566,6 +576,9 @@ async def create_arsip(
             klas.retensi_inaktif_tahun,
             klas.kode_klasifikasi,
             existing_nasib_akhir=created_obj.nasib_akhir,
+            retensi_aktif_bulan=klas.retensi_aktif_bulan,
+            default_nasib_akhir_klasifikasi=klas.default_nasib_akhir,
+            tanggal_mulai_retensi=created_obj.tanggal_mulai_retensi,
         )
         created_obj.tanggal_retensi_aktif = tgl_aktif
         created_obj.tanggal_retensi_inaktif = tgl_inaktif
@@ -825,6 +838,7 @@ async def create_document_version(
         hak_akses=db_obj.hak_akses,
         status_retensi=db_obj.status_retensi,
         nasib_akhir=db_obj.nasib_akhir,
+        tanggal_mulai_retensi=db_obj.tanggal_mulai_retensi,
         tanggal_retensi_aktif=db_obj.tanggal_retensi_aktif,
         tanggal_retensi_inaktif=db_obj.tanggal_retensi_inaktif,
         arsip_vital=db_obj.arsip_vital,
@@ -888,21 +902,38 @@ async def update_arsip(
 
     await arsip.update(db, db_obj=db_obj, obj_in=arsip_in)
 
-    # Recompute JRA if classification or document date changed
-    if "id_klasifikasi" in arsip_in.model_fields_set or "tanggal_dokumen" in arsip_in.model_fields_set:
+    # Recompute JRA if classification, document date, or event trigger date changed
+    jra_trigger_fields = {"id_klasifikasi", "tanggal_dokumen", "tanggal_mulai_retensi"}
+    if jra_trigger_fields & arsip_in.model_fields_set:
         active_klas = klas or (await db.get(KodeKlasifikasiArsip, db_obj.id_klasifikasi) if db_obj.id_klasifikasi else None)
         if active_klas:
+            # If classification changed and caller did not explicitly override nasib_akhir,
+            # adopt the new classification's default_nasib_akhir per PKPU 17/2023.
+            keep_existing_nasib = (
+                db_obj.nasib_akhir
+                if ("id_klasifikasi" not in arsip_in.model_fields_set or "nasib_akhir" in arsip_in.model_fields_set)
+                else None
+            )
             tgl_aktif, tgl_inaktif, status_ret, nasib = compute_jra(
                 db_obj.tanggal_dokumen,
                 active_klas.retensi_aktif_tahun,
                 active_klas.retensi_inaktif_tahun,
                 active_klas.kode_klasifikasi,
-                existing_nasib_akhir=db_obj.nasib_akhir,
+                existing_nasib_akhir=keep_existing_nasib,
+                retensi_aktif_bulan=active_klas.retensi_aktif_bulan,
+                default_nasib_akhir_klasifikasi=active_klas.default_nasib_akhir,
+                tanggal_mulai_retensi=db_obj.tanggal_mulai_retensi,
             )
             db_obj.tanggal_retensi_aktif = tgl_aktif
             db_obj.tanggal_retensi_inaktif = tgl_inaktif
-            db_obj.status_retensi = status_ret
+            if db_obj.status_retensi != "disusutkan":
+                db_obj.status_retensi = status_ret
             db_obj.nasib_akhir = nasib
+        elif "id_klasifikasi" in arsip_in.model_fields_set and db_obj.id_klasifikasi is None:
+            db_obj.tanggal_retensi_aktif = None
+            db_obj.tanggal_retensi_inaktif = None
+            if db_obj.status_retensi != "disusutkan":
+                db_obj.status_retensi = "aktif"
 
     changed_keys = ", ".join(sorted(arsip_in.model_fields_set))
     await arsip.log_audit(
@@ -1015,6 +1046,7 @@ async def permanent_delete_arsip(
             409,
             f"Dokumen masih dalam masa retensi JRA (hingga {db_obj.tanggal_retensi_inaktif}) dan belum siap disusutkan",
         )
+    await _validate_pasal7_digital_archive(db, db_obj)
 
     # Record immutable audit trail BEFORE deleting the row (id_dokumen becomes NULL via ON DELETE SET NULL)
     await arsip.log_audit(

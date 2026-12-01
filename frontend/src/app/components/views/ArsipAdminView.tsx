@@ -19,7 +19,10 @@ interface SiapSusutDoc {
   nomor_dokumen: string
   kode_klasifikasi?: string | null
   tanggal_dokumen: string
+  tanggal_mulai_retensi?: string | null
+  file_path?: string | null
   nasib_akhir?: string | null
+  wajib_arsip_digital_musnah?: boolean
   arsip_vital?: boolean
   legal_hold?: boolean
 }
@@ -174,7 +177,9 @@ export function ArsipAdminView({ theme }: { theme: 'light' | 'dark' }) {
           <div className="flex flex-wrap items-center justify-between gap-2 p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-black/20">
             <div>
               <h3 className="font-bold text-sm">Evaluasi Jadwal Retensi Arsip (PKPU 17/2023)</h3>
-              <p className="text-slate-500 mt-0.5">Hitung ulang status Aktif / Inaktif / Siap Susut untuk seluruh dokumen berklasifikasi.</p>
+              <p className="text-slate-500 mt-0.5">
+                Status Aktif / Inaktif / Siap Susut diperbarui otomatis setiap hari oleh scheduler sistem. Klik tombol di kanan untuk rekalkulasi segera.
+              </p>
             </div>
             <button
               className={button}
@@ -200,7 +205,15 @@ export function ArsipAdminView({ theme }: { theme: 'light' | 'dark' }) {
               <>
                 <div className="space-y-1.5 max-h-60 overflow-y-auto">
                   {siapSusut.map((d) => {
-                    const blocked = Boolean(d.arsip_vital || d.legal_hold || (jenisSusut === 'musnah' && d.nasib_akhir === 'permanen'))
+                    const missingPasal7Digital = Boolean(
+                      jenisSusut === 'musnah' && d.wajib_arsip_digital_musnah && !d.file_path
+                    )
+                    const blocked = Boolean(
+                      d.arsip_vital ||
+                      d.legal_hold ||
+                      (jenisSusut === 'musnah' && d.nasib_akhir === 'permanen') ||
+                      missingPasal7Digital
+                    )
                     return (
                       <label key={d.id_dokumen} className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-white/10 ${blocked ? 'opacity-50' : 'cursor-pointer'}`}>
                         <span className="flex items-center gap-2">
@@ -221,6 +234,7 @@ export function ArsipAdminView({ theme }: { theme: 'light' | 'dark' }) {
                           {d.kode_klasifikasi || '-'} · {d.nasib_akhir || 'musnah'}
                           {d.arsip_vital ? ' · VITAL' : ''}
                           {d.legal_hold ? ' · LEGAL HOLD' : ''}
+                          {missingPasal7Digital ? ' · WAJIB ARSIP DIGITAL (PASAL 7)' : ''}
                         </span>
                       </label>
                     )

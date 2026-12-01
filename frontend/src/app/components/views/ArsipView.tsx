@@ -9,7 +9,7 @@ import { ArsipBulkImport, type KlasifikasiOption } from './ArsipBulkImport'
 import {
   Search, Trash2, Archive as ArchiveIcon, UploadCloud, Download, RotateCcw,
   Loader2, Filter, RefreshCw, X, Eye, ExternalLink, Pencil, ShieldAlert,
-  ShieldCheck, Lock, Layers, KeyRound, FileCheck2,
+  ShieldCheck, Lock, Layers, KeyRound, FileCheck2, AlertTriangle,
 } from 'lucide-react'
 
 interface Archive {
@@ -24,8 +24,11 @@ interface Archive {
   id_klasifikasi?: number | null
   kode_klasifikasi?: string | null
   nama_klasifikasi?: string | null
+  pemicu_retensi?: string | null
+  wajib_arsip_digital_musnah?: boolean
   status_retensi?: string
   nasib_akhir?: string | null
+  tanggal_mulai_retensi?: string | null
   tanggal_retensi_aktif?: string | null
   tanggal_retensi_inaktif?: string | null
   arsip_vital?: boolean
@@ -119,6 +122,8 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
     kategori: 'Laporan',
     event: '',
     tanggal_dokumen: new Date().toLocaleDateString('en-CA'),
+    tanggal_mulai_retensi: '',
+    nasib_akhir: '',
     hak_akses: 'internal',
     id_klasifikasi: '',
     lokasi_fisik: '',
@@ -145,6 +150,8 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
   const [options, setOptions] = useState<FilterOptions>({ years: [], sumber_modul: [], sub_kategori: {} })
   const [reloadKey, setReloadKey] = useState(0)
   const [previewDoc, setPreviewDoc] = useState<{ title: string; url: string; contentType: string; text?: string; filePath: string } | null>(null)
+  const [confirmDeleteDoc, setConfirmDeleteDoc] = useState<Archive | null>(null)
+  const [confirmDeleteError, setConfirmDeleteError] = useState('')
 
   // Modal Edit terpadu (Metadata + Riwayat Versi + Izin Akses SKKAAD)
   const [editDoc, setEditDoc] = useState<Archive | null>(null)
@@ -156,6 +163,8 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
     kategori: '',
     event: '',
     tanggal_dokumen: '',
+    tanggal_mulai_retensi: '',
+    nasib_akhir: '',
     hak_akses: 'internal',
     id_klasifikasi: '',
     lokasi_fisik: '',
@@ -216,7 +225,7 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
 
   useEffect(() => {
     void loadOptions()
-    request<KlasifikasiOption[]>('/surat/klasifikasi').then(setKlasifikasiList).catch(() => {})
+    request<KlasifikasiOption[]>('/klasifikasi').then(setKlasifikasiList).catch(() => {})
     request<PegawaiOption[]>('/pegawai/?limit=500').then(setPegawaiList).catch(() => {})
   }, [])
 
@@ -251,6 +260,8 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
       kategori: doc.kategori,
       event: doc.event || '',
       tanggal_dokumen: doc.tanggal_dokumen,
+      tanggal_mulai_retensi: doc.tanggal_mulai_retensi || '',
+      nasib_akhir: doc.nasib_akhir === 'permanen' || doc.nasib_akhir === 'musnah' ? doc.nasib_akhir : '',
       hak_akses: doc.hak_akses,
       id_klasifikasi: doc.id_klasifikasi ? String(doc.id_klasifikasi) : '',
       lokasi_fisik: doc.lokasi_fisik || '',
@@ -309,6 +320,49 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
 
   const buttonCompact =
     'btn-kpu-red px-3 py-1.5 text-white font-medium text-xs rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 disabled:opacity-40 disabled:pointer-events-none shrink-0 shadow-2xs'
+
+  useEffect(() => {
+    if (!confirmDeleteDoc) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) {
+        setConfirmDeleteDoc(null)
+        setConfirmDeleteError('')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [confirmDeleteDoc, busy])
+
+  const getDeleteBlockReasons = (doc: Archive): string[] => {
+    const reasons: string[] = []
+    const todayIso = new Date().toLocaleDateString('en-CA')
+    if (doc.arsip_vital) reasons.push('Dokumen berstatus Arsip Vital dan dilindungi dari penghapusan permanen.')
+    if (doc.legal_hold) reasons.push(`Dokumen dalam status Legal Hold${doc.legal_hold_alasan ? ` (${doc.legal_hold_alasan})` : ''}.`)
+    if (doc.nasib_akhir === 'permanen') reasons.push('Dokumen bernasib akhir PERMANEN sesuai PKPU 17/2023 dan tidak boleh dimusnahkan.')
+    if (doc.id_klasifikasi && doc.tanggal_retensi_inaktif && todayIso <= doc.tanggal_retensi_inaktif) {
+      reasons.push(`Masih dalam masa retensi JRA hingga ${doc.tanggal_retensi_inaktif} (belum siap disusutkan).`)
+    }
+    if (doc.wajib_arsip_digital_musnah && !doc.file_path) {
+      reasons.push('Pasal 7 PKPU 17/2023: arsip digital wajib tersedia sebelum dokumen dapat dimusnahkan.')
+    }
+    return reasons
+  }
+
+  const formatKlasifikasiJra = (k?: KlasifikasiOption) => {
+    if (!k) return ''
+    const th = k.retensi_aktif_tahun ?? 0
+    const bln = k.retensi_aktif_bulan ?? 0
+    const aktif = th === 0 && bln > 0 ? `${bln} bln` : bln > 0 ? `${th} th ${bln} bln` : `${th} th`
+    const inaktif = `${k.retensi_inaktif_tahun ?? 0} th`
+    const nasib = (k.default_nasib_akhir ?? 'musnah') === 'permanen' ? 'Permanen' : 'Musnah'
+    const parts = [`Aktif ${aktif}`, `Inaktif ${inaktif}`, `Nasib Akhir: ${nasib}`]
+    if (k.pemicu_retensi) parts.push(`Pemicu: ${k.pemicu_retensi}`)
+    if (k.wajib_arsip_digital_musnah) parts.push('Pasal 7: Wajib Arsip Digital sebelum musnah')
+    return parts.join(' · ')
+  }
+
+  const selectedUploadKlas = klasifikasiList.find((k) => String(k.id_klasifikasi) === form.id_klasifikasi)
+  const selectedEditKlas = klasifikasiList.find((k) => String(k.id_klasifikasi) === editForm.id_klasifikasi)
 
   const formFields = [
     { key: 'nama_dokumen', label: 'Nama Dokumen', type: 'text', placeholder: 'Masukkan nama dokumen', required: true, maxLength: 255 },
@@ -531,6 +585,8 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
                     kategori: form.kategori,
                     event: form.event.trim() || null,
                     tanggal_dokumen: form.tanggal_dokumen,
+                    tanggal_mulai_retensi: form.tanggal_mulai_retensi || null,
+                    nasib_akhir: form.nasib_akhir || null,
                     hak_akses: form.hak_akses,
                     id_klasifikasi: form.id_klasifikasi ? Number(form.id_klasifikasi) : null,
                     lokasi_fisik: form.lokasi_fisik.trim() || null,
@@ -547,6 +603,8 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
                   ...form,
                   nama_dokumen: '',
                   nomor_dokumen: '',
+                  tanggal_mulai_retensi: '',
+                  nasib_akhir: '',
                   lokasi_fisik: '',
                   nomor_berkas: '',
                   arsip_vital: false,
@@ -583,7 +641,7 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Kode Klasifikasi (Kep KPU 1257/2024)
+                  Kode Klasifikasi (PKPU 17/2023)
                 </label>
                 <select
                   className={field}
@@ -596,6 +654,34 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
                       {k.kode_klasifikasi} — {k.nama_klasifikasi}
                     </option>
                   ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Tanggal Mulai Retensi / Event JRA (Opsional)
+                </label>
+                <input
+                  type="date"
+                  className={field}
+                  value={form.tanggal_mulai_retensi}
+                  onChange={(e) => setForm({ ...form, tanggal_mulai_retensi: e.target.value })}
+                  title="Isi jika retensi dimulai setelah peristiwa selesai (tidak berlaku, inkrah, UU APBN disahkan, pelantikan, pensiun). Jika kosong, dihitung dari Tanggal Dokumen."
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Nasib Akhir (PKPU 17/2023)
+                </label>
+                <select
+                  className={field}
+                  value={form.nasib_akhir}
+                  onChange={(e) => setForm({ ...form, nasib_akhir: e.target.value })}
+                >
+                  <option value="">Otomatis sesuai Klasifikasi JRA</option>
+                  <option value="musnah">Musnah</option>
+                  <option value="permanen">Permanen</option>
                 </select>
               </div>
 
@@ -615,6 +701,12 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
                 </select>
               </div>
             </div>
+
+            {selectedUploadKlas && (
+              <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 px-3 py-2 text-[11px] text-blue-700 dark:text-blue-300">
+                <strong>Ketentuan JRA ({selectedUploadKlas.kode_klasifikasi}):</strong> {formatKlasifikasiJra(selectedUploadKlas)}
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-5 pt-1 text-xs">
               <label className="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
@@ -762,6 +854,11 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
                       <ShieldCheck className="w-3 h-3" /> ARSIP VITAL
                     </span>
                   )}
+                  {x.wajib_arsip_digital_musnah && (
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                      Pasal 7 · Wajib Digital
+                    </span>
+                  )}
                   {x.legal_hold && (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-600 text-white inline-flex items-center gap-1" title={x.legal_hold_alasan || undefined}>
                       <Lock className="w-3 h-3" /> LEGAL HOLD
@@ -776,6 +873,7 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
 
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {x.tanggal_dokumen} · Kategori: {x.kategori}
+                  {x.tanggal_mulai_retensi && ` · Mulai JRA: ${x.tanggal_mulai_retensi}`}
                   {x.tanggal_retensi_inaktif && ` · JRA s.d. ${x.tanggal_retensi_inaktif}`}
                   {x.lokasi_fisik && ` · Lokasi: ${x.lokasi_fisik}`}
                   {x.nomor_berkas && ` · Berkas: ${x.nomor_berkas}`}
@@ -876,19 +974,12 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
                   {trash && !x.ref_tipe && isAdmin && (
                     <>
                       <button
+                        type="button"
                         className={`${button} !px-2.5 !py-1.5 !text-xs !bg-red-700 hover:!bg-red-800`}
                         disabled={busy}
                         onClick={() => {
-                          const pesan = x.hapus_status === 'diajukan'
-                            ? `Setujui permintaan ${x.nama_pengaju_hapus ?? 'pengguna'} dan hapus "${x.nama_dokumen}" secara permanen?`
-                            : `Yakin ingin menghapus dokumen "${x.nama_dokumen}" secara permanen?`
-                          if (window.confirm(pesan)) {
-                            void run(async () => {
-                              await request(`/arsip/${x.id_dokumen}/permanent`, 'DELETE')
-                              await loadOptions()
-                              await load()
-                            })
-                          }
+                          setConfirmDeleteError('')
+                          setConfirmDeleteDoc(x)
                         }}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1128,18 +1219,20 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
                         kategori: editForm.kategori,
                         event: editForm.event.trim() || null,
                         tanggal_dokumen: editForm.tanggal_dokumen,
+                        tanggal_mulai_retensi: editForm.tanggal_mulai_retensi || null,
                         id_klasifikasi: editForm.id_klasifikasi ? Number(editForm.id_klasifikasi) : null,
                         lokasi_fisik: editForm.lokasi_fisik.trim() || null,
                         nomor_berkas: editForm.nomor_berkas.trim() || null,
                         arsip_vital: editForm.arsip_vital,
                       }
+                      if (editForm.nasib_akhir) payload.nasib_akhir = editForm.nasib_akhir
                       if (!editDoc.ref_tipe) payload.hak_akses = editForm.hak_akses
                       if (isAdmin) {
                         payload.legal_hold = editForm.legal_hold
                         payload.legal_hold_alasan = editForm.legal_hold ? editForm.legal_hold_alasan.trim() || null : null
                       }
-                      await request(`/arsip/${editDoc.id_dokumen}`, 'PUT', payload)
-                      setEditDoc({ ...editDoc, hak_akses: editForm.hak_akses, nama_dokumen: editForm.nama_dokumen, nomor_dokumen: editForm.nomor_dokumen })
+                      const updated = await request<Archive>(`/arsip/${editDoc.id_dokumen}`, 'PUT', payload)
+                      setEditDoc(updated)
                       notify('success', 'Metadata arsip diperbarui')
                       await load()
                     })
@@ -1173,11 +1266,39 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
                     </div>
                     <div className="space-y-1">
                       <label htmlFor="edit-klas-dok" className="block font-semibold">Kode Klasifikasi (JRA)</label>
-                      <select id="edit-klas-dok" className={field} value={editForm.id_klasifikasi} onChange={(e) => setEditForm({ ...editForm, id_klasifikasi: e.target.value })}>
+                      <select
+                        id="edit-klas-dok"
+                        className={field}
+                        value={editForm.id_klasifikasi}
+                        onChange={(e) => setEditForm({ ...editForm, id_klasifikasi: e.target.value, nasib_akhir: '' })}
+                      >
                         <option value="">Tanpa Klasifikasi</option>
                         {klasifikasiList.map((k) => (
                           <option key={k.id_klasifikasi} value={k.id_klasifikasi}>{k.kode_klasifikasi} — {k.nama_klasifikasi}</option>
                         ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="edit-tgl-mulai-retensi" className="block font-semibold">Tanggal Mulai Retensi (Event JRA)</label>
+                      <input
+                        id="edit-tgl-mulai-retensi"
+                        type="date"
+                        className={field}
+                        value={editForm.tanggal_mulai_retensi}
+                        onChange={(e) => setEditForm({ ...editForm, tanggal_mulai_retensi: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="edit-nasib-akhir" className="block font-semibold">Nasib Akhir (PKPU 17/2023)</label>
+                      <select
+                        id="edit-nasib-akhir"
+                        className={field}
+                        value={editForm.nasib_akhir}
+                        onChange={(e) => setEditForm({ ...editForm, nasib_akhir: e.target.value })}
+                      >
+                        <option value="">Otomatis sesuai Klasifikasi</option>
+                        <option value="musnah">Musnah</option>
+                        <option value="permanen">Permanen</option>
                       </select>
                     </div>
                     {!editDoc.ref_tipe && (
@@ -1206,6 +1327,11 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
                       <input id="edit-berkas-dok" maxLength={80} className={field} value={editForm.nomor_berkas} onChange={(e) => setEditForm({ ...editForm, nomor_berkas: e.target.value })} />
                     </div>
                   </div>
+                  {selectedEditKlas && (
+                    <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 px-3 py-2 text-[11px] text-blue-700 dark:text-blue-300">
+                      <strong>Ketentuan JRA ({selectedEditKlas.kode_klasifikasi}):</strong> {formatKlasifikasiJra(selectedEditKlas)}
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-4 text-xs">
                     <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
                       <input type="checkbox" checked={editForm.arsip_vital} onChange={(e) => setEditForm({ ...editForm, arsip_vital: e.target.checked })} />
@@ -1418,6 +1544,160 @@ export function ArsipView({ theme }: { theme: 'light' | 'dark' }) {
           </div>
         )}
       </dialog>
+
+      {/* Modal Konfirmasi Hapus Permanen */}
+      {confirmDeleteDoc && (() => {
+        const blockReasons = getDeleteBlockReasons(confirmDeleteDoc)
+        const isBlocked = blockReasons.length > 0
+        const isApproval = confirmDeleteDoc.hapus_status === 'diajukan'
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="arsip-confirm-delete-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !busy) {
+                setConfirmDeleteDoc(null)
+                setConfirmDeleteError('')
+              }
+            }}
+          >
+            <div
+              className={`w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden ${
+                isDark ? 'bg-[#0f172a] border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'
+              }`}
+            >
+              <div className={`px-5 py-4 border-b flex items-start justify-between gap-3 ${isDark ? 'border-white/10 bg-[#0a0f1d]' : 'border-slate-200 bg-slate-50'}`}>
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/25 flex items-center justify-center shrink-0 text-red-500">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 id="arsip-confirm-delete-title" className="text-sm font-bold">
+                      {isApproval ? 'Setujui & Hapus Permanen Arsip' : 'Konfirmasi Hapus Permanen'}
+                    </h2>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Tindakan ini bersifat permanen dan tidak dapat dibatalkan.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setConfirmDeleteDoc(null)
+                    setConfirmDeleteError('')
+                  }}
+                  aria-label="Tutup dialog hapus permanen"
+                  className="p-1.5 rounded-lg hover:bg-red-500/15 text-slate-400 hover:text-red-500 cursor-pointer disabled:opacity-40"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4 text-xs">
+                <div className={`rounded-xl border p-3.5 space-y-1.5 ${isDark ? 'border-white/10 bg-white/[0.03]' : 'border-slate-200 bg-slate-50'}`}>
+                  <p className="font-bold text-sm break-words">{confirmDeleteDoc.nama_dokumen}</p>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="font-mono px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-white/10 text-slate-700 dark:text-slate-300">
+                      {confirmDeleteDoc.nomor_dokumen}
+                    </span>
+                    {confirmDeleteDoc.kode_klasifikasi && (
+                      <span className="font-mono px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-white/10">
+                        {confirmDeleteDoc.kode_klasifikasi}
+                      </span>
+                    )}
+                    {confirmDeleteDoc.status_retensi && (
+                      <span>· JRA: {confirmDeleteDoc.status_retensi}{confirmDeleteDoc.nasib_akhir ? ` (${confirmDeleteDoc.nasib_akhir})` : ''}</span>
+                    )}
+                  </div>
+                  {confirmDeleteDoc.tanggal_retensi_inaktif && (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Masa retensi JRA s.d. <strong className="text-slate-700 dark:text-slate-200">{confirmDeleteDoc.tanggal_retensi_inaktif}</strong>
+                    </p>
+                  )}
+                </div>
+
+                {isApproval && (
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-800 dark:text-amber-300 space-y-1">
+                    <p className="font-bold">Permintaan Hapus dari {confirmDeleteDoc.nama_pengaju_hapus ?? 'Pengguna'}</p>
+                    {confirmDeleteDoc.hapus_alasan && (
+                      <p className="text-[11px] opacity-90">Alasan: {confirmDeleteDoc.hapus_alasan}</p>
+                    )}
+                  </div>
+                )}
+
+                {isBlocked ? (
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-1.5 text-amber-800 dark:text-amber-300">
+                    <p className="font-bold flex items-center gap-1.5">
+                      <ShieldAlert className="w-4 h-4 shrink-0" />
+                      <span>Diblokir oleh Perlindungan JRA (PKPU 17/2023)</span>
+                    </p>
+                    <ul className="list-disc pl-5 space-y-1 text-[11px]">
+                      {blockReasons.map((reason) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-red-500/25 bg-red-500/10 p-3 text-red-700 dark:text-red-300 text-[11px] leading-relaxed">
+                    Dokumen beserta berkas lampirannya akan dihapus secara permanen dari server dan tidak dapat dipulihkan. Jejak aktivitas penghapusan tetap tersimpan di <strong>Log Audit Arsip</strong>.
+                  </div>
+                )}
+
+                {confirmDeleteError && (
+                  <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/15 p-3 text-red-600 dark:text-red-300 text-[11px] font-medium">
+                    {confirmDeleteError}
+                  </div>
+                )}
+              </div>
+
+              <div className={`px-5 py-3.5 border-t flex items-center justify-end gap-2.5 ${isDark ? 'border-white/10 bg-[#0a0f1d]' : 'border-slate-200 bg-slate-50'}`}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setConfirmDeleteDoc(null)
+                    setConfirmDeleteError('')
+                  }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-colors disabled:opacity-40 ${
+                    isDark
+                      ? 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || isBlocked}
+                  onClick={() => {
+                    const target = confirmDeleteDoc
+                    setConfirmDeleteError('')
+                    void run(async () => {
+                      try {
+                        await request(`/arsip/${target.id_dokumen}/permanent`, 'DELETE')
+                        setConfirmDeleteDoc(null)
+                        setConfirmDeleteError('')
+                        await loadOptions()
+                        await load()
+                      } catch (e) {
+                        setConfirmDeleteError(message(e))
+                        throw e
+                      }
+                    })
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white shadow-xs cursor-pointer transition-all active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
+                >
+                  {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                  <span>{busy ? 'Menghapus...' : isApproval ? 'Setujui & Hapus Permanen' : 'Hapus Permanen'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
 
       {/* Pratinjau Berkas */}
       {previewDoc && (
