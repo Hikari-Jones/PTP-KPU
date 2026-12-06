@@ -6,6 +6,15 @@ from pydantic_settings import BaseSettings
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
 _REPO_DIR = _BACKEND_DIR.parent
 
+# Absolute paths so scripts work from any folder. Later files override earlier
+# ones; real environment variables (Docker) override all of them.
+ENV_FILES = (
+    str(_REPO_DIR / ".env"),
+    str(_BACKEND_DIR / ".env"),
+    str(_BACKEND_DIR / "app" / ".env"),
+    ".env",
+)
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "PTP-KPU Local Operations API"
     DATABASE_URL: str = "mysql+aiomysql://root:@localhost:3306/kpu_db"
@@ -27,14 +36,7 @@ class Settings(BaseSettings):
     MAX_UPLOAD_SIZE_MB: int = 20
 
     class Config:
-        # Absolute paths so scripts work from any folder. Later files override earlier
-        # ones; real environment variables (Docker) override all of them.
-        env_file = (
-            str(_REPO_DIR / ".env"),
-            str(_BACKEND_DIR / ".env"),
-            str(_BACKEND_DIR / "app" / ".env"),
-            ".env",
-        )
+        env_file = ENV_FILES
         extra = "ignore"
 
 settings = Settings()

@@ -65,12 +65,23 @@ cat > .env <<EOF
 SECRET_KEY=$(openssl rand -hex 32)
 MYSQL_ROOT_PASSWORD=$(openssl rand -hex 16)
 MYSQL_PASSWORD=$(openssl rand -hex 16)
-BOOTSTRAP_ADMIN_NIP=<NIP of the first administrator>
-BOOTSTRAP_ADMIN_NAME=<full name>
-BOOTSTRAP_ADMIN_PASSWORD=<at least 12 characters>
 EOF
 chmod 600 .env
 ```
+
+Then open the file with `nano .env` and add the administrator by hand. Do not type
+these lines inside the `cat <<EOF` block above: the shell would change `$`, backticks
+and backslashes in the password.
+
+```
+BOOTSTRAP_ADMIN_NIP=<18-digit NIP of the administrator>
+BOOTSTRAP_ADMIN_NAME=<full name>
+BOOTSTRAP_ADMIN_PASSWORD=<8 to 128 characters, 12 or more recommended>
+```
+
+The NIP must be exactly 18 digits, because the login page accepts nothing else. A
+password that contains `$` or `#` goes in single quotes, for example
+`BOOTSTRAP_ADMIN_PASSWORD='S4ndi$Rahasia'`; the quotes are not part of the password.
 
 ## 4. Build, download the AI model, start
 
@@ -88,12 +99,37 @@ On first start, the backend sees the empty database and runs `bootstrap.py`
 automatically: it creates the tables and **one** administrator from the `.env`
 values, with no demo data.
 
-> **Do not run `setup_local_database.py` on the real server.** It seeds the demo
-> accounts listed in the README, whose passwords (`admin123`, `123456`) are public.
+If `up -d` reports that the backend is unhealthy, or `ps` shows it as restarting, run
+`docker compose -f docker-compose.production.yml logs --tail 20 backend`. A line that
+starts with `bootstrap.py:` names the `.env` value to correct. Correct `.env` and run
+`up -d` again (a restart is not enough).
+
+> **Do not run `setup_local_database.py` on the real server.** It seeds demo
+> accounts whose passwords (`admin123`, `123456`) are public.
 
 Log in as the bootstrap administrator, then create departments (Bagian), users,
-budget years, and so on. The `BOOTSTRAP_ADMIN_PASSWORD` line can be removed from
-`.env` after the first start.
+budget years, and so on.
+
+**The administrator account always follows `.env`.** On every later start the backend
+applies the same three values again: the account with `BOOTSTRAP_ADMIN_NIP` is made an
+active administrator with `BOOTSTRAP_ADMIN_PASSWORD` and `BOOTSTRAP_ADMIN_NAME`. To
+change the administrator's NIP or password, edit `.env` and run
+`docker compose -f docker-compose.production.yml up -d` again (a plain `restart` does
+not read `.env` again). To confirm it, read
+`docker compose -f docker-compose.production.yml logs backend`: a line
+`Akun administrator ...` with `dibuat`, `disamakan dengan .env` or `sudah sesuai .env`
+means the values were applied; `tidak diterapkan: ...` names a rejected value. Then log
+in with the new NIP and password.
+
+- A NIP that is not registered yet creates a new administrator. A NIP that already
+  belongs to an employee turns that employee's account into the administrator: its
+  password and name are replaced. The previous administrator stays active until it is
+  deactivated under *Kelola User*.
+- While `BOOTSTRAP_ADMIN_PASSWORD` is set, a password, name, role or active flag that is
+  changed for this account inside the app returns to the `.env` value at the next start.
+  To manage the account inside the app instead, remove the `BOOTSTRAP_ADMIN_PASSWORD`
+  line from `.env` after the first start and run `up -d` again; the backend then leaves
+  the account alone.
 
 ## 5. Make it reachable as a website (HTTPS)
 
@@ -149,6 +185,13 @@ Choose based on how sensitive the data is:
    CLOUDFLARE_TUNNEL_TOKEN=<paste-your-tunnel-token>
    KIRANA_IDLE_UNLOAD_MINUTES=60
    ```
+   The token is read only from this `.env` line: `docker-compose.production.yml` hands it to
+   `cloudflared` as an environment variable, so it never appears in a command or in a file
+   that is committed. Write it on one line without spaces or quotes. After changing it,
+   run the `up -d` command of step 3 again. If `ps` shows `cloudflared` as restarting,
+   read its log: `"cloudflared tunnel run" requires the ID or name of the tunnel` means
+   the token is empty, and `Provided Tunnel token is not valid.` means it is still the
+   placeholder, cut off, or has extra characters.
 3. Start the full stack including `cloudflared`:
    ```bash
    cd /opt/ptp-kpu
@@ -174,6 +217,12 @@ mounted at `/mnt/backup`:
 Practise a restore once before go-live (RUNBOOK.md → *Backup and restore*).
 
 **Updating to a new version:**
+
+Check `.env` first. The backend applies `BOOTSTRAP_ADMIN_NIP`, `BOOTSTRAP_ADMIN_NAME`
+and `BOOTSTRAP_ADMIN_PASSWORD` on every start, so an old value in `.env` becomes the
+administrator's password again and that account is activated as administrator. Set the
+three values to what the administrator must have now, or leave
+`BOOTSTRAP_ADMIN_PASSWORD` empty to keep the existing account exactly as it is.
 
 ```bash
 cd /opt/ptp-kpu

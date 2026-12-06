@@ -75,9 +75,13 @@ services:
       KIRANA_IDLE_UNLOAD_MINUTES: ${KIRANA_IDLE_UNLOAD_MINUTES:-15}
       # 0 = automatic (physical cores). Lower it to leave CPU for other users.
       KIRANA_N_THREADS: ${KIRANA_N_THREADS:-0}
-      BOOTSTRAP_ADMIN_NIP: ${BOOTSTRAP_ADMIN_NIP:?Set BOOTSTRAP_ADMIN_NIP}
-      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:?Set BOOTSTRAP_ADMIN_NAME}
-      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?Set BOOTSTRAP_ADMIN_PASSWORD}
+      # Administrator account from .env. Needed for the first start on an empty database
+      # (bootstrap.py stops with a message in "logs backend" when the NIP or password is
+      # missing or invalid) and applied again on every backend start. After the first start,
+      # leave BOOTSTRAP_ADMIN_PASSWORD empty to manage the account in the app instead.
+      BOOTSTRAP_ADMIN_NIP: ${BOOTSTRAP_ADMIN_NIP:-}
+      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
     depends_on:
       mysql-db:
         condition: service_healthy
@@ -119,7 +123,14 @@ services:
     mem_limit: 128m
     command: tunnel --no-autoupdate run
     environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env}
+      # The token is read from CLOUDFLARE_TUNNEL_TOKEN in .env and reaches cloudflared only as
+      # an environment variable, never on the command line. No ":?" check here on purpose:
+      # Compose resolves variables of every service, also of a profile that is not enabled,
+      # so a required token would stop installations that do not use the tunnel.
+      # If cloudflared keeps restarting, read "logs cloudflared":
+      # '"cloudflared tunnel run" requires the ID or name of the tunnel' = the token in .env is empty,
+      # 'Provided Tunnel token is not valid.' = the token is a placeholder, cut off or has extra characters.
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
       - frontend
 

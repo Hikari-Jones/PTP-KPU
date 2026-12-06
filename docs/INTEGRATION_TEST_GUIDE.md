@@ -37,12 +37,12 @@ Atur variabel lingkungan `TEST_DATABASE_URL` pada terminal pengujian Anda:
 
 #### **PowerShell (Windows)**
 ```powershell
-$env:TEST_DATABASE_URL = "mysql+aiomysql://kpu_app:70376fd8b3f5ea4273fa2b60fcf9f5d5@localhost:3306/kpu_disposable_test"
+$env:TEST_DATABASE_URL = "mysql+aiomysql://kpu_app:<MYSQL_PASSWORD>@localhost:3306/kpu_disposable_test"
 ```
 
 #### **Bash / Linux / macOS**
 ```bash
-export TEST_DATABASE_URL="mysql+aiomysql://kpu_app:70376fd8b3f5ea4273fa2b60fcf9f5d5@localhost:3306/kpu_disposable_test"
+export TEST_DATABASE_URL="mysql+aiomysql://kpu_app:<MYSQL_PASSWORD>@localhost:3306/kpu_disposable_test"
 ```
 
 ---
@@ -57,7 +57,7 @@ python backend/verify_fiscal_switch.py
 
 Atau jika dijalankan di dalam kontainer terpisah:
 ```bash
-docker exec -e TEST_DATABASE_URL="mysql+aiomysql://kpu_app:70376fd8b3f5ea4273fa2b60fcf9f5d5@mysql-db:3306/kpu_disposable_test" ptp-kpu-update-v30-backend-1 python /app/verify_fiscal_switch.py
+docker exec -e TEST_DATABASE_URL="mysql+aiomysql://kpu_app:<MYSQL_PASSWORD>@mysql-db:3306/kpu_disposable_test" ptp-kpu-update-v30-backend-1 python /app/verify_fiscal_switch.py
 ```
 
 ---

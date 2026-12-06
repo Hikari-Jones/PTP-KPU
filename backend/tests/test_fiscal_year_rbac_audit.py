@@ -15,11 +15,24 @@ from app.api.v1.endpoints.auth import create_access_token
 from app.core.auth import is_rendatin_or_keuangan, get_effective_subbagian_id
 
 TEST_DB_NAME = "kpu_disposable_test"
-TEST_DB_URL = os.getenv("TEST_DATABASE_URL", f"mysql+aiomysql://root:peklNxhpMxLEyTxmosisVQo701Z1Cx8S@mysql-db:3306/{TEST_DB_NAME}")
+# The database password is never written in this file. Pass the whole URL through the
+# environment; the database name must end in _test because every table is dropped:
+#   TEST_DATABASE_URL=mysql+aiomysql://root:<MYSQL_ROOT_PASSWORD>@mysql-db:3306/kpu_disposable_test
+TEST_DB_URL = os.getenv("TEST_DATABASE_URL", "")
+
+
+def _require_test_database() -> str:
+    from sqlalchemy.engine import make_url
+    if not TEST_DB_URL or not (make_url(TEST_DB_URL).database or "").endswith("_test"):
+        raise RuntimeError(
+            "Set TEST_DATABASE_URL to a disposable database whose name ends in _test; "
+            "this script drops and recreates every table"
+        )
+    return TEST_DB_URL
 
 async def run_audit_and_rbac_integration_tests():
     print(f"=== Starting Comprehensive Multi-Account & Active Year Tests on {TEST_DB_NAME} ===")
-    engine = create_async_engine(TEST_DB_URL, echo=False)
+    engine = create_async_engine(_require_test_database(), echo=False)
     session_factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
     async with engine.begin() as conn:

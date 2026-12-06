@@ -145,12 +145,34 @@ copy .env.example .env
 |---|---|
 | `SECRET_KEY` | Acak, minimal 32 karakter: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD` | Kata sandi database acak (gunakan huruf/angka saja) |
-| `BOOTSTRAP_ADMIN_NIP`, `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_PASSWORD` | Akun administrator pertama (sandi minimal 12 karakter) |
+| `BOOTSTRAP_ADMIN_NIP`, `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_PASSWORD` | Akun administrator: NIP tepat 18 digit angka, sandi 8 sampai 128 karakter (disarankan 12 atau lebih). Lihat catatan di bawah tabel |
 | `OFFICIAL_ISSUANCE_ENABLED` | Biarkan `false` sampai penomoran resmi disetujui kantor |
 | `KIRANA_IDLE_UNLOAD_MINUTES` | Opsional, bawaan `15` (0 = model tidak pernah dilepas) |
 | `KIRANA_N_THREADS` | Opsional, bawaan `0` (otomatis) |
+| `CLOUDFLARE_TUNNEL_TOKEN` | Opsional, hanya bila memakai Cloudflare Tunnel (`--profile cloudflare`). Token hanya dibaca dari `.env`; lihat [docs/AIO_CLOUDFLARE_QUICKSTART.md](docs/AIO_CLOUDFLARE_QUICKSTART.md) |
 
 Jangan pernah mengunggah `.env` ke Git.
+
+**Akun admin selalu mengikuti `.env`.** Setiap kali backend menyala, akun dengan
+`BOOTSTRAP_ADMIN_NIP` dipastikan ada, aktif, berperan Admin, dan memakai
+`BOOTSTRAP_ADMIN_PASSWORD` serta `BOOTSTRAP_ADMIN_NAME`, juga pada database yang sudah berisi
+data. Untuk mengganti NIP atau sandi admin, ubah `.env` lalu jalankan lagi
+`docker compose -f docker-compose.production.yml up -d` (perintah `restart` saja tidak membaca
+ulang `.env`).
+
+- **Memeriksa hasilnya:** `docker compose -f docker-compose.production.yml logs backend` memuat
+  baris `Akun administrator ...`. Kata `dibuat`, `disamakan dengan .env`, atau `sudah sesuai .env`
+  berarti berhasil; `tidak diterapkan: ...` menyebut nilai yang ditolak (akun yang ada tidak
+  diubah). Setelah itu login dengan NIP dan sandi dari `.env`.
+- Mengganti NIP: bila NIP itu belum terdaftar, dibuat akun admin baru. Bila NIP itu sudah dimiliki
+  seorang pegawai, akun pegawai tersebut dijadikan Admin, diaktifkan, dan sandi serta namanya
+  diganti. Akun admin lama tetap **aktif** sampai dinonaktifkan lewat **Kelola User**. Jangan
+  mengganti NIP akun ini lewat menu profil; ganti di `.env`.
+- Selama `BOOTSTRAP_ADMIN_PASSWORD` terisi, perubahan sandi, nama, peran, atau status aktif akun
+  ini lewat aplikasi kembali ke nilai `.env` saat backend dinyalakan lagi. Setelah instalasi
+  pertama berhasil, variabel itu boleh dikosongkan agar akun admin dikelola dari dalam aplikasi saja.
+- Sandi yang memuat `$` atau `#` ditulis di antara kutip tunggal, contoh satu baris penuh:
+  `BOOTSTRAP_ADMIN_PASSWORD='S4ndi$Rahasia'`. Tanda kutip tidak ikut menjadi sandi.
 
 ### 4.3 Bangun dan jalankan
 
@@ -161,6 +183,11 @@ docker compose -f docker-compose.production.yml up -d
 
 Saat pertama menyala, backend membuat tabel, **satu akun admin** dari `.env`, serta data rujukan
 resmi (kode klasifikasi, jenis surat). Tidak ada data contoh yang dibuat.
+
+Bila `up -d` melaporkan backend tidak sehat, atau `ps` menunjukkan backend terus restart, lihat
+`docker compose -f docker-compose.production.yml logs --tail 20 backend`. Baris yang diawali
+`bootstrap.py:` menyebut nilai `.env` yang harus diperbaiki (`BOOTSTRAP_ADMIN_NIP` atau
+`BOOTSTRAP_ADMIN_PASSWORD` kosong atau tidak sah). Perbaiki `.env`, lalu jalankan `up -d` lagi.
 
 ### 4.4 Unduh model KIRANA (sekali, ~2,1 GB, perlu internet)
 
@@ -192,7 +219,8 @@ Jalankan dari folder `PTP-KPU`. **Selalu sertakan `-f docker-compose.production.
 |---|---|
 | Menyalakan | `docker compose -f docker-compose.production.yml up -d` |
 | Mematikan (data aman) | `docker compose -f docker-compose.production.yml stop` |
-| Restart backend | `docker compose -f docker-compose.production.yml restart backend` |
+| Restart backend | `docker compose -f docker-compose.production.yml restart backend` (tidak membaca ulang `.env`) |
+| Menerapkan perubahan `.env` | `docker compose -f docker-compose.production.yml up -d` |
 | Status | `docker compose -f docker-compose.production.yml ps` |
 | Log backend | `docker compose -f docker-compose.production.yml logs -f backend` |
 | Pemakaian RAM/CPU | `docker stats` |
@@ -213,6 +241,13 @@ Lakukan di luar jam kerja. Database dan berkas **tidak dihapus** oleh update.
    cd PTP-KPU
    git pull
    ```
+
+   **Periksa `.env` sebelum langkah 3.** Mulai versi ini akun dengan `BOOTSTRAP_ADMIN_NIP`
+   disamakan dengan `.env` setiap kali backend menyala: sandi dan nama diganti, akun diaktifkan
+   dan dijadikan Admin, dan bila NIP itu belum ada dibuat akun Admin baru. Isi
+   `BOOTSTRAP_ADMIN_NIP`, `BOOTSTRAP_ADMIN_NAME`, dan `BOOTSTRAP_ADMIN_PASSWORD` dengan nilai yang
+   memang ingin dipakai sekarang, atau kosongkan `BOOTSTRAP_ADMIN_PASSWORD` agar akun admin yang
+   ada tidak diubah.
 3. **Bangun ulang dan jalankan:**
    ```powershell
    docker compose -f docker-compose.production.yml up -d --build
@@ -255,6 +290,8 @@ npm run dev
 ```
 
 `setup_local_database.py` membuat akun demo dengan sandi bawaan; **jangan dipakai di server kantor**.
+Akun admin-nya mengikuti `BOOTSTRAP_ADMIN_*` di `.env`; bila variabel itu kosong, dipakai akun
+admin demo bawaan.
 
 Struktur folder:
 
@@ -303,6 +340,8 @@ Variabel yang dibutuhkan uji integrasi: `DATABASE_URL` (ke database `..._test` y
 | "Isi berkas tidak sesuai dengan format" saat unggah | Berkas rusak atau ekstensinya diganti (mis. berkas lain diberi nama `.pdf`). Simpan ulang dari aplikasi aslinya. |
 | "Terbitkan Nomor" terkunci | Disengaja (Mode Uji Coba); lihat `OFFICIAL_ISSUANCE_ENABLED` dan [KPU_REGULATORY_REVIEW.md](KPU_REGULATORY_REVIEW.md). |
 | Tampilan tidak berubah setelah update | Muat ulang paksa browser (Ctrl+F5). |
+| Backend terus restart pada instalasi pertama | Lihat `docker compose -f docker-compose.production.yml logs --tail 20 backend`. Pesan `bootstrap.py: ...` berarti `BOOTSTRAP_ADMIN_NIP` atau `BOOTSTRAP_ADMIN_PASSWORD` kosong atau tidak sah; perbaiki `.env`, lalu jalankan `up -d` lagi. |
+| NIP atau sandi admin di `.env` sudah diganti tetapi login masih memakai yang lama | Jalankan `docker compose -f docker-compose.production.yml up -d` (bukan `restart`), lalu periksa baris `Akun administrator ...` di log backend; lihat [4.2](#42-isi-env-folder-utama). |
 | `No 'script_location' key` saat menjalankan alembic | Image produksi tidak memuat alembic; gunakan `upgrade_operations.py`. |
 
 Dokumen lain: [RUNBOOK.md](RUNBOOK.md) (deployment, backup/restore, keamanan),

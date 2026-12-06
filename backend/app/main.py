@@ -74,6 +74,17 @@ async def backfill_archive() -> None:
         task.add_done_callback(_background_tasks.discard)
 
 
+@app.on_event("startup")
+async def apply_env_admin() -> None:
+    """Keep the administrator account equal to BOOTSTRAP_ADMIN_* in .env on every start,
+    also for a database that already holds data. Runs in the background and never raises."""
+    import asyncio
+    from app.core.bootstrap_admin import sync_admin_from_env
+    task = asyncio.create_task(sync_admin_from_env())
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
+
+
 @app.on_event("shutdown")
 async def stop_background_tasks() -> None:
     for task in list(_background_tasks):

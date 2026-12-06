@@ -47,18 +47,43 @@ real office use. Password resets do not create new default accounts.
 
 ## Fresh production container installation
 
-Set `SECRET_KEY`, `MYSQL_ROOT_PASSWORD`, and `MYSQL_PASSWORD` in the root `.env`.
+Set `SECRET_KEY`, `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD` and the administrator
+(`BOOTSTRAP_ADMIN_NIP`, `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_PASSWORD`) in the root `.env`.
 Use a generated URL-safe MYSQL_PASSWORD (it is embedded in DATABASE_URL).
-These commands initialize a new database with demonstration seed accounts;
-do not run the seeder as an upgrade against production records.
+On the first start the backend initializes the empty database with that one
+administrator and the official reference data, without demonstration accounts.
 
 ```bash
 docker compose -f docker-compose.production.yml build
-docker compose -f docker-compose.production.yml up -d mysql-db
-docker compose -f docker-compose.production.yml run --rm backend python setup_local_database.py
 docker compose -f docker-compose.production.yml run --rm backend python -m kirana_llm --download
 docker compose -f docker-compose.production.yml up -d
 ```
+
+The administrator account always follows `.env`: every backend start makes the
+account with `BOOTSTRAP_ADMIN_NIP` an active administrator with
+`BOOTSTRAP_ADMIN_PASSWORD` and `BOOTSTRAP_ADMIN_NAME`, also on a database that
+already holds data. After editing `.env`, run `up -d` again; a plain `restart`
+keeps the old values. Then read `docker compose -f docker-compose.production.yml logs backend`:
+a line `Akun administrator ...` with `dibuat`, `disamakan dengan .env` or
+`sudah sesuai .env` means the values were applied, and `tidak diterapkan: ...`
+names a rejected value. After the first successful start,
+`BOOTSTRAP_ADMIN_PASSWORD` may be left empty to manage the account inside the
+application. If `up -d` reports an unhealthy backend on the first start, the same
+log shows a `bootstrap.py:` line that names the `.env` value to correct.
+
+Do not run `setup_local_database.py` on an office server: it adds demonstration
+accounts whose passwords are public. An installation that was created with that
+script still has those accounts next to the `.env` administrator, and the backend
+log warns about it at every start. Log in with the `.env` administrator and
+deactivate the demonstration administrator and every demonstration employee under
+*Kelola User*, or give them new passwords. The extra `ADMIN` section is expected.
+
+Database passwords were once written into `backend/tests/test_role_restrictions.py`,
+`backend/tests/test_fiscal_year_rbac_audit.py`, `backend/verify_fiscal_switch.py`
+and `docs/INTEGRATION_TEST_GUIDE.md`. They are removed from the files but remain in
+the git history. If an installation uses one of them, change it inside MySQL
+(`ALTER USER ... IDENTIFIED BY ...` for `kpu_app` and `root`), put the new value in
+`.env` and run `up -d`. Editing `.env` alone does not change an existing database.
 
 Nginx serves the built frontend at http://localhost:8080 and proxies /api to the
 backend. MySQL and the API have no host port exposure in this configuration.
@@ -144,6 +169,13 @@ style findings (`any` types, unused imports, hook dependency warnings).
 Browser UAT and a full backup/restore drill are still manual steps.
 
 ### Upgrading an existing installation to this release
+
+Check `.env` before the first start of this release. The backend now applies
+`BOOTSTRAP_ADMIN_NIP`, `BOOTSTRAP_ADMIN_NAME` and `BOOTSTRAP_ADMIN_PASSWORD` on every
+start: the password and name of that account are replaced, the account is activated and
+made an administrator, and a NIP that does not exist yet gets a new administrator. Set
+the three values to what the administrator must have now, or leave
+`BOOTSTRAP_ADMIN_PASSWORD` empty to keep the existing account exactly as it is.
 
 Archive documents no longer require a classification code (the upload screen never
 sent one, so every archive upload failed). Apply the schema change once:

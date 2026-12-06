@@ -8,7 +8,7 @@ PERINGATAN KEAMANAN:
   atau variabel TEST_DATABASE_URL tidak valid / tidak diakhiri '_test', test otomatis BERHENTI (EXIT).
 
 Cara Menjalankan:
-    $env:TEST_DATABASE_URL = "mysql+aiomysql://kpu_app:70376fd8b3f5ea4273fa2b60fcf9f5d5@localhost:3306/ptp_test_db"
+    $env:TEST_DATABASE_URL = "mysql+aiomysql://kpu_app:<MYSQL_PASSWORD>@localhost:3306/ptp_test_db"
     python backend/verify_fiscal_switch.py
 """
 

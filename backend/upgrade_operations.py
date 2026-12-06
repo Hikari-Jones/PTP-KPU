@@ -89,7 +89,10 @@ async def apply_schema_upgrades(connection) -> None:
 
     tables, columns, constraints = await connection.run_sync(inspect_schema)
     if "pegawai" not in tables:
-        raise RuntimeError("Initialize a fresh database with setup_local_database.py first")
+        raise RuntimeError(
+            "Initialize a fresh database first: bootstrap.py on an office server, "
+            "setup_local_database.py for development only"
+        )
     if "id_pegawai" not in {c["name"] for c in columns}:
         raise RuntimeError("Legacy UUID schema detected; migrate to current schema before this upgrade")
 

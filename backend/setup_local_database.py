@@ -37,6 +37,16 @@ async def run_setup():
     print("=" * 65)
     print("Target database configured through DATABASE_URL")
 
+    # Akun administrator: dari BOOTSTRAP_ADMIN_* di .env bila diisi; bila kosong, akun demo bawaan.
+    from app.core.bootstrap_admin import (
+        DEMO_ADMIN_NIP, DEMO_ADMIN_PASSWORD, ensure_admin, load_admin_config,
+    )
+    env_admin = load_admin_config()
+    admin_nip = env_admin.nip if env_admin else DEMO_ADMIN_NIP
+    admin_nama = (env_admin.name if env_admin else "") or "Admin KPU Sulut"
+    admin_sandi = env_admin.password if env_admin else DEMO_ADMIN_PASSWORD
+    print("Akun administrator: " + ("dari BOOTSTRAP_ADMIN_* di .env" if env_admin else "akun demo bawaan (BOOTSTRAP_ADMIN_* kosong)"))
+
     # 1. Jika MySQL, buat database kpu_db terlebih dahulu jika belum ada
     if "mysql" in settings.DATABASE_URL:
         # Ekstrak base URL tanpa nama database
@@ -100,8 +110,8 @@ async def run_setup():
 
         # B. Master Pegawai (1 Kabag, 1 Kasubbag, 2 Pegawai di Setiap Bagian)
         pegawai_list = [
-            # Akun Utama Bawaan (Admin Default)
-            ("198507182020031001", "Admin KPU Sulut", "Administrator Sistem", "admin123", "admin", b_map["BAG-02"]),
+            # Akun Utama (Admin): nilai dari .env, atau akun demo bawaan
+            (admin_nip, admin_nama, "Administrator Sistem", admin_sandi, "admin", b_map["BAG-02"]),
 
             # BAG-01: Subbagian SDM dan Partisipasi Masyarakat
             ("197801152003121001", "Drs. Jerry Mandey, M.Si", "Kepala Bagian SDM dan Partisipasi Masyarakat", "123456", "pegawai", b_map["BAG-01"]),
@@ -155,6 +165,9 @@ async def run_setup():
                 p.role = role
                 await session.flush()
             p_map[nip] = p.id_pegawai
+        if env_admin:
+            # Akun yang sudah ada tidak diubah sandinya oleh loop di atas: samakan dengan .env.
+            await ensure_admin(session, env_admin)
         print("  ✓ Struktur Pegawai siap: 1 Kabag, 1 Kasubbag, 2 Pegawai di setiap bagian (Keuangan & UMLOG terpisah).")
 
         # C/D. Master Klasifikasi Arsip & Jenis Surat (shared reference data)
@@ -219,7 +232,7 @@ async def run_setup():
         sk_res = await session.execute(select(SuratKeluar).limit(1))
         if not sk_res.scalar_one_or_none():
             surat_contoh = SuratKeluar(
-                id_pegawai=p_map["198507182020031001"],
+                id_pegawai=p_map[admin_nip],
                 id_bagian=b_map["BAG-03"],
                 id_klasifikasi=k_map["PL.02.1"],
                 id_jenis_surat=j_map["SD"],

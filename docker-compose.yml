@@ -25,6 +25,11 @@ services:
       - DATABASE_URL=mysql+aiomysql://kpu_app:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}@mysql-db:3306/kpu_db
       - KIRANA_MODEL_DIR=/models
       - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY}
+      # Akun administrator dari .env: dipakai setup_local_database.py dan disamakan
+      # kembali setiap kali backend menyala. Kosong = akun demo bawaan.
+      - BOOTSTRAP_ADMIN_NIP=${BOOTSTRAP_ADMIN_NIP:-}
+      - BOOTSTRAP_ADMIN_NAME=${BOOTSTRAP_ADMIN_NAME:-}
+      - BOOTSTRAP_ADMIN_PASSWORD=${BOOTSTRAP_ADMIN_PASSWORD:-}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
