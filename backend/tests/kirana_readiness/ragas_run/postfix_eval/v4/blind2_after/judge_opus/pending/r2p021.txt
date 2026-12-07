@@ -1,0 +1,57 @@
+Your task is to judge the faithfulness of a series of statements based on a given context. For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+Please return the output in a JSON format that complies with the following schema as specified in JSON Schema:
+{"$defs": {"StatementFaithfulnessAnswer": {"description": "Individual statement with reason and verdict for NLI evaluation.", "properties": {"statement": {"description": "the original statement, word-by-word", "title": "Statement", "type": "string"}, "reason": {"description": "the reason of the verdict", "title": "Reason", "type": "string"}, "verdict": {"description": "the verdict(0/1) of the faithfulness", "title": "Verdict", "type": "integer"}}, "required": ["statement", "reason", "verdict"], "title": "StatementFaithfulnessAnswer", "type": "object"}}, "description": "Structured output for NLI statement evaluation.", "properties": {"statements": {"description": "Evaluated statements with verdicts", "items": {"$ref": "#/$defs/StatementFaithfulnessAnswer"}, "title": "Statements", "type": "array"}}, "required": ["statements"], "title": "NLIStatementOutput", "type": "object"}Do not use single quotes in your response but double quotes,properly escaped with a backslash.
+
+--------EXAMPLES-----------
+Example 1
+Input: {
+    "context": "John is a student at XYZ University. He is pursuing a degree in Computer Science. He is enrolled in several courses this semester, including Data Structures, Algorithms, and Database Management. John is a diligent student and spends a significant amount of time studying and completing assignments. He often stays late in the library to work on his projects.",
+    "statements": [
+        "John is majoring in Biology.",
+        "John is taking a course on Artificial Intelligence.",
+        "John is a dedicated student.",
+        "John has a part-time job."
+    ]
+}
+Output: {
+    "statements": [
+        {
+            "statement": "John is majoring in Biology.",
+            "reason": "John's major is explicitly stated as Computer Science, not Biology.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is taking a course on Artificial Intelligence.",
+            "reason": "The context mentions courses in Data Structures, Algorithms, and Database Management, but does not mention Artificial Intelligence.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is a dedicated student.",
+            "reason": "The context states that John is a diligent student who spends a significant amount of time studying and completing assignments.",
+            "verdict": 1
+        },
+        {
+            "statement": "John has a part-time job.",
+            "reason": "There is no information in the context about John having a part-time job.",
+            "verdict": 0
+        }
+    ]
+}
+-----------------------------
+
+Now perform the same with the following input
+input: {
+    "context": "Hasil: 1 baris.\nid_jenis_surat | kode_jenis | nama_jenis | format_nomor\n5 | Und | Surat Undangan | {nomor_urut}/{kode_klasifikasi}-Und/71/{bulan_romawi}/{tahun}\nHasil: 0 baris (tidak ada data yang cocok).\nHasil: 0 baris (tidak ada data yang cocok).",
+    "statements": [
+        "Belum ada nomor urut yang tercatat untuk Surat Undangan pada tahun 2026 pada data yang dapat diakses akun pengguna.",
+        "Surat Undangan memiliki kode Und.",
+        "Format penomoran Surat Undangan adalah {nomor_urut}/{kode_klasifikasi}-Und/71/{bulan_romawi}/{tahun}.",
+        "Bagian dalam kurung kurawal pada format penomoran diisi otomatis.",
+        "{nomor_urut} adalah nomor urut surat untuk jenis Surat Undangan.",
+        "{kode_bagian} adalah kode bagian pembuat surat.",
+        "{kode_klasifikasi} adalah kode klasifikasi arsip.",
+        "{bulan_romawi} adalah bulan dalam angka Romawi.",
+        "{tahun} adalah tahun surat."
+    ]
+}
+Output: 

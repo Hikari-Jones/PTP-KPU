@@ -1,0 +1,18 @@
+{
+ "what": "KIRANA code, fourth version, frozen before any question of the second sealed set was answered",
+ "frozen_utc": "2026-12-07T01:59:31+00:00",
+ "frozen_local": "2026-12-07T09:59:31+08:00",
+ "git_head": "1a97c53ec277de4461a93615bca75ed3aeeac9e4",
+ "file_sha256": {
+  "backend/app/services/kirana_agent.py": "66b7b252c82c4049a89ce87f44506ec11abcebf8d11aa718562eaab85d57c041",
+  "backend/app/services/kirana_db.py": "0b4777abca12666ffa71ce8a238fcaab0f5cb2a0ea18885156d10a32fddd6605",
+  "backend/app/services/kirana_doc_rag.py": "5118f424be691c400ce27613a96b5b6097c28f0a3fbe290bfde8690ba30820fd",
+  "backend/app/services/kirana_queries.py": "b223c287b0bc6767b19e9c812afff59170847d2bc79f3befe7b266c0dbc64b40",
+  "backend/app/services/kirana_semantic.py": "a8b7d0fe26c75cbe876f0b4b40c7d154d68307c6ed7a24669fb286c95c97a460",
+  "backend/tests/kirana_readiness/evaluate_readiness.py": "d743ba79d51264a380d531cc549463a6be973c9b557b0b2c3f1fa8f761942e6b",
+  "backend/kirana-llm/kirana_llm/model.py": "ac00a51005537722d2732d428bee9e4c896818dfd4d12c46f6a0ae35f9d47de1",
+  "backend/kirana-llm/kirana_llm/config.py": "436e1eedd8ee05cc2d0a42ac4b8ef769257031ce9fa5ccb598d9e98f81151626"
+ },
+ "sealed_cases_sha256": "1a126d6b31bca5c99218553c906758db81f00bfe2cb19913872c9ec947dd6252",
+ "sealed_local": "2026-12-07T09:30:20"
+}

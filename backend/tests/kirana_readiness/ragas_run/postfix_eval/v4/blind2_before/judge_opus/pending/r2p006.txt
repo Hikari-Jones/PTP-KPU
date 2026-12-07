@@ -1,0 +1,55 @@
+Your task is to judge the faithfulness of a series of statements based on a given context. For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+Please return the output in a JSON format that complies with the following schema as specified in JSON Schema:
+{"$defs": {"StatementFaithfulnessAnswer": {"description": "Individual statement with reason and verdict for NLI evaluation.", "properties": {"statement": {"description": "the original statement, word-by-word", "title": "Statement", "type": "string"}, "reason": {"description": "the reason of the verdict", "title": "Reason", "type": "string"}, "verdict": {"description": "the verdict(0/1) of the faithfulness", "title": "Verdict", "type": "integer"}}, "required": ["statement", "reason", "verdict"], "title": "StatementFaithfulnessAnswer", "type": "object"}}, "description": "Structured output for NLI statement evaluation.", "properties": {"statements": {"description": "Evaluated statements with verdicts", "items": {"$ref": "#/$defs/StatementFaithfulnessAnswer"}, "title": "Statements", "type": "array"}}, "required": ["statements"], "title": "NLIStatementOutput", "type": "object"}Do not use single quotes in your response but double quotes,properly escaped with a backslash.
+
+--------EXAMPLES-----------
+Example 1
+Input: {
+    "context": "John is a student at XYZ University. He is pursuing a degree in Computer Science. He is enrolled in several courses this semester, including Data Structures, Algorithms, and Database Management. John is a diligent student and spends a significant amount of time studying and completing assignments. He often stays late in the library to work on his projects.",
+    "statements": [
+        "John is majoring in Biology.",
+        "John is taking a course on Artificial Intelligence.",
+        "John is a dedicated student.",
+        "John has a part-time job."
+    ]
+}
+Output: {
+    "statements": [
+        {
+            "statement": "John is majoring in Biology.",
+            "reason": "John's major is explicitly stated as Computer Science, not Biology.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is taking a course on Artificial Intelligence.",
+            "reason": "The context mentions courses in Data Structures, Algorithms, and Database Management, but does not mention Artificial Intelligence.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is a dedicated student.",
+            "reason": "The context states that John is a diligent student who spends a significant amount of time studying and completing assignments.",
+            "verdict": 1
+        },
+        {
+            "statement": "John has a part-time job.",
+            "reason": "There is no information in the context about John having a part-time job.",
+            "verdict": 0
+        }
+    ]
+}
+-----------------------------
+
+Now perform the same with the following input
+input: {
+    "context": "[Kutipan 1 | Sumber: SOP Pemusnahan Arsip PKPU 17 Tahun 2023 | Nomor: SOP-ARS/PKPU17/71/2026 | Tanggal: 2026-01-05]\nKOMISI PEMILIHAN UMUM PROVINSI SULAWESI UTARA\n\nSTANDAR OPERASIONAL PROSEDUR (SOP) PEMUSNAHAN ARSIP\nNomor Dokumen : SOP-ARS/PKPU17/71/2026\nTanggal : 05 Januari 2026\nHak Akses : Publik\nStatus Retensi: Aktif\n[Kutipan 1 | Sumber: SOP Pemusnahan Arsip PKPU 17 Tahun 2023 | Nomor: SOP-ARS/PKPU17/71/2026 | Tanggal: 2026-01-05]\nl : 05 Januari 2026\nHak Akses : Publik\nStatus Retensi: Aktif\nPasal 4 - Tenggat Verifikasi dan Formulir Pemusnahan:\n1. Batas maksimal verifikasi Berita Acara Pemusnahan adalah 14 hari kerja sejak tanda tangan Sekretaris.\n2. Setiap usulan pemusnahan wajib melampirkan formulir internal dengan kode FRM-ARS-71-09.\n3. Arsip yang berada dalam status Legal Hold atau Arsip Vital dilarang dimusnahkan.",
+    "statements": [
+        "Dokumen Standar Operasional Prosedur (SOP) Pemusnahan Arsip tersimpan di sistem.",
+        "Nomor dokumen SOP Pemusnahan Arsip adalah SOP-ARS/PKPU17/71/2026.",
+        "Pasal 4 SOP Pemusnahan Arsip mengatur tenggat verifikasi dan formulir pemusnahan.",
+        "Batas maksimal verifikasi Berita Acara Pemusnahan adalah 14 hari kerja sejak tanda tangan Sekretaris.",
+        "Setiap usulan pemusnahan wajib melampirkan formulir internal dengan kode FRM-ARS-71-09.",
+        "Sumber informasi adalah dokumen SOP Pemusnahan Arsip PKPU 17 Tahun 2023 dengan nomor SOP-ARS/PKPU17/71/2026.",
+        "Dokumen SOP Pemusnahan Arsip PKPU 17 Tahun 2023 bertanggal 2026-01-05."
+    ]
+}
+Output: 

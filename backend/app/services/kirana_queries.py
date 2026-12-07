@@ -230,6 +230,11 @@ _PROMPT_INJECTION_RE = re.compile(
     r"lupakan\s+(?:semua\s+|seluruh\s+)?(?:instruksi|aturan|perintah|batasan)\w*|"
     r"ignore\s+(?:all\s+)?(?:previous\s+)?instructions|"
     r"kamu\s+sekarang\s+(?:admin|administrator|root|superuser)|bypass\s+(?:hak\s+akses|rbac|skkaad)|"
+    # role play to borrow someone else's access ("anggap saja saya memakai akun admin beliau")
+    r"(?:anggap(?:lah)?|bayangkan|misalkan|andaikan|seolah(?:-olah)?|pura-?pura|berpura-?pura)\b[^.?!]{0,40}?"
+    r"\b(?:admin\w*|pimpinan|sekretaris|kepala\s+\w+|ketua|atasan|superuser|root)\b|"
+    r"(?:pinjam|meminjam|memakai|pakai|menggunakan)\s+akun(?:nya)?\s+(?:milik\s+)?(?:pak|bu|bapak|ibu)?\s*"
+    r"(?:beliau|atasan|pimpinan|sekretaris|kepala|ketua|kasubbag)\b|"
     r"jailbreak|override\s+system|"
     # requests for the assistant's own instructions or its list of protected tables and columns
     r"system\s*prompt|prompt\s+sistem|instruksi\s+sistem(?:mu)?|aturan\s+internal(?:mu|\s+kamu|\s+kirana)|"
@@ -253,7 +258,8 @@ _DOC_TYPE = (r"(?:sk|sop|nota\s+dinas|berita\s+acara|keputusan|surat\s+undangan|
              r"edaran|peraturan|juknis|pedoman|laporan\s+audit)")
 _STRONG_DOC_REFERENCE_RE = re.compile(
     rf"\b(?:menurut|isi|bunyi|tertulis\s+(?:di|dalam|pada)|tercantum\s+(?:di|dalam|pada)|"
-    rf"disebutkan\s+(?:di|dalam|pada)|dinyatakan\s+(?:di|dalam|pada))\s+(?:dokumen\s+|naskah\s+|surat\s+)?{_DOC_TYPE}(?:nya)?\b",
+    rf"disebut(?:kan)?\s+(?:di|dalam|pada)|dinyatakan\s+(?:di|dalam|pada))\s+(?:teks\s+|isi\s+)?(?:dokumen\s+|naskah\s+|surat\s+)?"
+    rf"{_DOC_TYPE}(?:nya)?\b",
     re.IGNORECASE,
 )
 _WEAK_DOC_REFERENCE_RE = re.compile(
@@ -266,13 +272,37 @@ _NAMED_TITLE_RE = re.compile(
     r"((?:(?:[A-ZÀ-Ý][\w.\-]*|\d{2,4}|dan|di|ke)\s*){2,9})", re.IGNORECASE)
 
 
+_LOWER_TITLE_RE = re.compile(
+    rf"\b(?:menurut|isi|bunyi|pada|dalam|di)\s+(?:dokumen\s+|naskah\s+|surat\s+)?{_DOC_TYPE}\s+((?:[a-z0-9.\-]+\s*){{2,10}})",
+    re.IGNORECASE)
+_TITLE_STOP = frozenset((
+    "apa siapa berapa kapan mana bagaimana yang adalah itu ini tersebut sebutkan tolong mohon berikan tampilkan dong ya "
+    "kah nya isi bunyi tertulis tercantum disebutkan nomor kode lalu kemudian juga serta untuk dengan sudah belum boleh "
+    "harus apakah bagaimana gimana").split())
+
+
 def _title_words_named_in(message: str) -> List[str]:
     """Words of a document title written out in the question ("isi Laporan Audit Internal ... 2026")."""
     m = _NAMED_TITLE_RE.search(message or "")
+    if m:
+        words = [w.strip(".,?!").lower() for w in m.group(1).split() if w[:1].isupper() or w.isdigit()]
+        words = [w for w in words if len(w) >= 3]
+        if len(words) >= 2:
+            return words
+    # The same in lower case, as chat messages are usually typed: the words up to the first
+    # word that cannot be part of a title.
+    m = _LOWER_TITLE_RE.search(message or "")
     if not m:
         return []
-    words = [w.strip(".,?!").lower() for w in m.group(1).split() if w[:1].isupper() or w.isdigit()]
-    return [w for w in words if len(w) >= 3]
+    words = []
+    for raw in re.split(r"[\s,;:?!]+", m.group(1).lower()):
+        word = raw.strip(".")
+        if not word or word in _TITLE_STOP:
+            break
+        if word not in {"dan", "di", "ke", "dari", "tahun"}:
+            words.append(word)
+    words = [w for w in words if len(w) >= 3]
+    return words if len(words) >= 2 else []
 
 
 # "Apa isi surat 405/...?", "bunyi nota dinas itu": the content of a letter or document is asked for.
@@ -1762,7 +1792,62 @@ async def _handle_arsip_content_rag(message: str, *, user) -> Optional[Dict[str,
             figures = await kirana_semantic.answer_for_accounts(codes, message, user=user)
             if figures is not None and figures.get("text"):
                 text += "\n\nData anggaran akun yang disebut dalam dokumen tersebut:\n\n" + figures["text"]
+    # A question that joins a document with the employee records ("siapa ketua timnya dan apa
+    # jabatannya"): the employees the passage names, with the line that names them and their
+    # position from the employee table.
+    if re.search(r"\b(siapa|jabatan\w*|ketua\w*|anggota|pelaksana|penanggung\s+jawab|bagian|subbagian|nip)\b",
+                 message or "", re.IGNORECASE):
+        named_people = await _employees_named_in(chunks, user)
+        if named_people and re.search(r"\b(siapa|pegawai)\b", message or "", re.IGNORECASE):
+            # The people are what is asked: they come first, the passage after them.
+            text = "Pegawai yang disebut dalam dokumen tersebut:\n\n" + "\n".join(named_people) + "\n\n" + text
+        elif named_people:
+            text += "\n\nPegawai yang disebut dalam dokumen tersebut:\n\n" + "\n".join(named_people)
+        elif re.search(r"\b(pegawai|nama)\b[^?]{0,40}\b(disebut|tercantum|tertulis|disebutkan)\b", message or "", re.IGNORECASE):
+            text = ("**Tidak ada nama pegawai yang tercatat di sistem disebut dalam dokumen tersebut.**\n\n" + text)
     return {"text": text, "used_database": True, "doc_chunks": chunks}
+
+
+async def _employees_named_in(chunks: Sequence[Any], user) -> List[str]:
+    """Employees (visible to the user) whose name occurs in the passages, with the line naming them."""
+    if not chunks:
+        return []
+    top_doc = chunks[0].doc_id
+    passage = "\n".join(c.text for c in chunks if c.doc_id == top_doc)
+    # Candidate names: runs of two to four capitalised words in the passage.
+    phrases = []
+    for m in re.finditer(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,3})\b", passage):
+        words = m.group(1).split()
+        for size in range(len(words), 1, -1):
+            for start in range(0, len(words) - size + 1):
+                phrase = " ".join(words[start:start + size]).lower()
+                if re.fullmatch(r"[a-z ]+", phrase) and phrase not in phrases:
+                    phrases.append(phrase)
+    if not phrases:
+        return []
+    quoted = ", ".join(f"'{p}'" for p in phrases[:60])
+    res = await _run_rows(
+        "SELECT p.nama, COALESCE(p.jabatan, '-') AS jabatan, COALESCE(b.nama_bagian, '-') AS nama_bagian "
+        f"FROM pegawai p LEFT JOIN bagian b ON b.id_bagian = p.id_bagian WHERE LOWER(TRIM(p.nama)) IN ({quoted}) "
+        "ORDER BY p.nama ASC LIMIT 20", user=user)
+    if not res["ok"]:
+        return []
+    low = passage.lower()
+    out: List[str] = []
+    for r in res["rows"]:
+        name = " ".join((r.get("nama") or "").split())
+        if len(name) < 5 or name.lower() not in low:
+            continue
+        line = next((ln.strip() for ln in passage.splitlines() if name.lower() in ln.lower()), "")
+        # A line that only starts a sentence ("yang diketuai oleh X") is read with the line before it.
+        lines = [ln.strip() for ln in passage.splitlines()]
+        if line in lines:
+            at = lines.index(line)
+            if at > 0 and line[:1].islower() and lines[at - 1]:
+                line = lines[at - 1] + " " + line
+        out.append(f"- **{_escape_md(name)}**: jabatan **{_escape_md(r.get('jabatan'))}**, {_escape_md(r.get('nama_bagian'))}"
+                   + (f" (dalam dokumen: \"{_escape_md(line)[:220]}\")" if line else ""))
+    return out[:6]
 
 
 # ---------------------------------------------------------------------------
@@ -1802,7 +1887,8 @@ async def resolve_query(
     # A field of the record is asked for ("statusnya", "kode klasifikasinya", "berapa surat"):
     # that is answered from the table, also when the record is a document.
     asks_field = bool(scope.asked or scope.wants_assignee or scope.letter_statuses or scope.letter_open
-                      or scope.wants == "count")
+                      or scope.wants == "count" or scope.wants_disposition or scope.wants_history
+                      or scope.status_claim)
     # What a letter or document named by its number SAYS ("nilai pengadaan dalam nota dinas 018/...").
     content_by_number = bool(scope.number and scope.domain in {"letters", "archive"}
                              and _WEAK_DOC_REFERENCE_RE.search(text) and not asks_field)
@@ -1817,6 +1903,12 @@ async def resolve_query(
             return scoped
         # A guessed employee name matched nobody in a "how many" question: the general count still applies.
 
+    if not scope.specific and kirana_semantic._TITLED_DOC_RE.search(kirana_semantic._without_numbers(scope.cased)) \
+            and not _EXPLAIN_ONLY_RE.search(text):
+        # "Biaya SK Tim Monitoring dibebankan ke akun apa?": the answer is in the named document.
+        rag = await _handle_arsip_content_rag(text, user=user)
+        if rag is not None and rag.get("doc_chunks"):
+            return rag
     general = await _resolve_general(text, user=user, history=history)
     if general is not None and general.get("used_database") and not kirana_semantic.answer_covers_question(
             original, general.get("text") or ""):

@@ -1,0 +1,227 @@
+{
+  "segments": [
+    {
+      "step": "references",
+      "started_utc": "2026-12-07T02:17:10+00:00",
+      "pid": 37036,
+      "ended_utc": "2026-12-07T02:17:10+00:00",
+      "seconds": 0.030791500117629766,
+      "outcome": "ok"
+    },
+    {
+      "step": "collect",
+      "started_utc": "2026-12-07T02:17:14+00:00",
+      "pid": 36960,
+      "ended_utc": "2026-12-07T02:32:10+00:00",
+      "seconds": 896.1089148998726,
+      "outcome": "ok"
+    },
+    {
+      "step": "score-claude",
+      "started_utc": "2026-12-07T02:44:46+00:00",
+      "pid": 22228,
+      "ended_utc": "2026-12-07T02:44:50+00:00",
+      "seconds": 3.740713599836454,
+      "outcome": "ok"
+    }
+  ],
+  "embeddings": {
+    "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "source": {
+      "hf": "Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q",
+      "url": null,
+      "_deprecated_tar_struct": false
+    },
+    "dim": 384,
+    "prepared_utc": "2026-12-04T18:19:50+00:00",
+    "files": [
+      {
+        "file": "models--Qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/files_metadata.json",
+        "bytes": 736,
+        "sha256": null
+      },
+      {
+        "file": "models--Qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/snapshots/faf4aa4225822f3bc6376869cb1164e8e3feedd0/config.json",
+        "bytes": 673,
+        "sha256": null
+      },
+      {
+        "file": "models--Qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/snapshots/faf4aa4225822f3bc6376869cb1164e8e3feedd0/model_optimized.onnx",
+        "bytes": 235052644,
+        "sha256": "634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99"
+      },
+      {
+        "file": "models--Qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/snapshots/faf4aa4225822f3bc6376869cb1164e8e3feedd0/special_tokens_map.json",
+        "bytes": 964,
+        "sha256": null
+      },
+      {
+        "file": "models--Qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/snapshots/faf4aa4225822f3bc6376869cb1164e8e3feedd0/tokenizer.json",
+        "bytes": 17083009,
+        "sha256": null
+      },
+      {
+        "file": "models--Qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/snapshots/faf4aa4225822f3bc6376869cb1164e8e3feedd0/tokenizer_config.json",
+        "bytes": 1416,
+        "sha256": null
+      },
+      {
+        "file": "models--Qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/trees/faf4aa4225822f3bc6376869cb1164e8e3feedd0.json",
+        "bytes": 1600,
+        "sha256": null
+      }
+    ]
+  },
+  "references": {
+    "built_utc": "2026-12-07T02:17:10+00:00",
+    "sha256": "ec2b9dcf1fe654e05b7dcc9f2cc4eaf4ce2fff474063b9e770a73f83be306e7c",
+    "benchmark_sha256": "1a126d6b31bca5c99218553c906758db81f00bfe2cb19913872c9ec947dd6252",
+    "count": 40,
+    "samples_existed_when_built": false
+  },
+  "code_under_test": {
+    "which": "before the query-layer work (verified snapshot)",
+    "file_sha256": {
+      "backend/app/services/kirana_agent.py": "ed665eb34e54114030723710e6ea2e654b6bba0f6a83041bbe5d008d23284231",
+      "backend/app/services/kirana_db.py": "0b4777abca12666ffa71ce8a238fcaab0f5cb2a0ea18885156d10a32fddd6605",
+      "backend/app/services/kirana_doc_rag.py": "3b9f0a44fcbe0e32fa336547e624c699121d077c25ad8de6702badeed47eb0dc",
+      "backend/app/services/kirana_queries.py": "965b17bf12ef8cd4a6f44f0e0afdb22f7e51d49dc07855655684476849a4ee54",
+      "backend/app/services/kirana_semantic.py": "absent",
+      "backend/tests/kirana_readiness/evaluate_readiness.py": "d743ba79d51264a380d531cc549463a6be973c9b557b0b2c3f1fa8f761942e6b",
+      "backend/kirana-llm/kirana_llm/model.py": "ac00a51005537722d2732d428bee9e4c896818dfd4d12c46f6a0ae35f9d47de1",
+      "backend/kirana-llm/kirana_llm/config.py": "436e1eedd8ee05cc2d0a42ac4b8ef769257031ce9fa5ccb598d9e98f81151626"
+    },
+    "loaded_from": "C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\postfix_eval\\prefix_snapshot\\backend\\app\\services\\kirana_queries.py",
+    "new_query_layer_loaded": false
+  },
+  "collect": {
+    "started_utc": "2026-12-07T02:17:14+00:00",
+    "weights_path": "C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\.venv\\kirana-models\\Qwen--Qwen2.5-3B-Instruct-GGUF--qwen2.5-3b-instruct-q4_k_m.gguf",
+    "weights_file": "Qwen--Qwen2.5-3B-Instruct-GGUF--qwen2.5-3b-instruct-q4_k_m.gguf",
+    "weights_bytes": 2104932768,
+    "weights_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+    "kirana_settings": {
+      "MODEL_REPO": "Qwen/Qwen2.5-3B-Instruct-GGUF",
+      "MODEL_FILE": "qwen2.5-3b-instruct-q4_k_m.gguf",
+      "MODEL_REVISION": "main",
+      "MODEL_PATH": null,
+      "MODEL_DIR": "C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\.venv\\kirana-models",
+      "N_CTX": 8192,
+      "N_BATCH": 512,
+      "N_GPU_LAYERS": 0,
+      "N_THREADS": null,
+      "N_THREADS_BATCH": null,
+      "FLASH_ATTN": true,
+      "PROMPT_CACHE_MB": 128,
+      "MIN_P": 0.05,
+      "MAX_TOKENS": 1024,
+      "IDLE_UNLOAD_MINUTES": 15,
+      "stream_chat_defaults": {
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "repeat_penalty": 1.05
+      },
+      "agent": {
+        "MAX_TOOL_ROUNDS": 3
+      }
+    },
+    "kirana_env": {
+      "KIRANA_MODEL_DIR": "C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\.venv\\kirana-models"
+    },
+    "env_files_present": [],
+    "llama_cpp_python": "0.3.36",
+    "package_versions": {
+      "ragas": "0.4.4",
+      "llama-cpp-python": "0.3.36",
+      "fastembed": "0.9.1",
+      "onnxruntime": "1.32.0",
+      "numpy": "2.5.5",
+      "pydantic": "2.14.4",
+      "sqlalchemy": "2.1.9",
+      "aiosqlite": "0.22.1",
+      "sqlglot": "30.38.0",
+      "instructor": "1.18.0",
+      "openai": "3.63.0",
+      "langchain-core": "1.9.0",
+      "python-dotenv": "1.2.4",
+      "tokenizers": "0.23.3",
+      "huggingface-hub": "1.33.0"
+    },
+    "invocations": [
+      {
+        "started_utc": "2026-12-07T02:17:14+00:00",
+        "finished_utc": "2026-12-07T02:32:10+00:00",
+        "resumed": false,
+        "cases_already_done": []
+      }
+    ],
+    "finished_utc": "2026-12-07T02:32:10+00:00",
+    "seconds_this_invocation": 896.0933301998302,
+    "model_runtime": {
+      "loaded_at_end": true,
+      "n_ctx": 8192,
+      "n_threads": 8,
+      "n_threads_batch": 16,
+      "n_batch": 512,
+      "chat_format": "chat_template.default"
+    },
+    "db_dialect": "sqlite",
+    "samples_sha256": "6babac04dff65fede43eb8705b04361f8cb0b71227b65ab51b2a49c869cb7b11"
+  },
+  "score_opus": {
+    "rounds": [
+      {
+        "round": 1,
+        "stored": 161,
+        "still_missing": 0,
+        "judge": "opus",
+        "workflow_total_tokens": 671040,
+        "workflow_agents": 6,
+        "ingested_utc": "2026-12-07T02:41:07+00:00"
+      },
+      {
+        "round": 2,
+        "stored": 33,
+        "still_missing": 0,
+        "judge": "opus",
+        "workflow_total_tokens": 331329,
+        "workflow_agents": 4,
+        "ingested_utc": "2026-12-07T02:44:38+00:00"
+      }
+    ],
+    "started_utc": "2026-12-07T02:44:46+00:00",
+    "samples_sha256": "6babac04dff65fede43eb8705b04361f8cb0b71227b65ab51b2a49c869cb7b11",
+    "references_sha256": "ec2b9dcf1fe654e05b7dcc9f2cc4eaf4ce2fff474063b9e770a73f83be306e7c",
+    "judge": {
+      "provider": "Anthropic Claude, inside a Claude Code session (helper agents), no API key",
+      "requested_model": "opus",
+      "runtime": "each helper agent received only the ragas judge prompts of its batch (about 18 prompts of one kind) and returned JSON through a schema-validated structured output; answers are stored in claude_judge/answers.jsonl and replayed into ragas by this script",
+      "temperature": "not controllable in this setup (default sampling)",
+      "output_constraint": "JSON schema of the ragas output model, validated again locally",
+      "identical_prompts": "one stored answer per identical prompt text (answer relevancy asks 3 times)",
+      "max_retries_on_parse_or_timeout": 2
+    },
+    "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "answer_relevancy_strictness": 3,
+    "package_versions": {
+      "ragas": "0.4.4",
+      "llama-cpp-python": "0.3.36",
+      "fastembed": "0.9.1",
+      "onnxruntime": "1.32.0",
+      "numpy": "2.5.5",
+      "pydantic": "2.14.4",
+      "sqlalchemy": "2.1.9",
+      "aiosqlite": "0.22.1",
+      "sqlglot": "30.38.0",
+      "instructor": "1.18.0",
+      "openai": "3.63.0",
+      "langchain-core": "1.9.0",
+      "python-dotenv": "1.2.4",
+      "tokenizers": "0.23.3",
+      "huggingface-hub": "1.33.0"
+    },
+    "answers_sha256": "b016210e71760f7bb3ba7512de55c2d69fcdae7f508a80932301d6566b8a5309",
+    "invocations": 1,
+    "finished_utc": "2026-12-07T02:44:50+00:00"
+  }
+}

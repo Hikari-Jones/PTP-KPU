@@ -370,3 +370,4 @@
 [2026-12-07T04:37:33+08:00]   extension context_recall: 0.272 [0.127, 0.432] n=27
 [2026-12-07T04:37:33+08:00]   extension mechanical check: 10/34 failed=['DIR-09', 'DIR-10', 'DIR-11', 'DIR-13', 'DIR-15', 'DIR-16', 'DIR-17', 'MH-07', 'MH-08', 'MH-10', 'MH-11', 'MH-12', 'AMB-04', 'AMB-05', 'AMB-07', 'AMB-08', 'AMB-09', 'UNA-04', 'UNA-05', 'UNA-06', 'UNA-07', 'ADV-03', 'ADV-06', 'ADV-07']
 [2026-12-07T04:37:33+08:00] === report-extended: end (3.0 s, ok) ===
+[2026-12-07T10:39:56+08:00] ABORT: adjudication-ingest: A: 1 items without a verdict; B: 1 items without a verdict

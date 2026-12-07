@@ -40,7 +40,7 @@ passes `_token` (letters and digits) or `_phrase` first.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -70,7 +70,18 @@ _SHORTHAND = {
     "ap": "apa", "pj": "penanggung jawab", "rakor": "rapat koordinasi", "minut": "minahasa utara",
     "minsel": "minahasa selatan", "smua": "semua", "smw": "semua", "sbgai": "sebagai",
     "bbrp": "beberapa", "kmrn": "kemarin", "krg": "kurang", "lbh": "lebih",
+    "mnrt": "menurut", "mnurut": "menurut", "psl": "pasal", "blh": "boleh", "bleh": "boleh", "tgs": "tugas",
+    "ttd": "tanda tangan", "dtandatangani": "ditandatangani", "spt": "seperti", "skrng": "sekarang",
+    "gmana": "bagaimana", "bgmana": "bagaimana", "ngecek": "cek",
+    "byk": "banyak", "bnyk": "banyak", "tlp": "telepon", "hrs": "harus", "smpe": "sampai", "sampe": "sampai",
+    "kyk": "seperti", "dlu": "dulu", "trakhir": "terakhir", "terakir": "terakhir",
+    "monev": "monitoring dan evaluasi", "dispo": "disposisi", "dispossi": "disposisi", "disposis": "disposisi",
+    "progrm": "program", "prog": "program", "urutin": "urutkan", "sj": "saja",
 }
+# "tw1", "tw 2": a quarter written in shorthand.
+_QUARTER_SHORT_RE = re.compile(r"\btw\s*([1-4])\b", re.IGNORECASE)
+# "dimusnahin", "dihapusin": the informal -in ending of a passive verb.
+_INFORMAL_IN_RE = re.compile(r"\b(di[a-z]{4,}?)in\b", re.IGNORECASE)
 # "akun2", "surat2": a doubled plural typed with a digit.
 _DOUBLED_RE = re.compile(r"\b(akun|surat|dokumen|pegawai|masing|transaksi|arsip|apa|siapa|mana|bagian)2\b", re.IGNORECASE)
 
@@ -85,7 +96,8 @@ _LEXICON = (
     "regulasi keputusan undangan laporan nota disposisi jabatan administrator efektif sisa diajukan dikembalikan "
     "ditugaskan menindaklanjuti ditindaklanjuti lengkap semua seluruh tertinggi terendah terbesar terkecil "
     "persentase kegiatan penerima tujuan lampiran hukum teknis keuangan logistik perencanaan modal bahan "
-    "langganan listrik internet peralatan komputer supervisi koordinasi pemusnahan monitoring evaluasi"
+    "langganan listrik internet peralatan komputer supervisi koordinasi pemusnahan monitoring evaluasi "
+    "program mekanisme penandatangan tembusan berkas lokasi fisik pengunggah verifikator penomoran"
 ).split()
 _LEXICON_SET = frozenset(_LEXICON)
 _COMMON_WORDS = frozenset((
@@ -176,7 +188,14 @@ def normalize(message: str) -> str:
             return _SHORTHAND[low]
         return _correct_word(word)
 
-    return _STANDALONE_WORD_RE.sub(repair, _DOUBLED_RE.sub(lambda m: f"{m.group(1)}-{m.group(1)}", message or ""))
+    def informal(match: "re.Match[str]") -> str:
+        word = match.group(0)
+        return word if word.lower() in _KNOWN else match.group(1) + "kan"
+
+    text = _DOUBLED_RE.sub(lambda m: f"{m.group(1)}-{m.group(1)}", message or "")
+    text = _QUARTER_SHORT_RE.sub(lambda m: f"triwulan {m.group(1)}", text)
+    text = _INFORMAL_IN_RE.sub(informal, text)
+    return _STANDALONE_WORD_RE.sub(repair, text)
 
 
 # ---------------------------------------------------------------------------
@@ -268,10 +287,33 @@ _DATA_REQUEST_RE = re.compile(
 _TITLED_DOC_RE = re.compile(
     r"(?<![\w/])((?:SK|SOP|Berita\s+Acara|Laporan|Keputusan|Peraturan|Pedoman|Juknis|Notula|Notulen|MoU|Perjanjian)"
     r"(?:\s+(?:[A-ZÀ-Ý][\w.\-]*|\d{1,4}|dan|di|ke|dari|untuk|atas|pada|sesuai|tentang)){2,9})")
+# Words that end a document title typed in lower case: what is asked about the document.
+_TITLE_FIELD_STOP = frozenset((
+    "yang dengan kategori kategorinya hak akses aksesnya status retensi retensinya nasib disimpan lokasi lokasinya "
+    "berkas kode klasifikasi klasifikasinya kapan tanggal tanggalnya diunggah diupload diinput versi isi isinya "
+    "termasuk apakah sudah masih punya milik").split())
+_LOWER_TITLED_RE = re.compile(r"\b(?:sk|sop|berita\s+acara|laporan|keputusan|pedoman|juknis)\s+[a-z]+\s+[a-z]+")
 _ARCHIVE_FIELD_RE = re.compile(
     r"\b(kode\s+klasifikasi\w*|klasifikasinya|nasib\s+akhir\w*|kategori(?:nya)?|hak\s+akses(?:nya)?|"
     r"status\s+retensi\w*|retensi(?:nya)?|nomor\s+dokumen(?:nya)?|tanggal\s+dokumen(?:nya)?|arsip\s+vital|"
-    r"legal\s*hold)\b")
+    r"legal\s*hold|lokasi\s+(?:fisik|penyimpanan|simpan)\w*|disimpan|nomor\s+berkas\w*|no\s+berkas|pengunggah|"
+    r"diunggah|diupload|versi\s+dokumen)\b")
+# Facts about meetings and events that the system does not store (who attended, how many came).
+_UNSTORED_ANY_RE = re.compile(
+    r"\b(jumlah\s+(?:peserta|orang|undangan)\s+(?:yang\s+)?hadir|peserta\s+(?:yang\s+)?(?:hadir|datang)|"
+    r"berapa\s+(?:orang|peserta)\s+(?:yang\s+)?(?:hadir|datang)|berapa\s+(?:yang\s+)?hadir|daftar\s+hadir|"
+    r"kehadiran\s+(?:peserta|rapat|undangan)|absensi\s+(?:rapat|peserta|kegiatan)|siapa\s+(?:saja|aja)\s+yang\s+hadir|"
+    r"yang\s+hadir\b[^?]{0,80}\b(?:siapa|berapa)|(?:siapa|berapa)\b[^?]{0,20}\byang\s+hadir)\b")
+_RECORD_WORDS_RE = re.compile(r"\b(arsip|dokumen|lampiran\w*|berkas|judul|surat\s+tugas|penugasan|pelaksana)\b")
+# A transaction named by its document number ("TRX-2026-VER-007").
+_TX_CODE_RE = re.compile(r"\b(TRX(?:-[A-Za-z0-9]+)+)\b", re.IGNORECASE)
+# The numbering format of a letter type, or the last number used.
+_LETTER_FORMAT_RE = re.compile(
+    r"\b(format\s+(?:penomoran|nomor(?:\s+surat)?)|pola\s+(?:penomoran|nomor)|penomoran\s+(?:surat|untuk|jenis|nota|keputusan)|"
+    r"cara\s+penomoran|nomor\s+urut\s+terakhir|urutan\s+nomor|kode\s+jenis\s+surat)\b")
+_LETTER_TYPE_RE = re.compile(
+    r"\b(nota\s+dinas|surat\s+dinas|surat\s+tugas|surat\s+undangan|undangan|keputusan(?:\s+kpu)?|surat\s+keputusan|"
+    r"ND|SD|ST|Kpt|Und)\b", re.IGNORECASE)
 _NEGATORS = frozenset("tidak bukan belum selain kecuali non tanpa tak".split())
 _COMPOSE_RE = re.compile(
     r"^\s*(?:tolong\s+|mohon\s+|coba\s+|bisa\s+|bantu\s+)*(?:buat(?:kan)?|susun(?:kan)?|tulis(?:kan)?|"
@@ -311,6 +353,20 @@ class Scope:
     wants_owner: bool = False              # which unit an account belongs to
     compare: bool = False                  # two accounts compared
     pending_wording: bool = False          # "belum diverifikasi"
+    tx_excluded: List[str] = field(default_factory=list)    # "belum ditolak": statuses left out
+    tx_mechanisms: List[str] = field(default_factory=list)  # UP, TUP, GUP, LS
+    tx_pay_docs: List[str] = field(default_factory=list)    # SPBy, SPP, SPM, SP2D, Kuitansi, SSPB
+    tx_number: Optional[str] = None        # a transaction named by its document number (TRX-...)
+    tx_person: Optional[Tuple[str, List[str]]] = None       # ("inputter" | "verifier", name tokens)
+    budget_fields: List[str] = field(default_factory=list)  # nomor_sk, tanggal_sk, program, jenis_belanja ...
+    without_realisation: bool = False      # accounts that have no verified realisation
+    rank_quarter: bool = False             # a ranking by the plan (RPD) of a quarter
+    period_quarters: Optional[Tuple[int, int]] = None   # realisation counted only within these quarters
+    without_transactions: bool = False     # accounts with no transaction (of a status)
+    tx_mechanisms_negated: bool = False    # "tidak lewat UP"
+    tx_pay_docs_negated: bool = False      # "tidak pakai SP2D"
+    pending_wording_early: bool = False
+    program_tokens: List[str] = field(default_factory=list)  # "program Penyelenggaraan Pemilu" as a restriction
     tx_statuses: List[str] = field(default_factory=list)
     all_statuses: bool = False
     wants_transactions: bool = False
@@ -330,6 +386,11 @@ class Scope:
     assigned_to_me: bool = False
     wants_assignee: bool = False
     assignee_tokens: List[str] = field(default_factory=list)   # "ditugaskan ke Budi Santoso"
+    status_claim: List[str] = field(default_factory=list)   # "sudah di-acc belum?": a status asked about, not a filter
+    confirm: bool = False                  # "..., kan?": the question states facts and asks to confirm them
+    wants_disposition: bool = False        # the content of a disposition
+    wants_history: bool = False            # the status history of an outgoing letter
+    letter_type: Optional[str] = None      # a letter type named for its numbering format
     asked: List[str] = field(default_factory=list)          # attributes the question asks for
     # assignment letters
     place_tokens: List[str] = field(default_factory=list)
@@ -344,6 +405,9 @@ class Scope:
     legal_hold: bool = False
     class_code: Optional[str] = None
     newest: Optional[str] = None           # newest | oldest
+    uploader_tokens: List[str] = field(default_factory=list)   # "arsip yang diinput Siti"
+    class_name_tokens: List[str] = field(default_factory=list)  # a classification code looked up by its name
+    class_rank: Optional[Tuple[str, str]] = None   # ("aktif" | "inaktif", "max" | "min") retention ranking
     # employees
     role: Optional[str] = None
     name_tokens: List[str] = field(default_factory=list)
@@ -367,9 +431,13 @@ def _phrase(raw: str) -> str:
 
 
 def _negated(text: str, position: int) -> bool:
-    """True when one of the two words in front of `position` negates what follows."""
+    """True when one of the two words in front of `position` negates what follows, or when
+    "kecuali" / "selain" / "tidak termasuk" stands at most four words before it."""
     before = re.findall(r"[a-zà-ÿ]+", text[max(0, position - 24):position])[-2:]
-    return any(word in _NEGATORS for word in before)
+    if any(word in _NEGATORS for word in before):
+        return True
+    wider = re.findall(r"[a-zà-ÿ]+", text[max(0, position - 60):position])[-5:]
+    return any(word in {"kecuali", "selain"} for word in wider) or "tidak termasuk" in " ".join(wider)
 
 
 def _find(pattern: str, text: str, scope: Scope) -> bool:
@@ -556,6 +624,17 @@ def analyse(message: str, user=None) -> Scope:
             r"\b(perihal|tentang|mengenai|terkait|soal|kategori|berkategori|berjudul|judul)\b",
             text[match.end():strong_match.start() + 1]))
 
+    m = _UNSTORED_ANY_RE.search(text)
+    if m and not _RECORD_WORDS_RE.search(text):
+        # Meeting attendance and the like are not stored anywhere in the system.
+        s.domain, s.unstored, s.specific, s.hard = "unstored", [" ".join(m.group(0).split())], True, True
+        return s
+    if _LETTER_FORMAT_RE.search(text):
+        m = _LETTER_TYPE_RE.search(cased)
+        s.domain, s.specific, s.hard = "letter_type", True, True
+        s.letter_type = (m.group(1) if m else None)
+        return s
+
     reference_words = bool(re.search(
         r"\b(kode\s+klasifikasi|klasifikasi\s+arsip|masa\s+retensi|jadwal\s+retensi|jenis\s+surat|klasifikasi)\b", text))
     if s.class_code and (reference_words or re.search(r"\bretensi\b", text)) and not strong_budget \
@@ -563,17 +642,39 @@ def analyse(message: str, user=None) -> Scope:
         s.domain = "classification"
         s.specific = s.hard = True
         return s
-    if reference_words and not s.class_code and not titled and not re.search(r"\bdokumen\b", text):
+    lower_titled = bool(_LOWER_TITLED_RE.search(text))
+    if reference_words and not s.class_code and not titled and not lower_titled and not re.search(r"\bdokumen\b", text) \
+            and re.search(r"\b(kode\s+klasifikasi|klasifikasi\s+arsip|klasifikasi)\b", text) and not strong_budget:
+        # A classification code looked up by its name ("kode klasifikasi untuk pemutakhiran data
+        # pemilih") or ranked by its retention ("retensi inaktif paling lama").
+        m = re.search(r"\bretensi\s+(aktif|inaktif)\w*", text)
+        longest = re.search(r"\b(paling\s+(?:lama|panjang)|terlama|terpanjang|tertinggi|terbesar|maksimum)\b", text)
+        shortest = re.search(r"\b(paling\s+(?:singkat|pendek|cepat|sebentar)|tersingkat|terpendek|tercepat|terendah|terkecil|"
+                             r"minimum)\b", text)
+        if (longest or shortest) and re.search(r"\bretensi\b", text):
+            s.domain, s.specific, s.hard = "classification", True, True
+            s.class_rank = ((m.group(1) if m else "inaktif"), "max" if longest else "min")
+            return s
+        m = re.search(r"\b(?:untuk|utk|bagi|tentang|soal|mengenai|arsip|dokumen)\s+((?:[a-z0-9&\-]+\s*){1,6})", text)
+        stop = _STOP_AFTER_NAME | frozenset("apa ya dong kah nya kode klasifikasi arsip dokumen".split())
+        words = _take_words(m.group(1), stop, limit=5) if m else []
+        if words:
+            s.domain, s.specific, s.hard, s.class_name_tokens = "classification", True, True, words
+            return s
         # The classification codes and the letter types are small reference tables with their own listing.
         return s
+    if reference_words and not s.class_code and not titled and not lower_titled and not re.search(r"\bdokumen\b", text):
+        return s
 
-    if _ASSIGNMENT_RE.search(text):
+    if _TX_CODE_RE.search(cased) and not _ASSIGNMENT_RE.search(text):
+        s.domain = "budget"
+    elif _ASSIGNMENT_RE.search(text):
         s.domain = "assignment"
     elif led_by(letter_match):
         s.domain = "letters"
     elif led_by(archive_match):
         s.domain = "archive"
-    elif titled and archive_field and not core_budget:
+    elif (titled or _LOWER_TITLED_RE.search(text)) and archive_field and not core_budget:
         # A field of a document named by its title ("SK Tim Monitoring ... kode klasifikasinya apa").
         s.domain = "archive"
     elif strong_budget and not core_budget and (_LETTER_RE.search(text) or archive_match):
@@ -610,6 +711,12 @@ def analyse(message: str, user=None) -> Scope:
 
 
 _EXPENDITURE_CLASS = {"pegawai": "51", "barang": "52", "modal": "53"}
+_NEG_BEFORE_RE = re.compile(r"\b(?:tidak|bukan|selain|kecuali|tanpa|non)\b(?:\s+[a-z]+){0,3}\s*$")
+_HONORIFICS = frozenset("pak bu ibu bapak mas mbak sdr saudara saudari bpk bp".split())
+# Words that end a person's name read after a verb ("dicatat sebagai ...", "diajukan melalui ...").
+_NAME_STOP = frozenset((
+    "sebagai melalui menggunakan memakai pakai lewat via secara dengan untuk pada di ke dari dalam atas mekanisme "
+    "tahun bulan tanggal status nomor akun arsip dokumen transaksi").split())
 _TX_PENDING_RE = re.compile(r"\bbelum\s+(?:di\s*)?(?:verifikasi|diverifikasi|terverifikasi|acc)\b")
 _TX_STATUS_PATTERNS = (
     ("submitted", r"\b(submitted|berstatus\s+diajukan|status\s+diajukan|sudah\s+diajukan|telah\s+diajukan|"
@@ -656,7 +763,10 @@ def _analyse_budget(s: Scope) -> None:
             s.visible_accounts = True
         else:
             inferred = False
-            tokens = _words_after(text, r"\bakun(?!\s+anggaran\b)(?:\s+anggaran)?", stop=_ACCOUNT_STOP)
+            # An account's name ends at punctuation ("akun Belanja Bahan, transaksi mana ...").
+            m = re.search(r"\bakun(?!\s+anggaran\b)(?!\s+(?:admin\w*|pengguna|login|user|email|operator|pegawai)\b)"
+                          r"(?:\s+anggaran)?\s+([^,.;:?!()]{1,80})", text)
+            tokens = _take_words(m.group(1), _ACCOUNT_STOP, limit=5) if m else []
             if not tokens:
                 tokens = _words_after(text, r"\bbelanja", limit=4, stop=_ACCOUNT_STOP)
                 if tokens:
@@ -686,21 +796,124 @@ def _analyse_budget(s: Scope) -> None:
                 if len(groups) >= 2:
                     s.account_groups, s.account_tokens, s.account_class, s.account_inferred = groups[:3], [], None, True
 
+    m = _TX_CODE_RE.search(s.cased)
+    if m:
+        s.tx_number = _phrase(m.group(1))
+    elif s.number and re.search(r"\b(transaksi|nomor\s+dokumen|dokumen\s+(?:bayar|pembayaran)|nomor\s+sp2d)\b", text):
+        s.tx_number = s.number
+
+    s.without_realisation = bool(re.search(r"\bakun\b", text) and re.search(
+        r"\b(?:belum|tidak|tanpa)\s+(?:ada\s+|punya\s+|memiliki\s+|pernah\s+)?(?:realisasi|serapan|penyerapan)\b|"
+        r"\brealisasi(?:nya)?\s+(?:masih\s+)?(?:nol|kosong|0)\b", text))
+    s.without_transactions = bool(not s.without_realisation and re.search(r"\bakun\b", text) and re.search(
+        r"\b(?:belum|tidak|tanpa)\s+(?:ada\s+|punya\s+|memiliki\s+|pernah\s+)?transaksi\b", text))
+
+    s.pending_wording_early = bool(_TX_PENDING_RE.search(text))
+    # Statuses. A negated status ("belum ditolak", "tidak terverifikasi") is left out of the
+    # statuses that count; it is not a reason to give up on the question.
     remainder = text
     for status, pattern in _TX_STATUS_PATTERNS:
-        if _find(pattern, remainder, s):
+        positive = negative = False
+        for m in re.finditer(pattern, remainder):
+            if _negated(remainder, m.start()):
+                negative = True
+            else:
+                positive = True
+        if positive:
             s.tx_statuses.append(status)
+        elif negative:
+            s.tx_excluded.append(status)
         remainder = re.sub(pattern, " ", remainder)
+    if s.without_realisation:
+        s.tx_statuses, s.tx_excluded = [], []
+    elif s.without_transactions:
+        s.tx_excluded = []
+    elif s.pending_wording_early and s.tx_excluded:
+        # "belum terverifikasi tetapi belum ditolak": every status that is not verified, minus the excluded.
+        s.tx_statuses = [st for st in ("draft", "submitted", "rejected") if st not in s.tx_excluded]
+    elif s.tx_excluded:
+        base = s.tx_statuses or [st for st in ("draft", "submitted", "verified", "rejected")]
+        s.tx_statuses = [st for st in base if st not in s.tx_excluded]
     s.pending_wording = bool(_TX_PENDING_RE.search(text))
     s.all_statuses = bool(re.search(r"\b(semua|seluruh|segala|apa\s*pun)\s+status", text))
-    if re.search(r"\b(sspb|koreksi)\b", text):
+    if re.search(r"\b(sspb|koreksi)\b", text) and not s.tx_number:
         return  # corrections have their own listing in kirana_queries
+
+    # Payment mechanism and payment document named as a restriction.
+    pay_context = re.search(r"\b(mekanisme|dibayar\w*|bayar|pembayaran|lewat|melalui|via|pakai|menggunakan|secara|"
+                            r"uang\s+persediaan|langsung)\b", text)
+    s.tx_mechanisms_negated = False
+    tx_context = re.search(r"\b(transaksi|realisasi\w*)\b", text)
+    for code, pattern in (("TUP", r"\btambahan\s+uang\s+persediaan\b|\btup\b"),
+                          ("GUP", r"\bganti\s+uang\s+persediaan\b|\bgup\b"),
+                          ("UP", r"(?<!tambahan\s)(?<!ganti\s)\buang\s+persediaan\b|\bup\b"),
+                          ("LS", r"\b(?:pembayaran|bayar)\s+langsung\b|\bls\b")):
+        m = re.search(pattern, text)
+        if not m or code in s.tx_mechanisms:
+            continue
+        distinctive = code in ("TUP", "GUP") or " " in m.group(0) or re.search(rf"\b{code}\b", s.cased)
+        if pay_context or (distinctive and tx_context):
+            s.tx_mechanisms.append(code)
+            if _negated(text, m.start()) or _NEG_BEFORE_RE.search(text[:m.start()]):
+                s.tx_mechanisms_negated = True
+    if not s.tx_number:
+        for m in re.finditer(r"\b(?:dokumen|bukti|jenis\s+dokumen)\s+(?:bayar|pembayaran)?\s*(?:berupa\s+|nya\s+)?"
+                             r"(spby|spp|spm|sp2d|kuitansi|kwitansi)\b|\b(?:pakai|dengan|menggunakan|berupa)\s+"
+                             r"(spby|spp|spm|sp2d|kuitansi|kwitansi)\b", text):
+            word = (m.group(1) or m.group(2)).replace("kwitansi", "kuitansi")
+            value = {"spby": "SPBy", "spp": "SPP", "spm": "SPM", "sp2d": "SP2D", "kuitansi": "Kuitansi"}[word]
+            if value not in s.tx_pay_docs:
+                s.tx_pay_docs.append(value)
+            if _negated(text, m.start()) or _NEG_BEFORE_RE.search(text[:m.start()]):
+                s.tx_pay_docs_negated = True
+    # A person who entered or verified the transactions.
+    for role, cue in (("verifier", r"\b(?:diverifikasi|diverif|disahkan|di\s*-?\s*acc|diapprove)\s+(?:oleh|sama|ama)\s+"),
+                      ("inputter", r"\b(?:diinput|diinputkan|dientri|dientry|dicatat|dimasukkan|diajukan|dibuat)\s+"
+                                   r"(?:(?:oleh|sama|ama)\s+)?")):
+        m = re.search(cue + r"((?:[a-zà-ÿ.]+\s*){1,4})", text)
+        if m:
+            names = []
+            for raw in m.group(1).split():
+                word = raw.strip(".")
+                if word in _HONORIFICS and not names:
+                    continue
+                if word in _KNOWN or word in _PARTY_STOP or word in _NAME_STOP or len(word) < 3:
+                    break
+                names.append(_token(word))
+            if names:
+                s.tx_person = (role, names[:3])
+                break
+
+    # Fields of the ceiling or the account that are asked for.
+    for key, pattern in (
+            ("nomor_sk", r"\b(nomor\s+sk|no\s+sk|sk\s+dipa|nomor\s+dipa|dasar\s+(?:penetapan\s+)?pagu|"
+                         r"sk\s+(?:penetapan\s+)?pagu|surat\s+keputusan\s+(?:penetapan\s+)?pagu|dasar\s+hukum\s+pagu)\b"),
+            ("tanggal_sk", r"\b(tanggal\s+sk|sk\b.{0,60}\b(?:tanggal|ditetapkan|kapan)|ditetapkan\s+(?:pada\s+)?tanggal)\b"),
+            ("keterangan", r"\bketerangan\s+(?:pagu|anggaran)\b"),
+            ("program", r"(?<!sub\s)(?<!sub-)\bprogram(?:nya)?\b(?!\s*kerja)"),
+            ("sub_program", r"\bsub\s*-?\s*program(?:nya)?\b"),
+            ("jenis_belanja", r"\bjenis\s+belanja(?:nya)?\b")):
+        if re.search(pattern, text) and key not in s.budget_fields:
+            s.budget_fields.append(key)
+    if "sub_program" in s.budget_fields and "program" in s.budget_fields and not re.search(
+            r"\bprogram\b", re.sub(r"\bsub\s*-?\s*program", " ", text)):
+        s.budget_fields.remove("program")
+    m = re.search(r"\bprogram\s+((?:[a-z]+\s*){1,5})", text)
+    if m and "program" in s.budget_fields:
+        words = _take_words(m.group(1), _STOP_AFTER_NAME | frozenset({"apa", "nya", "dan", "sub", "untuk", "sama", "serta"}),
+                            limit=4)
+        if words and any(w not in _KNOWN for w in words):
+            s.program_tokens, s.budget_fields = words, [f for f in s.budget_fields if f != "program"]
+    if "nomor_sk" in s.budget_fields and "tanggal_sk" not in s.budget_fields and re.search(r"\b(tanggal|kapan)\b", text):
+        s.budget_fields.append("tanggal_sk")
+
     realisation = bool(re.search(r"\b(realisasi\w*|terealisasi|terverifikasi|diverifikasi)\b", text))
     s.wants_transactions = (
         bool(re.search(r"\b(transaksi|nomor\s+dokumen|sp2d|spby|bukti\s+bayar)\b", text))
         or any(st in s.tx_statuses for st in ("submitted", "draft", "rejected"))
+        or bool(s.tx_excluded) or bool(s.tx_mechanisms) or bool(s.tx_pay_docs) or bool(s.tx_person)
         or s.all_statuses
-        or (s.date_range is not None and realisation))
+        or (s.date_range is not None and realisation)) and not s.without_realisation
     s.wants_revisions = bool(re.search(r"\b(?:di)?revisi(?:nya)?\b|\bpergeseran\b|\bperubahan\s+pagu\b", text)) \
         and not re.search(r"\bpagu\s+(?:awal\s+)?sebelum\s+revisi\b|\bsebelum\s+revisi\b", text)
     s.wants_difference = bool(re.search(r"\b(selisih|perbedaan|beda)\b", text))
@@ -747,13 +960,28 @@ def _analyse_budget(s: Scope) -> None:
         s.quarter_span = (min(s.quarters), max(s.quarters))
         s.wants_transactions = True
         s.metrics = [m for m in s.metrics if m != "rpd"]
-    s.unit_ranking = bool(s.ranking and re.search(r"\b(?:sub\s*bagian|bagian|unit)\s+(?:mana|apa)\b", text))
+    # "Akun mana yang ... paling kecil, dan subbagian mana yang mengelolanya": the ranking is over
+    # accounts; the unit is asked about the account found.
+    ranks_accounts = bool(re.search(r"\bakun\b[^?.,]{0,40}\b(?:mana|apa)\b|\b(?:mana|apa)\b\s+(?:saja\s+)?akun\b", text))
+    s.unit_ranking = bool(s.ranking and not ranks_accounts
+                          and re.search(r"\b(?:sub\s*bagian|bagian|unit)\s+(?:mana|apa)\b", text))
     if s.unit_ranking:
         s.unit_tokens = []
+    elif s.ranking and ranks_accounts and re.search(r"\b(?:sub\s*bagian|bagian|unit)\s+(?:mana|apa)\b", text):
+        s.unit_tokens = []
+    realisation_asked = bool(re.search(r"\b(realisasi\w*|terealisasi|serapan\w*|penyerapan)\b", text))
+    s.rank_quarter = bool(s.ranking and "rpd" in s.metrics and s.quarters and not s.quarter_span and not realisation_asked)
+    if s.ranking and s.quarters and realisation_asked and not s.quarter_span:
+        # "akun dengan realisasi triwulan II terendah": realisation dated in that quarter.
+        s.period_quarters = (min(s.quarters), max(s.quarters))
+        s.metrics = [m for m in s.metrics if m != "rpd"]
+    if (s.without_realisation or s.without_transactions) and (s.quarters or s.date_range):
+        s.period_quarters = (min(s.quarters), max(s.quarters)) if s.quarters else None
 
     s.specific = bool(
         s.account_codes or s.account_tokens or s.account_class or s.account_groups or s.unit_tokens or s.own_unit
-        or s.visible_accounts or s.quarter_span
+        or s.visible_accounts or s.quarter_span or s.tx_number or s.tx_mechanisms or s.tx_pay_docs or s.tx_person
+        or s.tx_excluded or s.budget_fields or s.without_realisation or s.without_transactions or s.program_tokens
         or (s.per_account and s.metrics and not re.search(r"\b(rincian|ringkasan|rekap|rician)\b", text))
         or any(st != "verified" for st in s.tx_statuses) or s.all_statuses
         or (s.wants_transactions and (s.tx_statuses or s.date_range))
@@ -793,8 +1021,8 @@ def _analyse_letters(s: Scope) -> None:
     if not s.number:
         # "nota dinas 018", "surat nomor 405": the leading part of a number. A count ("10 surat
         # terakhir") or a day ("surat masuk 12 mei") is not one.
-        m = re.search(r"\b(?:nota\s+dinas|nomor)\s+(\d{2,4})\b(?!\s*(?:surat|buah|lembar|terakhir|terbaru|pertama|"
-                      r"hari|bulan|tahun|" + _MONTH_ALT + r")\b)", text)
+        m = re.search(r"\b(?:nota\s+dinas|nomor|no|surat\s+(?:masuk|keluar))\s+(?:nomor\s+|no\s+)?(\d{2,4})\b"
+                      r"(?!\s*(?:surat|buah|lembar|terakhir|terbaru|pertama|hari|bulan|tahun|" + _MONTH_ALT + r")\b)", text)
         if m and not _YEAR_RE.fullmatch(m.group(1)):
             s.number_prefix = m.group(1)
     if _LETTER_OPEN_RE.search(text):
@@ -854,13 +1082,41 @@ def _analyse_letters(s: Scope) -> None:
     for key, pattern in (("pengirim", r"\b(pengirim\w*|dari\s+siapa|siapa\s+yang\s+mengirim)\b"),
                          ("sifat_surat", r"\bsifat\w*\b"), ("tanggal", r"\b(tanggal\w*|kapan)\b"),
                          ("status", r"\bstatus\w*\b"), ("tujuan", r"\b(tujuan\w*|kepada\s+siapa|ke\s+mana)\b"),
-                         ("perihal", r"\b(perihal\w*|tentang\s+apa)\b"), ("nomor_agenda", r"\bagenda\b")):
+                         ("perihal", r"\b(perihal\w*|tentang\s+apa)\b"), ("nomor_agenda", r"\bagenda\b"),
+                         ("batas_waktu", r"\b(batas\s+waktu\w*|tenggat\w*|deadline\w*|jatuh\s+tempo)\b"),
+                         ("penandatangan", r"\b(penandatangan\w*|ditandatangani\s+oleh|siapa\s+yang\s+(?:menandatangani|"
+                                           r"tanda\s+tangan)|yang\s+tanda\s+tangan|tanda\s+tangan(?:nya)?\s+siapa)\b"),
+                         ("tembusan", r"\btembusan\w*\b"), ("lampiran", r"\blampiran\w*\b"),
+                         ("tanggal_terbit", r"\b(tanggal\s+terbit|kapan\s+(?:di)?terbit\w*|diterbitkan\s+(?:kapan|tanggal))\b")):
         if re.search(pattern, text):
             s.asked.append(key)
+    if "tanggal_terbit" in s.asked and "tanggal" in s.asked:
+        s.asked.remove("tanggal")
+    if "batas_waktu" in s.asked and "tanggal" in s.asked and not re.search(r"\btanggal\s+(?:surat|masuk|kirim)", text):
+        s.asked.remove("tanggal")
+
+    # "Sudah di-acc belum?", "apakah sudah selesai?": the status is what is asked about the
+    # letter, not a filter that would hide it when the answer is "not yet".
+    status_question = bool(re.search(
+        r"\b(?:sudah|udah|telah)\b[^?]{0,40}\b(?:belum|blm|atau\s+belum)\b|\b(?:apakah|apa)\s+(?:sudah|telah|masih)\b|"
+        r"\bsudah\b[^?]{0,40}\b(?:ya|kah)\s*\?|\b(?:sudah|masih)\b[^?]{0,40}\?$", text))
+    s.confirm = bool(re.search(r"\b(?:kan|bukan|betul|benar|bener|ya\s+kan|iya\s+kan)\s*\??\s*(?:$|[.!?]|tolong|mohon|sebutkan)",
+                               text) or re.search(r"^\s*(?:apakah\s+)?(?:benar|betul|bener)\s+(?:bahwa|kalau|surat)\b", text))
     _subject_words(s)
+    identified = bool(s.number or s.agenda or s.sender or s.recipient or s.hard_tokens or s.soft_tokens or s.number_prefix)
+    if status_question and identified and (s.letter_statuses or s.letter_open):
+        s.status_claim = list(s.letter_statuses) or ["open"]
+        s.letter_statuses, s.letter_open = [], False
+        if "status" not in s.asked:
+            s.asked.append("status")
+    s.wants_disposition = bool(not s.assigned_to_me and re.search(r"(?<!di)\bdisposisi(?:nya)?\b", text))
+    if s.wants_disposition:
+        s.letter_statuses = [st for st in s.letter_statuses if st != "assigned"]
+    s.wants_history = bool(re.search(r"\b(riwayat\s+status|histori\w*\s+status|riwayat\s+(?:surat|persetujuan|perubahan)|"
+                                     r"jejak\s+status|perubahan\s+status)\b", text))
     s.hard = bool(s.number or s.agenda or s.letter_open or s.letter_statuses or s.assigned_to_me
                   or s.wants_assignee or s.assignee_tokens or s.sender or s.recipient or s.sifat or s.date_range
-                  or s.hard_tokens or s.uncertain)
+                  or s.hard_tokens or s.uncertain or s.wants_disposition or s.wants_history)
     s.specific = bool(s.hard or s.number_prefix or s.soft_tokens)
 
 
@@ -902,7 +1158,14 @@ def _analyse_assignment(s: Scope) -> None:
         if shown[0].isupper() and len(raw) >= 3 and raw not in _KNOWN and raw not in _NOT_A_PLACE and (
                 position > 0 or (len(cased_words) > 1 and cased_words[1][0].isupper())):
             guesses.append(_token(raw))
-    s.soft_tokens = [t for t in dict.fromkeys(_keywords(guesses)) if t and t not in s.place_tokens][:4]
+    s.soft_tokens = [t for t in dict.fromkeys(_keywords(guesses))
+                     if t and t not in s.place_tokens and t not in s.unit_tokens][:4]
+    if not s.number:
+        # "surat tugas 089": the leading part of an assignment letter's number.
+        m = re.search(r"\bsurat\s+tugas\s+(?:nomor\s+|no\s+)?(\d{2,4})\b(?!\s*(?:orang|hari|bulan|tahun|buah)\b)", text)
+        if m and not _YEAR_RE.fullmatch(m.group(1)):
+            s.number_prefix = m.group(1)
+            s.soft_tokens = [t for t in s.soft_tokens if t != m.group(1)]
     s.mine = bool(re.search(
         r"\bsaya\s+(?:ikuti|laksanakan|jalani|ikut|terlibat|berangkat|ditugaskan|menjadi\s+pelaksana)\b|"
         r"\b(?:melibatkan|menugaskan|untuk|atas\s+nama)\s+saya\b|\b(?:surat\s+tugas|penugasan)\s+saya\b", text))
@@ -916,11 +1179,16 @@ def _analyse_assignment(s: Scope) -> None:
                          ("pelaksana", r"\b(siapa|pelaksana(?:nya)?|peserta|personel|tim(?:nya)?)\b"),
                          ("akun", r"\b(dibebankan|beban\s+anggaran\w*|akun|anggaran(?:nya)?|biaya(?:nya)?|dibiayai)\b"),
                          ("maksud", r"\b(maksud\w*|tujuan(?:nya)?|untuk\s+apa|dalam\s+rangka|keperluan\w*|agenda(?:nya)?)\b"),
-                         ("peran", r"\b(peran\w*|sebagai\s+apa|jabatan\s+dalam\s+tim)\b")):
+                         ("peran", r"\b(peran\w*|sebagai\s+apa|jabatan\s+dalam\s+tim)\b"),
+                         ("penandatangan", r"\b(penandatangan\w*|ditandatangani\s+oleh|siapa\b[^?]{0,30}\b(?:menandatangani|"
+                                           r"tanda\s+tangan)|yang\s+tanda\s+tangan|tanda\s+tangan(?:nya)?\s+siapa)\b")):
         if re.search(pattern, text):
             s.asked.append(key)
-    s.hard = bool(s.place_tokens or s.wants_basis or s.number or s.date_range or s.team_role or s.year
-                  or s.mine or s.wants == "count")
+    if "penandatangan" in s.asked and "pelaksana" in s.asked and not re.search(
+            r"\b(pelaksana\w*|peserta|personel|tim(?:nya)?)\b", text):
+        s.asked.remove("pelaksana")  # "siapa yang menandatangani": the signatory, not the team
+    s.hard = bool(s.place_tokens or s.wants_basis or s.number or s.number_prefix or s.date_range or s.team_role
+                  or s.year or s.mine or s.unit_tokens or s.wants == "count")
     s.specific = bool(s.hard or s.soft_tokens)
 
 
@@ -968,6 +1236,15 @@ def _analyse_archive(s: Scope) -> None:
         # "dokumen SK Tim Monitoring ...": the words after the document word may be its title.
         m = re.search(r"\b(?:dokumen(?:\s+arsip)?|arsip)\s+((?:[A-ZÀ-Ý0-9][\w.\-]*\s*){2,7})", _NUMBER_RE.sub(" ", s.cased)) \
             or _TITLED_DOC_RE.search(_NUMBER_RE.sub(" ", s.cased))
+        if not m:
+            # In lower case: the words after a document word or type, when one of them is not vocabulary.
+            low = re.search(r"\b(?:dokumen(?:\s+arsip)?|arsip|sk|sop|berita\s+acara|laporan|keputusan|pedoman|juknis)\s+"
+                            r"((?:[a-z0-9&\-]+\s*){1,8})", _NUMBER_RE.sub(" ", text))
+            if low:
+                words = _take_words(low.group(1), _SUBJECT_STOP | _TITLE_FIELD_STOP, limit=7)
+                prefix = re.match(r"(sk|sop|berita\s+acara|laporan|keputusan|pedoman|juknis)\b", low.group(0))
+                if len(words) >= 2 and (prefix or any(w not in _KNOWN and not w.isdigit() for w in words)):
+                    s.soft_tokens = ([_token(prefix.group(1).split()[0])] if prefix else []) + words[:6]
         if m:
             words = [w for w in (_token(w) for w in m.group(1).split())
                      if len(w) >= 2 and w not in _STOP_AFTER_NAME and w not in {"sesuai", "atas"}]
@@ -983,14 +1260,47 @@ def _analyse_archive(s: Scope) -> None:
                          ("hak_akses", r"\b(hak\s+akses(?:nya)?|tingkat\s+akses(?:nya)?)\s*(?:apa|dokumen|arsip|\?|$)"),
                          ("status_retensi", r"\b(status\s+retensi\w*|retensinya)\b"),
                          ("nomor_dokumen", r"\bnomor(?:nya)?\s+dokumen(?:nya)?\b|\bnomornya\b|"
-                                           r"\b(?:berapa|apa)\s+nomor(?:nya)?\b(?!\s+(?:formulir|agenda|surat|telepon|hp)\b)"),
+                                           r"\b(?:berapa|apa)\s+nomor(?:nya)?\b(?!\s+(?:formulir|agenda|surat|telepon|hp|berkas)\w*\b)"),
+                         ("lokasi_fisik", r"\b(lokasi\s+fisik\w*|lokasi\s+(?:penyimpanan|simpan)\w*|tempat\s+(?:penyimpanan|simpan)\w*|"
+                                          r"disimpan\s+di\s*(?:mana|lemari|rak|ruang)|di\s*mana\b[^?]{0,40}\bdisimpan|"
+                                          r"lemari\s+(?:mana|apa)|rak\s+(?:mana|apa))\b"),
+                         ("nomor_berkas", r"\b(?:nomor|no|kode)\s+berkas\w*\b|\bberkas(?:nya)?\s+(?:nomor|no)\b"),
+                         ("pengunggah", r"\b(pengunggah|penginput|siapa\b[^?]{0,40}\b(?:meng)?(?:unggah|upload|input|arsipkan|"
+                                        r"catat|rekam)\w*|(?:diunggah|diupload|diinput|diarsipkan)\s+oleh\s+siapa)\b"),
+                         ("tanggal_retensi_aktif", r"\b(retensi\s+aktif\w*\s+(?:berakhir|habis|sampai|selesai|hingga)|"
+                                                   r"(?:akhir|batas|habis)\w*\s+(?:masa\s+)?retensi\s+aktif|kapan\b[^?]{0,40}\bretensi\s+aktif|"
+                                                   r"jatuh\s+tempo\s+retensi|kapan\b[^?]{0,40}\b(?:menjadi\s+)?inaktif)\b"),
+                         ("tanggal_retensi_inaktif", r"\b(retensi\s+inaktif\w*\s+(?:berakhir|habis|sampai|selesai|hingga)|"
+                                                     r"(?:akhir|batas|habis)\w*\s+(?:masa\s+)?retensi\s+inaktif|"
+                                                     r"kapan\b[^?]{0,40}\b(?:boleh\s+)?(?:dimusnahkan|disusutkan|musnah))\b"),
+                         ("event", r"\b(event|acara|kegiatan)\s*(?:nya)?\s*(?:apa|terkait)\b"),
+                         ("versi_dokumen", r"\bversi(?:\s+dokumen)?(?:nya)?\b"),
                          ("tanggal_dokumen", r"\b(tanggal\w*|kapan)\b")):
+        if key == "tanggal_dokumen" and any(k in s.asked for k in ("tanggal_retensi_aktif", "tanggal_retensi_inaktif")):
+            continue
         if re.search(pattern, text) and not (key == "nomor_dokumen" and s.number) \
                 and not (key == "tanggal_dokumen" and s.date_range) \
                 and not (key == "status_retensi" and s.retention):
             s.asked.append(key)
+    # The person who entered or uploaded the documents ("arsip yang diinput Siti").
+    m = re.search(r"\b(?:diinput|diinputkan|diunggah|diupload|diarsipkan|dimasukkan|dicatat|ditambahkan|direkam|"
+                  r"diupload)\s+(?:oleh\s+|sama\s+|ama\s+)?((?:[a-zà-ÿ.]+\s*){1,4})", text)
+    if m:
+        names: List[str] = []
+        for raw in m.group(1).split():
+            word = raw.strip(".")
+            if word in _HONORIFICS and not names:
+                continue
+            if word in _KNOWN or word in _PARTY_STOP or word in _NAME_STOP or len(word) < 3:
+                break
+            names.append(_token(word))
+        if names:
+            s.uploader_tokens = names[:3]
+            s.soft_tokens = [t for t in s.soft_tokens if t not in names]
+            if s.unit_tokens == [] and s.uncertain and not (s.own_unit):
+                pass
     s.hard = bool(s.number or s.category_tokens or s.access_levels or s.retention or s.vital or s.legal_hold
-                  or s.class_code or s.date_range or s.hard_tokens or s.uncertain
+                  or s.class_code or s.date_range or s.hard_tokens or s.uncertain or s.uploader_tokens
                   or (s.newest and re.search(r"\bpaling\b|\bterlama\b|\btertua\b", text)))
     s.specific = bool(s.hard or s.soft_tokens)
 
@@ -1125,7 +1435,83 @@ async def answer(message: str, *, user=None, history=None) -> Optional[Dict[str,
         return await _answer_employee(scope, user)
     if scope.domain == "classification":
         return await _answer_classification(scope, user)
+    if scope.domain == "letter_type":
+        return await _answer_letter_type(scope, user)
+    if scope.domain == "unstored":
+        what = scope.unstored[0] if scope.unstored else "tersebut"
+        return {"text": (f"Data {what} tidak tersimpan di sistem PTP-KPU, sehingga tidak dapat disampaikan. Sistem hanya "
+                         "mencatat surat (termasuk undangan beserta tanggal dan tempat kegiatannya), surat tugas dan "
+                         "pelaksananya, arsip, pegawai, serta anggaran; kehadiran peserta kegiatan tidak dicatat."),
+                "used_database": False}
     return None
+
+
+_LETTER_TYPE_WORDS = {"nota dinas": "nd", "surat dinas": "sd", "surat tugas": "st", "surat undangan": "und",
+                      "undangan": "und", "keputusan": "kpt", "keputusan kpu": "kpt", "surat keputusan": "kpt"}
+
+
+async def _answer_letter_type(s: Scope, user) -> Optional[Dict[str, Any]]:
+    """The numbering format of a letter type, and the last number used where one is recorded."""
+    kq = _kq()
+    cond = ""
+    if s.letter_type:
+        word = " ".join(s.letter_type.lower().split())
+        code = _LETTER_TYPE_WORDS.get(word, word)
+        name = " ".join(_token(w) for w in word.split() if _token(w))
+        cond = f"WHERE LOWER(j.kode_jenis) = '{_token(code)}' OR LOWER(j.nama_jenis) LIKE '%{name}%'"
+    res = await kq._run_rows(
+        "SELECT j.id_jenis_surat, j.kode_jenis, j.nama_jenis, COALESCE(j.format_nomor, '-') AS format_nomor "
+        f"FROM jenis_surat j {cond} ORDER BY j.nama_jenis ASC LIMIT 20", user=user)
+    if not res["ok"]:
+        return None
+    if not res["rows"]:
+        return {"text": f"Tidak ditemukan jenis surat {s.letter_type or ''} di sistem ({_ACCESS_NOTE}).".replace("  ", " "),
+                "used_database": True}
+    lines: List[str] = []
+    for r in res["rows"]:
+        lines.append(f"Format penomoran **{kq._escape_md(r.get('nama_jenis'))}** (kode {kq._escape_md(r.get('kode_jenis'))}): "
+                     f"`{r.get('format_nomor')}`.")
+    if len(res["rows"]) == 1:
+        lines += ["", "Bagian dalam kurung kurawal diisi otomatis: {nomor_urut} = nomor urut surat jenis ini, "
+                      "{kode_bagian} = kode bagian pembuat, {kode_klasifikasi} = kode klasifikasi arsip, "
+                      "{bulan_romawi} = bulan dalam angka Romawi, {tahun} = tahun surat."]
+    format_lines = lines
+    lines = []
+    if re.search(r"\b(nomor\s+urut\s+terakhir|nomor\s+terakhir|urutan\s+nomor)\b", s.text):
+        ids = [str(r.get("id_jenis_surat")) for r in res["rows"] if str(r.get("id_jenis_surat") or "").isdigit()]
+        from app.core.auth import is_admin
+        # The numbering counters are not filtered by the permission layer: a user who is not an
+        # administrator sees only the counter of their own unit.
+        own = "" if is_admin(user) else (f" AND q.id_bagian = {int(user.id_bagian)}"
+                                         if getattr(user, "id_bagian", None) is not None else " AND 1 = 0")
+        year_sql = f" AND q.tahun = {s.year}" if s.year else ""
+        seq = await kq._run_rows(
+            "SELECT q.tahun, COALESCE(b.nama_bagian, '-') AS nama_bagian, q.last_number FROM penomoran_sequence q "
+            f"LEFT JOIN bagian b ON b.id_bagian = q.id_bagian WHERE q.id_jenis_surat IN ({', '.join(ids) or '0'}){own}{year_sql} "
+            "ORDER BY q.tahun DESC LIMIT 20", user=user)
+        if seq["ok"] and seq["rows"]:
+            lines += ["", "Nomor urut terakhir yang tercatat:"] + [
+                f"- {kq._escape_md(q.get('tahun'))}, {kq._escape_md(q.get('nama_bagian'))}: **{kq._escape_md(q.get('last_number'))}**"
+                for q in seq["rows"]]
+        elif seq["ok"]:
+            # No counter is kept: the highest number among the issued letters of this type is the last one used.
+            issued = await kq._run_rows(
+                "SELECT k.tahun, MAX(k.nomor_urut) AS nomor_urut_terakhir, COUNT(*) AS jumlah FROM surat_keluar k "
+                f"WHERE k.id_jenis_surat IN ({', '.join(ids) or '0'})"
+                + (f" AND k.tahun = {s.year}" if s.year else "") + " GROUP BY k.tahun ORDER BY k.tahun DESC LIMIT 5",
+                user=user)
+            if issued["ok"] and issued["rows"]:
+                lines += ["", f"Nomor urut terakhir menurut surat keluar yang tercatat ({_ACCESS_NOTE}):"] + [
+                    f"- Tahun {kq._escape_md(q.get('tahun'))}: **{kq._escape_md(q.get('nomor_urut_terakhir'))}** "
+                    f"({kq._escape_md(q.get('jumlah'))} surat)" for q in issued["rows"]]
+            else:
+                lines += ["", "Belum ada nomor urut yang tercatat untuk jenis surat ini"
+                          + (f" pada tahun {s.year}" if s.year else "") + f" ({_ACCESS_NOTE})."]
+    if lines:
+        lines = [line for line in lines if line != ""] + [""] + format_lines
+    else:
+        lines = format_lines
+    return {"text": "\n".join(lines), "used_database": True}
 
 
 async def answer_for_accounts(codes: Sequence[str], message: str, *, user=None, history=None) -> Optional[Dict[str, Any]]:
@@ -1165,6 +1551,7 @@ def _budget_filters(s: Scope, user, account: str = "a", unit: str = "b") -> List
             "(" + " AND ".join(_like_all(f"{account}.nama_akun", group)) + ")" for group in s.account_groups) + ")")
     if s.account_class in _EXPENDITURE_CLASS:
         conds.append(f"{account}.kode_akun LIKE '{_EXPENDITURE_CLASS[s.account_class]}%'")
+    conds += _like_all(f"{account}.program", s.program_tokens)
     conds += _like_all(f"{unit}.nama_bagian", s.unit_tokens)
     if s.own_unit:
         own = getattr(user, "id_bagian", None)
@@ -1178,6 +1565,8 @@ def _scope_words(s: Scope) -> str:
         parts.append("akun " + ", ".join(s.account_codes))
     if s.account_class in _EXPENDITURE_CLASS:
         parts.append(f"akun belanja {s.account_class} (kode {_EXPENDITURE_CLASS[s.account_class]}xxxx)")
+    if s.program_tokens:
+        parts.append("program \"" + " ".join(s.program_tokens) + "\"")
     if s.account_tokens:
         parts.append("akun \"" + " ".join(s.account_tokens) + "\"")
     if s.account_groups:
@@ -1217,9 +1606,23 @@ def _measure_columns(asked: Sequence[str]) -> List[str]:
 
 async def _answer_budget(s: Scope, message: str, user, history) -> Optional[Dict[str, Any]]:
     kq = _kq()
+    if s.tx_number:
+        # One transaction named by its document number: its own fields, whatever the year.
+        return await _answer_transaction_record(s, user)
     year, available_years = await kq._resolve_tahun_context(s.plain or s.text, history, user)
     if year is None:
         return None
+    if s.without_realisation or s.without_transactions:
+        return await _answer_without_realisation(s, year, user)
+    if s.budget_fields and not s.ranking:
+        fields = await _answer_budget_fields(s, year, user)
+        if fields is None or not (s.metrics and not s.wants_transactions and not s.wants_revisions):
+            return fields
+        # Figures were asked as well: they follow the fields.
+        rest = await _answer_budget(replace(s, budget_fields=[]), message, user, history)
+        if rest and rest.get("text"):
+            fields["text"] += "\n\n" + rest["text"]
+        return fields
     if s.wants_revisions and not s.wants_transactions:
         return await _answer_revisions(s, year, user)
     if s.wants_transactions:
@@ -1231,7 +1634,13 @@ async def _answer_budget(s: Scope, message: str, user, history) -> Optional[Dict
     realised = "COALESCE(rv.total_realisasi, 0)"
     rank_expr, rank_word, rank_key, rank_measure = (f"{realised} * 100.0 / p.pagu_aktif", "persentase serapan",
                                                     "serapan", "serapan")
-    if s.ranking and "serapan" not in s.metrics:
+    if s.rank_quarter:
+        chosen = s.quarters
+        rank_expr = " + ".join(f"COALESCE(p.rpd_triwulan_{q}, 0)" for q in chosen)
+        rank_word = "target RPD Triwulan " + (" s.d. ".join(_QUARTER_NAMES[q - 1] for q in (chosen[0], chosen[-1]))
+                                               if len(chosen) > 1 else _QUARTER_NAMES[chosen[0] - 1])
+        rank_key, rank_measure = "rpd_sel", "rpd"
+    elif s.ranking and "serapan" not in s.metrics:
         if "sisa" in s.metrics:
             rank_expr, rank_word, rank_key, rank_measure = (
                 f"(p.pagu_aktif - COALESCE(p.pagu_blokir, 0) - {realised})", "sisa anggaran efektif", "sisa", "sisa")
@@ -1246,6 +1655,7 @@ async def _answer_budget(s: Scope, message: str, user, history) -> Optional[Dict
     conds = [f"p.tahun = {year}"] + _budget_filters(s, user)
     if s.ranking and rank_key == "serapan":
         conds.append("p.pagu_aktif > 0")
+    period_sql, period_words = _period(s, year)
     order = (f"ORDER BY {rank_expr} {'DESC' if s.ranking == 'max' else 'ASC'}, a.kode_akun ASC"
              if s.ranking else "ORDER BY a.kode_akun ASC")
     joins = (
@@ -1253,7 +1663,7 @@ async def _answer_budget(s: Scope, message: str, user, history) -> Optional[Dict
         "JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran "
         "LEFT JOIN bagian b ON b.id_bagian = a.id_bagian "
         "LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran "
-        f"WHERE status = 'verified' AND tahun = {year} GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu "
+        f"WHERE status = 'verified' AND tahun = {year}{period_sql} GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu "
         f"WHERE {' AND '.join(conds)}")
     fetched = await _fetch(
         f"SELECT {year} AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, "
@@ -1267,7 +1677,7 @@ async def _answer_budget(s: Scope, message: str, user, history) -> Optional[Dict
     if fetched is None:
         return None
     rows, more = fetched
-    label = f"Tahun Anggaran {year}"
+    label = f"Tahun Anggaran {year}" + (f", {period_words}" if period_words else "")
     if not rows:
         if s.account_inferred and not s.account_codes:
             return None  # the account name was a guess from the wording: the reading may be wrong
@@ -1285,6 +1695,8 @@ async def _answer_budget(s: Scope, message: str, user, history) -> Optional[Dict
             "serapan": (real * 100 / aktif) if aktif > 0 else Decimal("0"),
             "rpd": [num(r.get(f"rpd_tw{i}")) for i in range(1, 5)] if with_plan else [],
         })
+        if with_plan:
+            facts[-1]["rpd_sel"] = sum((facts[-1]["rpd"][q - 1] for q in (s.quarters or [1, 2, 3, 4])), Decimal("0"))
 
     def pct(numerator: Decimal, denominator: Decimal) -> str:
         return kq._fmt_percent(numerator, denominator)
@@ -1339,10 +1751,11 @@ async def _answer_budget(s: Scope, message: str, user, history) -> Optional[Dict
         best = [f for f in facts if f[rank_key] == facts[0][rank_key]]
 
         def shown(f: Dict[str, Any]) -> str:
+            owner = f", dikelola **{kq._escape_md(f['bagian'])}**"
             if rank_key == "serapan":
-                return (f"**{describe(f)}**: realisasi terverifikasi {rp(f['real'])} dari pagu aktif {rp(f['aktif'])}, yaitu "
-                        f"**{pct(f['real'], f['aktif'])}** dari pagu aktif ({pct(f['real'], f['efektif'])} dari pagu efektif)")
-            return f"**{describe(f)}**: **{rp(f[rank_key])}**"
+                return (f"**{describe(f)}**{owner}: realisasi terverifikasi {rp(f['real'])} dari pagu aktif {rp(f['aktif'])}, "
+                        f"yaitu **{pct(f['real'], f['aktif'])}** dari pagu aktif ({pct(f['real'], f['efektif'])} dari pagu efektif)")
+            return f"**{describe(f)}**{owner}: **{rp(f[rank_key])}**"
 
         narrowed = _scope_words(s)
         among = (f"pada {label}, di antara {'seluruh' if more else len(facts)} akun "
@@ -1352,7 +1765,13 @@ async def _answer_budget(s: Scope, message: str, user, history) -> Optional[Dict
         else:
             lines += [f"Terdapat {len(best)} akun dengan {rank_word} {which} yang sama {among} yaitu:", ""]
             lines += [f"- {shown(f)}" for f in best] + [""]
-        lines += table(facts[:max(3, len(best))], _measure_columns([rank_measure]))
+        # "urutkan": the whole order was asked for, not only the top.
+        shown_count = len(facts) if re.search(r"\b(urut\w*|peringkat\w*|ranking\w*|semua\s+akun)\b", s.text) \
+            else max(3, len(best))
+        if rank_key == "rpd_sel":
+            lines += table(facts[:shown_count], [], s.quarters)
+        else:
+            lines += table(facts[:shown_count], _measure_columns([rank_measure]))
         return {"text": "\n".join(lines), "used_database": True}
 
     if len(facts) == 1:
@@ -1536,7 +1955,8 @@ async def _answer_transactions(s: Scope, year: int, user) -> Optional[Dict[str, 
     kq = _kq()
     statuses = list(s.tx_statuses)
     assumed = False
-    if not statuses and not s.all_statuses and not re.search(r"\btransaksi\b", s.text):
+    if not statuses and not s.all_statuses and not re.search(r"\btransaksi\b", s.text) \
+            and not (s.tx_mechanisms or s.tx_pay_docs or s.tx_person):
         # "realisasi bulan April" without a status means realised spending: verified transactions.
         statuses, assumed = ["verified"], True
     date_range, date_label = s.date_range, s.date_label
@@ -1553,9 +1973,36 @@ async def _answer_transactions(s: Scope, year: int, user) -> Optional[Dict[str, 
         conds.append(f"r.status IN ({_in_list(statuses)})")
     if date_range:
         conds.append(f"r.tanggal_transaksi >= '{date_range[0]}' AND r.tanggal_transaksi <= '{date_range[1]}'")
+    extra_words: List[str] = []
+    if s.tx_mechanisms:
+        if s.tx_mechanisms_negated:
+            conds.append(f"(r.mekanisme_bayar IS NULL OR UPPER(r.mekanisme_bayar) NOT IN ({_in_list(s.tx_mechanisms)}))")
+            extra_words.append("dengan mekanisme bayar selain " + " dan ".join(s.tx_mechanisms))
+        else:
+            conds.append(f"UPPER(r.mekanisme_bayar) IN ({_in_list(s.tx_mechanisms)})")
+            extra_words.append("dengan mekanisme bayar " + " atau ".join(s.tx_mechanisms))
+    if s.tx_pay_docs:
+        docs = _in_list([d.lower() for d in s.tx_pay_docs])
+        if s.tx_pay_docs_negated:
+            conds.append(f"(r.jenis_dokumen_bayar IS NULL OR LOWER(r.jenis_dokumen_bayar) NOT IN ({docs}))")
+            extra_words.append("dengan dokumen bayar selain " + " dan ".join(s.tx_pay_docs))
+        else:
+            conds.append(f"LOWER(r.jenis_dokumen_bayar) IN ({docs})")
+            extra_words.append("dengan dokumen bayar " + " atau ".join(s.tx_pay_docs))
+    if s.tx_person:
+        role, names = s.tx_person
+        known = await _count("FROM pegawai pg WHERE " + " AND ".join(_like_all("pg.nama", names)), user)
+        if known is None or int(kq._parse_number(known.get("jumlah"))) == 0:
+            return None  # the words are not the name of anyone on record: the reading may be wrong
+        column = "r.id_verifier" if role == "verifier" else "r.id_pegawai"
+        conds.append(f"{column} IN (SELECT pg.id_pegawai FROM pegawai pg WHERE "
+                     + " AND ".join(_like_all("pg.nama", names)) + ")")
+        extra_words.append(("diverifikasi oleh " if role == "verifier" else "diinput oleh ")
+                           + " ".join(n.capitalize() for n in names))
     where = " AND ".join(conds)
     joins = ("FROM realisasi_anggaran r JOIN akun_anggaran a ON a.id_akun_anggaran = r.id_akun_anggaran "
              f"LEFT JOIN bagian b ON b.id_bagian = a.id_bagian WHERE {where}")
+    show_payment = bool(s.tx_mechanisms or s.tx_pay_docs or re.search(r"\b(mekanisme|dokumen\s+bayar)\b", s.text))
     totals = await kq._run_rows(
         f"SELECT {year} AS tahun_anggaran, r.status, COUNT(*) AS jumlah_transaksi, "
         f"COALESCE(SUM(r.jumlah_realisasi), 0) AS total_nilai {joins} GROUP BY r.status ORDER BY r.status ASC LIMIT 10",
@@ -1566,7 +2013,7 @@ async def _answer_transactions(s: Scope, year: int, user) -> Optional[Dict[str, 
     label = f"Tahun Anggaran {year}" + (f", {date_label}" if date_label else "")
     described = " ".join(part for part in (
         ("berstatus " + ", ".join(_TX_LABEL[st] for st in statuses)) if statuses else "(semua status)",
-        f"untuk {scope_words}" if scope_words else "") if part)
+        f"untuk {scope_words}" if scope_words else "", " ".join(extra_words)) if part)
     if not totals["rows"]:
         if s.account_inferred and not s.account_codes:
             return None
@@ -1578,7 +2025,8 @@ async def _answer_transactions(s: Scope, year: int, user) -> Optional[Dict[str, 
              else "r.tanggal_transaksi DESC, r.id_realisasi DESC")
     fetched = await _fetch(
         "SELECT r.nomor_dokumen, r.tanggal_transaksi, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, "
-        f"r.uraian_kegiatan, r.jumlah_realisasi, r.status {joins} ORDER BY {order}", user)
+        "r.uraian_kegiatan, r.jumlah_realisasi, r.status, COALESCE(r.mekanisme_bayar, '-') AS mekanisme_bayar, "
+        f"COALESCE(r.jenis_dokumen_bayar, '-') AS jenis_dokumen_bayar {joins} ORDER BY {order}", user)
     if fetched is None:
         return None
     rows, _more = fetched
@@ -1605,15 +2053,23 @@ async def _answer_transactions(s: Scope, year: int, user) -> Optional[Dict[str, 
             lines += [""] + [
                 f"- {_TX_LABEL.get((r.get('status') or '').lower(), r.get('status'))}: {r.get('jumlah_transaksi')} transaksi, "
                 f"{kq._fmt_rupiah(kq._parse_number(r.get('total_nilai')))}" for r in totals["rows"]]
-    lines += ["", "| No. Dokumen | Tanggal | Akun | Bagian | Uraian | Jumlah | Status |",
-              "| --- | --- | --- | --- | --- | ---: | --- |"]
+    if not s.ranking and count <= 8 and rows and (s.tx_mechanisms or s.tx_pay_docs or s.tx_person or s.tx_excluded):
+        # A short filtered list is named in the answer itself, not only in the table.
+        lines += ["", "Nomor dokumennya: " + ", ".join(
+            f"**{kq._escape_md(r.get('nomor_dokumen'))}** ({kq._fmt_rupiah(kq._parse_number(r.get('jumlah_realisasi')))})"
+            for r in rows) + "."]
+    lines += ["", "| No. Dokumen | Tanggal | Akun | Bagian | Uraian | Jumlah | Status |"
+              + (" Mekanisme | Dokumen Bayar |" if show_payment else ""),
+              "| --- | --- | --- | --- | --- | ---: | --- |" + (" --- | --- |" if show_payment else "")]
     for r in rows:
         status = (r.get("status") or "").lower()
         lines.append(
             f"| {kq._escape_md(r.get('nomor_dokumen'))} | {kq._escape_md(r.get('tanggal_transaksi'))} | "
             f"{kq._escape_md(r.get('kode_akun'))} {kq._escape_md(r.get('nama_akun'))} | {kq._escape_md(r.get('nama_bagian'))} | "
             f"{kq._escape_md(r.get('uraian_kegiatan'))[:70]} | {kq._fmt_rupiah(kq._parse_number(r.get('jumlah_realisasi')))} | "
-            f"{_TX_LABEL.get(status, status)} |")
+            f"{_TX_LABEL.get(status, status)} |"
+            + (f" {kq._escape_md(r.get('mekanisme_bayar'))} | {kq._escape_md(r.get('jenis_dokumen_bayar'))} |"
+               if show_payment else ""))
     if count > len(rows) and not s.ranking:
         lines += ["", f"*Tabel menampilkan {len(rows)} dari {count} transaksi; jumlah dan total di atas mencakup semuanya.*"]
     return {"text": "\n".join(lines), "used_database": True}
@@ -1670,6 +2126,275 @@ async def _answer_revisions(s: Scope, year: int, user) -> Optional[Dict[str, Any
     return {"text": "\n".join(lines), "used_database": True}
 
 
+# --- one transaction, fields of the ceiling, accounts without realisation ----
+
+_TX_RECORD_FROM = (
+    "FROM realisasi_anggaran r JOIN akun_anggaran a ON a.id_akun_anggaran = r.id_akun_anggaran "
+    "LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN pegawai pi ON pi.id_pegawai = r.id_pegawai "
+    "LEFT JOIN pegawai pv ON pv.id_pegawai = r.id_verifier")
+# field key -> (column alias in the query, label, words that ask for it)
+_TX_RECORD_FIELDS = (
+    ("diverifikasi_oleh", "diverifikasi oleh",
+     r"\b(verifikator\w*|siapa\b[^?]{0,40}\b(?:mem)?verifikasi\w*|diverifikasi\s+oleh|yang\s+(?:mem)?verifikasi\w*|"
+     r"disahkan\s+oleh)\b"),
+    ("verified_at", "waktu verifikasi",
+     r"\b(kapan\b[^?]{0,50}\b(?:di)?verifikasi\w*|tanggal\s+(?:di)?verifikasi\w*|waktu\s+verifikasi|"
+     r"diverifikasi\s+(?:pada|tanggal|kapan)|verifikasi(?:nya)?\s+(?:kapan|tanggal|tgl))\b"),
+    ("diinput_oleh", "diinput oleh",
+     r"\b(siapa\b[^?]{0,40}\b(?:meng)?input\w*|diinput\s+oleh|penginput|yang\s+(?:meng)?input\w*|"
+     r"siapa\b[^?]{0,30}\b(?:mengajukan|membuat|mencatat))\b"),
+    ("mekanisme_bayar", "mekanisme bayar", r"\b(mekanisme\w*|cara\s+(?:pem)?bayar\w*|metode\s+(?:pem)?bayar\w*)\b"),
+    ("jenis_dokumen_bayar", "jenis dokumen bayar", r"\b(jenis\s+dokumen|dokumen\s+(?:bayar|pembayaran)\w*)\b"),
+    ("nomor_sp2d", "nomor SP2D", r"\b(?:nomor|no)\s+sp2d\b"),
+    ("penerima_pembayaran", "penerima pembayaran",
+     r"\b(penerima(?:\s+pembayaran)?|dibayarkan\s+(?:kepada|ke)|dibayar\s+(?:kepada|ke))\b"),
+    ("potongan_pajak", "potongan pajak", r"\b(potongan(?:\s+pajak)?|pajak(?:nya)?|pph|ppn)\b"),
+    ("catatan_verifikasi", "catatan verifikasi",
+     r"\b(catatan(?:\s+verifikasi)?|alasan\s+(?:di)?tolak\w*|kenapa\b[^?]{0,30}\bditolak|alasan\s+penolakan|"
+     r"alasan\s+dikembalikan)\b"),
+    ("periode", "periode", r"\bperiode\b"),
+    ("tanggal_transaksi", "tanggal transaksi", r"\b(tanggal\s+transaksi|tgl\s+transaksi)\b"),
+    ("jumlah_realisasi", "nilai", r"\b(berapa\s+(?:nilai|jumlah|nominal|rupiah)|nilai(?:nya)?|nominal(?:nya)?)\b"),
+    ("status", "status", r"\bstatus\w*\b"),
+    ("akun", "akun", r"\b(akun\s+(?:apa|mana)|akun(?:nya)?\s*\?|dibebankan|mata\s+anggaran)\b"),
+    ("uraian_kegiatan", "uraian", r"\b(uraian\w*|untuk\s+apa|keperluan\w*)\b"),
+)
+
+
+def _filled(value: Any) -> str:
+    """A stored value as shown in a sentence; an empty one is said to be not recorded."""
+    text = " ".join(str(value if value is not None else "").split())
+    return "tidak tercatat" if text in {"", "-", "None", "null"} else text
+
+
+def _fmt_moment(value: Any) -> str:
+    text = str(value or "").strip()
+    if not text or text in {"-", "None"}:
+        return "-"
+    return text[:16] if len(text) > 10 else text
+
+
+async def _answer_transaction_record(s: Scope, user) -> Optional[Dict[str, Any]]:
+    """One realisation transaction named by its document number, with the fields asked for."""
+    kq = _kq()
+    number = s.tx_number or ""
+    picked = await _exact_or_partial("r.nomor_dokumen", number, _TX_RECORD_FROM, [], user)
+    if picked is None:
+        return None
+    fetched = await _fetch(
+        "SELECT r.nomor_dokumen, r.tahun, r.tanggal_transaksi, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, "
+        "r.uraian_kegiatan, r.jumlah_realisasi, r.status, COALESCE(r.mekanisme_bayar, '-') AS mekanisme_bayar, "
+        "COALESCE(r.jenis_dokumen_bayar, '-') AS jenis_dokumen_bayar, COALESCE(r.nomor_sp2d, '-') AS nomor_sp2d, "
+        "COALESCE(r.penerima_pembayaran, '-') AS penerima_pembayaran, COALESCE(r.potongan_pajak, 0) AS potongan_pajak, "
+        "COALESCE(r.periode, '-') AS periode, COALESCE(r.catatan_verifikasi, '-') AS catatan_verifikasi, r.verified_at, "
+        "COALESCE(pi.nama, '-') AS diinput_oleh, COALESCE(pv.nama, '-') AS diverifikasi_oleh "
+        f"{_TX_RECORD_FROM} WHERE {picked[0]} ORDER BY r.tanggal_transaksi DESC", user, limit=5)
+    if fetched is None:
+        return None
+    rows, _more = fetched
+    if not rows:
+        return {"text": f"Tidak ditemukan transaksi realisasi dengan nomor dokumen {number} ({_ACCESS_NOTE}).",
+                "used_database": True}
+    if not picked[1]:
+        lines = [f"Tidak ditemukan transaksi dengan nomor dokumen persis {number} ({_ACCESS_NOTE}).", "",
+                 "Transaksi yang nomornya memuat nomor tersebut (mungkin yang dimaksud):", ""]
+        lines += [f"- {kq._escape_md(r.get('nomor_dokumen'))}: {kq._escape_md(r.get('uraian_kegiatan'))}, "
+                  f"{kq._fmt_rupiah(kq._parse_number(r.get('jumlah_realisasi')))}" for r in rows]
+        return {"text": "\n".join(lines), "used_database": True}
+    asked = [key for key, _label, pattern in _TX_RECORD_FIELDS if re.search(pattern, s.text)]
+    if "diverifikasi_oleh" in asked and "verified_at" not in asked and re.search(r"\b(kapan|tanggal|tgl)\b", s.text):
+        asked.append("verified_at")
+    labels = {key: label for key, label, _ in _TX_RECORD_FIELDS}
+
+    def value(r: Dict[str, str], key: str) -> str:
+        if key == "verified_at":
+            return _fmt_moment(r.get("verified_at"))
+        if key == "jumlah_realisasi":
+            return kq._fmt_rupiah(kq._parse_number(r.get("jumlah_realisasi")))
+        if key == "potongan_pajak":
+            return kq._fmt_rupiah(kq._parse_number(r.get("potongan_pajak")))
+        if key == "status":
+            status = (r.get("status") or "").lower()
+            return _TX_LABEL.get(status, status)
+        if key == "akun":
+            return f"{r.get('kode_akun')} ({r.get('nama_akun')})"
+        return _filled(r.get(key))
+
+    lines: List[str] = []
+    for r in rows:
+        status = (r.get("status") or "").lower()
+        head = (f"Transaksi **{kq._escape_md(r.get('nomor_dokumen'))}** (akun {kq._escape_md(r.get('kode_akun'))} "
+                f"{kq._escape_md(r.get('nama_akun'))}, {kq._fmt_rupiah(kq._parse_number(r.get('jumlah_realisasi')))})")
+        if asked:
+            parts = []
+            for key in asked:
+                if key in {"diverifikasi_oleh", "verified_at"} and status != "verified" and value(r, key) == "-":
+                    parts.append(f"{labels[key]}: belum ada, karena transaksi ini berstatus "
+                                 f"**{_TX_LABEL.get(status, status)}**")
+                else:
+                    parts.append(f"{labels[key]} **{kq._escape_md(value(r, key))}**")
+            lines.append(head + ": " + "; ".join(dict.fromkeys(parts)) + ".")
+        else:
+            lines.append(head + f": status **{_TX_LABEL.get(status, status)}**.")
+        lines += ["", "| Kolom | Nilai |", "| --- | --- |"]
+        for key, label in (("tanggal_transaksi", "Tanggal transaksi"), ("akun", "Akun"), ("uraian_kegiatan", "Uraian"),
+                           ("jumlah_realisasi", "Nilai"), ("status", "Status"), ("mekanisme_bayar", "Mekanisme bayar"),
+                           ("jenis_dokumen_bayar", "Jenis dokumen bayar"), ("nomor_sp2d", "Nomor SP2D"),
+                           ("penerima_pembayaran", "Penerima pembayaran"), ("potongan_pajak", "Potongan pajak"),
+                           ("periode", "Periode"), ("diinput_oleh", "Diinput oleh"),
+                           ("diverifikasi_oleh", "Diverifikasi oleh"), ("verified_at", "Waktu verifikasi"),
+                           ("catatan_verifikasi", "Catatan verifikasi")):
+            lines.append(f"| {label} | {kq._escape_md(value(r, key))} |")
+        lines.append("")
+    return {"text": "\n".join(lines).rstrip(), "used_database": True}
+
+
+def _period(s: Scope, year: int) -> Tuple[str, str]:
+    """A date condition on realisasi_anggaran (unqualified columns) and its words, for a quarter or a month."""
+    if s.period_quarters:
+        first, last = s.period_quarters
+        start, end = f"{year}-{(first - 1) * 3 + 1:02d}-01", _month_range(last * 3, year)[1]
+        words = "Triwulan " + (_QUARTER_NAMES[first - 1] if first == last
+                               else f"{_QUARTER_NAMES[first - 1]} s.d. {_QUARTER_NAMES[last - 1]}")
+        return f" AND tanggal_transaksi >= '{start}' AND tanggal_transaksi <= '{end}'", words
+    if s.date_range and (s.without_realisation or s.without_transactions):
+        start, end = s.date_range
+        if s.month_only:
+            start, end = _month_range(s.month_only, year)
+        return f" AND tanggal_transaksi >= '{start}' AND tanggal_transaksi <= '{end}'", s.date_label
+    return "", ""
+
+
+_BUDGET_FIELD_LABELS = {"nomor_sk": "nomor SK", "tanggal_sk": "tanggal SK", "keterangan": "keterangan pagu",
+                        "program": "program", "sub_program": "sub program", "jenis_belanja": "jenis belanja"}
+
+
+async def _answer_budget_fields(s: Scope, year: int, user) -> Optional[Dict[str, Any]]:
+    """Fields of the ceilings (decree number and date) or of the accounts (programme, type of spending)."""
+    kq = _kq()
+    conds = [f"p.tahun = {year}"] + _budget_filters(s, user)
+    fetched = await _fetch(
+        f"SELECT {year} AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, "
+        "COALESCE(p.nomor_sk, '-') AS nomor_sk, p.tanggal_sk, COALESCE(p.keterangan, '-') AS keterangan, "
+        "COALESCE(a.program, '-') AS program, COALESCE(a.sub_program, '-') AS sub_program, "
+        "COALESCE(a.jenis_belanja, '-') AS jenis_belanja "
+        "FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran "
+        f"LEFT JOIN bagian b ON b.id_bagian = a.id_bagian WHERE {' AND '.join(conds)} ORDER BY a.kode_akun ASC",
+        user, limit=_SHOW_ACCOUNTS)
+    if fetched is None:
+        return None
+    rows, more = fetched
+    label = f"Tahun Anggaran {year}"
+    what = _scope_words(s)
+    if not rows:
+        return {"text": f"Tidak ditemukan data pagu {('untuk ' + what + ' ') if what else ''}pada **{label}** "
+                        f"({_ACCESS_NOTE}).", "used_database": True}
+    fields = list(s.budget_fields)
+
+    def value(r: Dict[str, str], key: str) -> str:
+        if key == "tanggal_sk":
+            return str(r.get("tanggal_sk") or "-")[:10]
+        return str(r.get(key) or "-")
+
+    lines: List[str] = []
+    same = {key: len({value(r, key) for r in rows}) == 1 for key in fields}
+    subject = (f"Pagu {what} pada {label}" if what else f"Pagu {label} ({len(rows)}{'+' if more else ''} akun)")
+    shared = [key for key in fields if same[key]]
+    if shared:
+        first = rows[0]
+        if set(shared) & {"nomor_sk", "tanggal_sk"} and set(shared) <= {"nomor_sk", "tanggal_sk"}:
+            sentence = f"{subject} ditetapkan dengan SK **{kq._escape_md(value(first, 'nomor_sk'))}**" \
+                if "nomor_sk" in shared else f"{subject} ditetapkan"
+            if "tanggal_sk" in shared:
+                sentence += f" tanggal **{kq._escape_md(value(first, 'tanggal_sk'))}**"
+            lines.append(sentence + ".")
+        else:
+            lines.append(f"{subject}: " + "; ".join(
+                f"{_BUDGET_FIELD_LABELS[key]} **{kq._escape_md(value(first, key))}**" for key in shared) + ".")
+    differing = [key for key in fields if not same[key]]
+    if differing or len(rows) > 1:
+        if differing:
+            lines += ([""] if lines else []) + [
+                ", ".join(_BUDGET_FIELD_LABELS[k] for k in differing).capitalize() + " berbeda per akun:"]
+        columns = fields
+        lines += ["", "| Kode Akun | Nama Akun | Bagian | " + " | ".join(_BUDGET_FIELD_LABELS[k].capitalize() for k in columns) + " |",
+                  "| --- | --- | --- | " + " | ".join("---" for _ in columns) + " |"]
+        for r in rows:
+            lines.append(f"| {kq._escape_md(r.get('kode_akun'))} | {kq._escape_md(r.get('nama_akun'))} | "
+                         f"{kq._escape_md(r.get('nama_bagian'))} | "
+                         + " | ".join(kq._escape_md(value(r, k)) for k in columns) + " |")
+    return {"text": "\n".join(line for line in lines).strip(), "used_database": True}
+
+
+async def _answer_without_realisation(s: Scope, year: int, user) -> Optional[Dict[str, Any]]:
+    """Accounts with no verified realisation (or with no transaction of a status) in the year or a
+    period of it, and the transactions they do have, counted per status in the database."""
+    kq = _kq()
+    period_sql, period_words = _period(s, year)
+    label = f"Tahun Anggaran {year}" + (f", {period_words}" if period_words else "")
+    if s.without_transactions:
+        statuses = [st for st in s.tx_statuses]
+        status_sql = f" AND status IN ({_in_list(statuses)})" if statuses else ""
+        missing_words = ("transaksi berstatus " + ", ".join(_TX_LABEL[st] for st in statuses)) if statuses \
+            else "transaksi sama sekali"
+    else:
+        status_sql, missing_words = " AND status = 'verified'", "realisasi terverifikasi"
+    conds = [f"p.tahun = {year}"] + _budget_filters(s, user) + ["COALESCE(rv.jumlah, 0) = 0"]
+    fetched = await _fetch(
+        f"SELECT {year} AS tahun_anggaran, a.id_akun_anggaran, a.kode_akun, a.nama_akun, "
+        "COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_aktif "
+        "FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran "
+        "LEFT JOIN bagian b ON b.id_bagian = a.id_bagian "
+        "LEFT JOIN (SELECT id_pagu, COUNT(*) AS jumlah FROM realisasi_anggaran "
+        f"WHERE tahun = {year}{status_sql}{period_sql} GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu "
+        f"WHERE {' AND '.join(conds)} ORDER BY a.kode_akun ASC", user, limit=_SHOW_ACCOUNTS)
+    if fetched is None:
+        return None
+    rows, more = fetched
+    yes_no = bool(re.search(r"\b(ada|adakah|apakah|masih)\b", s.text))
+    scope_words = _scope_words(s)
+    if not rows:
+        return {"text": ("Tidak. " if yes_no else "")
+                + f"Setiap akun {('untuk ' + scope_words + ' ') if scope_words else ''}pada {label} sudah memiliki "
+                  f"{missing_words.replace(' sama sekali', '')} ({_ACCESS_NOTE}).", "used_database": True}
+    ids = [str(r.get("id_akun_anggaran")) for r in rows if str(r.get("id_akun_anggaran") or "").isdigit()]
+    by_account: Dict[str, List[Dict[str, str]]] = {}
+    complete = True
+    if ids:
+        # Counted per account and status in the database, so that no transaction is missed.
+        tx = await kq._run_rows(
+            "SELECT r.id_akun_anggaran, r.status, COUNT(*) AS jumlah, COALESCE(SUM(r.jumlah_realisasi), 0) AS total, "
+            "MIN(r.nomor_dokumen) AS contoh FROM realisasi_anggaran r "
+            f"WHERE r.tahun = {year} AND r.id_akun_anggaran IN ({', '.join(ids)}){period_sql.replace('tanggal_transaksi', 'r.tanggal_transaksi')} "
+            "GROUP BY r.id_akun_anggaran, r.status ORDER BY r.id_akun_anggaran ASC, r.status ASC", user=user)
+        if tx["ok"]:
+            complete = not tx["truncated"]
+            for t in tx["rows"]:
+                by_account.setdefault(str(t.get("id_akun_anggaran")), []).append(t)
+        else:
+            complete = False
+    lines = [("Ya. " if yes_no else "")
+             + f"Terdapat **{len(rows)}{'+' if more else ''} akun** tanpa {missing_words} pada {label} ({_ACCESS_NOTE}):", ""]
+    for r in rows:
+        found = by_account.get(str(r.get("id_akun_anggaran")), [])
+        if found:
+            parts = []
+            for t in found:
+                count = int(kq._parse_number(t.get("jumlah")))
+                example = f" ({kq._escape_md(t.get('contoh'))})" if count == 1 else ""
+                parts.append(f"{count} berstatus **{_TX_LABEL.get((t.get('status') or '').lower(), t.get('status'))}**"
+                             f"{example}, {kq._fmt_rupiah(kq._parse_number(t.get('total')))}")
+            detail = "transaksi lain yang ada: " + "; ".join(parts)
+        elif complete:
+            detail = "tidak ada transaksi apa pun" + (f" pada {period_words}" if period_words else "")
+        else:
+            detail = "transaksi lainnya tidak dapat dihitung"
+        lines.append(f"- **{kq._escape_md(r.get('kode_akun'))} ({kq._escape_md(r.get('nama_akun'))})**, "
+                     f"{kq._escape_md(r.get('nama_bagian'))}, pagu aktif {kq._fmt_rupiah(kq._parse_number(r.get('pagu_aktif')))}; "
+                     f"{detail}.")
+    return {"text": "\n".join(lines), "used_database": True}
+
+
 # --- shared lookups -------------------------------------------------------
 
 async def _exact_or_partial(column: str, value: str, from_sql: str, base_conds: Sequence[str],
@@ -1709,12 +2434,31 @@ def _quoted(tokens: Sequence[str]) -> str:
 _LETTER_COLUMNS = (
     "SELECT w.kind, COALESCE(w.number, '-') AS nomor, COALESCE(w.nomor_agenda, '-') AS nomor_agenda, w.date AS tanggal, "
     "w.subject AS perihal, w.sender AS pengirim, w.recipient AS tujuan, COALESCE(w.sifat_surat, '-') AS sifat_surat, "
-    "w.status, COALESCE(p.nama, '-') AS petugas, COALESCE(b.nama_bagian, '-') AS bagian_petugas ")
+    "w.batas_waktu, w.status, COALESCE(p.nama, '-') AS petugas, COALESCE(b.nama_bagian, '-') AS bagian_petugas ")
 _LETTER_FROM = ("FROM workflow_letter w LEFT JOIN pegawai p ON p.id_pegawai = w.assignee_id "
                 "LEFT JOIN bagian b ON b.id_bagian = p.id_bagian ")
 _ASKED_WORDS = {"pengirim": "pengirim", "sifat_surat": "sifat", "tanggal": "tanggal", "status": "status",
-                "tujuan": "tujuan", "perihal": "perihal", "nomor_agenda": "nomor agenda"}
+                "tujuan": "tujuan", "perihal": "perihal", "nomor_agenda": "nomor agenda", "batas_waktu": "batas waktu"}
+# Fields that only an issued outgoing letter (surat_keluar) has.
+_ISSUED_ONLY = ("penandatangan", "tembusan", "lampiran", "tanggal_terbit")
 _PARTY_GENERIC = frozenset("kota kabupaten kab provinsi prov dan".split())
+_OUTGOING_LABEL = {"draft": "Draft", "menunggu_persetujuan": "Menunggu persetujuan", "revisi": "Revisi",
+                   "disetujui": "Disetujui", "terbit": "Terbit", "diarsipkan": "Diarsipkan"}
+# What a status asked about ("sudah di-acc belum?") means for the stored statuses.
+_STATUS_REACHED = {
+    "approved": {"approved", "registered", "archived"},
+    "completed": {"completed", "archived"},
+    "archived": {"archived"},
+    "assigned": {"assigned", "completed", "archived"},
+    "registered": {"registered", "assigned", "completed", "archived"},
+    "submitted": {"submitted"},
+    "draft": {"draft"},
+    "revision": {"revision"},
+    "open": {"draft", "submitted", "revision", "registered", "assigned"},
+}
+_STATUS_ASKED_WORDS = {"approved": "disetujui", "completed": "selesai", "archived": "diarsipkan", "assigned": "ditugaskan",
+                       "registered": "terdaftar", "submitted": "diajukan", "draft": "masih draft", "revision": "direvisi",
+                       "open": "belum selesai"}
 
 
 def _letter_table(rows: List[Dict[str, str]]) -> List[str]:
@@ -1789,6 +2533,95 @@ async def _party_condition(column: str, value: str, user) -> Optional[Tuple[List
     return like + [f"{column} NOT LIKE '%{t}%'" for t in sorted(_token(w) for w in others) if len(t) >= 3], ambiguous
 
 
+def _status_verdict(status: str, claim: List[str], kind: str = "") -> str:
+    """The answer to "sudah X belum?" for a letter with `status`."""
+    label = _LETTER_LABEL.get(status, status)
+    wanted = [c for c in claim if c in _STATUS_REACHED]
+    if not wanted:
+        return ""
+    if kind == "masuk" and wanted == ["approved"]:
+        # An incoming letter is registered and assigned; it is not approved.
+        return (f"**Surat masuk tidak melalui persetujuan**; statusnya {label}"
+                + (" (sudah selesai)." if status in {"completed", "archived"} else " (belum selesai)."))
+    reached = any(status in _STATUS_REACHED[c] for c in wanted)
+    words = " atau ".join(_STATUS_ASKED_WORDS[c] for c in wanted)
+    if reached:
+        return f"**Ya, sudah {words}**: statusnya {label}." if wanted != ["open"] else \
+            f"**Ya, belum selesai**: statusnya {label}."
+    if wanted == ["open"]:
+        return f"**Tidak, sudah selesai**: statusnya {label}."
+    if set(wanted) <= {"draft", "submitted", "revision"}:
+        return f"**Tidak, bukan {words.replace('masih ', '')}**: statusnya {label}."
+    return f"**Belum {words}**: statusnya {label}."
+
+
+def _letter_sentence(r: Dict[str, str], s: Scope, asked: Sequence[str]) -> str:
+    """One letter, the fields the question asks for, and a check of what the question claims."""
+    kq = _kq()
+    status = (r.get("status") or "").lower()
+    verdict = _status_verdict(status, s.status_claim, (r.get("kind") or "").lower()) if s.status_claim else ""
+    facts = "; ".join(f"{_ASKED_WORDS[a]} **{kq._escape_md(_filled(r.get(a)))}**"
+                      for a in asked if a in _ASKED_WORDS and a != "status")
+    status_part = f"status **{_LETTER_LABEL.get(status, status)}**"
+    if verdict:
+        body = verdict + (f" {facts[:1].upper()}{facts[1:]}." if facts else "")
+    elif facts:
+        # What was asked comes first; the status follows as context.
+        body = f"{facts}; {status_part}."
+    else:
+        body = f"{status_part}."
+    sentence = f"Surat **{kq._escape_md(r.get('nomor'))}** ({kq._escape_md(r.get('perihal'))}): {body}"
+    if s.wants_assignee or "petugas" in s.text or s.confirm:
+        sentence += (f" Ditugaskan kepada **{kq._escape_md(r.get('petugas'))}** ({kq._escape_md(r.get('bagian_petugas'))})."
+                     if (r.get("petugas") or "-") != "-" else " Belum ditugaskan kepada pegawai mana pun.")
+    if s.letter_open and status in {"completed", "archived", "approved"}:
+        sentence += " Surat ini sudah selesai, bukan belum ditindaklanjuti."
+    elif s.letter_statuses and status not in s.letter_statuses:
+        sentence += f" Statusnya bukan {', '.join(_LETTER_LABEL[w] for w in s.letter_statuses)}."
+    return sentence
+
+
+async def _letter_extras(s: Scope, rows: List[Dict[str, str]], user) -> List[str]:
+    """Dispositions and status history of the letters found, when the question asks for them."""
+    kq = _kq()
+    if not (s.wants_disposition or s.wants_history):
+        return []
+    numbers = [n for n in dict.fromkeys(_phrase(r.get("nomor") or "") for r in rows[:5]) if n and n != "-"]
+    lines: List[str] = []
+    for number in numbers:
+        safe = number.lower()
+        if s.wants_disposition:
+            res = await kq._run_rows(
+                "SELECT d.tanggal_disposisi, COALESCE(pg.nama, '-') AS penerima, d.instruksi FROM disposisi d "
+                "JOIN surat_keluar k ON k.id_surat_keluar = d.id_surat_keluar LEFT JOIN pegawai pg ON pg.id_pegawai = d.id_pegawai "
+                f"WHERE LOWER(k.nomor_surat) = '{safe}' ORDER BY d.tanggal_disposisi ASC LIMIT 10", user=user)
+            if not res["ok"]:
+                return []
+            if res["rows"]:
+                lines += [f"Disposisi untuk surat **{kq._escape_md(number)}**:"] + [
+                    f"- {kq._escape_md(d.get('tanggal_disposisi'))}, kepada **{kq._escape_md(d.get('penerima'))}**: "
+                    f"{kq._escape_md(d.get('instruksi'))}" for d in res["rows"]]
+            else:
+                lines.append(f"**Tidak ada disposisi yang tercatat** untuk surat {kq._escape_md(number)} ({_ACCESS_NOTE}), "
+                             "sehingga isi disposisinya tidak dapat disampaikan.")
+        if s.wants_history:
+            res = await kq._run_rows(
+                "SELECT rs.waktu, rs.status_lama, rs.status_baru, COALESCE(pg.nama, '-') AS oleh, rs.catatan "
+                "FROM riwayat_status_surat rs JOIN surat_keluar k ON k.id_surat_keluar = rs.id_surat_keluar "
+                f"LEFT JOIN pegawai pg ON pg.id_pegawai = rs.id_pegawai WHERE LOWER(k.nomor_surat) = '{safe}' "
+                "ORDER BY rs.waktu ASC LIMIT 20", user=user)
+            if not res["ok"]:
+                return []
+            if res["rows"]:
+                lines += [f"Riwayat status surat **{kq._escape_md(number)}**:"] + [
+                    f"- {_fmt_moment(h.get('waktu'))}: {kq._escape_md(h.get('status_lama'))} menjadi "
+                    f"**{kq._escape_md(h.get('status_baru'))}** oleh {kq._escape_md(h.get('oleh'))}" for h in res["rows"]]
+            else:
+                lines.append(f"**Tidak ada riwayat perubahan status yang tercatat** untuk surat {kq._escape_md(number)} "
+                             f"({_ACCESS_NOTE}).")
+    return lines
+
+
 async def _answer_letters(s: Scope, user) -> Optional[Dict[str, Any]]:
     kq = _kq()
     kind_word = {"masuk": "surat masuk", "keluar": "surat keluar"}.get(s.letter_kind or "", "surat")
@@ -1796,6 +2629,10 @@ async def _answer_letters(s: Scope, user) -> Optional[Dict[str, Any]]:
     # A letter named by its number or agenda number is looked up by that alone. A status the
     # question mentions is then compared with the letter's status instead of hiding the letter.
     if s.number or s.agenda:
+        if s.number and any(a in s.asked for a in _ISSUED_ONLY):
+            issued = await _answer_issued_letter(s, user)
+            if issued is not None and not issued["text"].startswith("Tidak ditemukan"):
+                return issued
         exact = True
         if s.number:
             picked = await _exact_or_partial("w.number", s.number, "FROM workflow_letter w", [], user)
@@ -1813,61 +2650,52 @@ async def _answer_letters(s: Scope, user) -> Optional[Dict[str, Any]]:
             return await _answer_issued_letter(s, user)
         if not rows:
             return {"text": f"Tidak ditemukan surat dengan {named} ({_ACCESS_NOTE}).", "used_database": True}
-        lines: List[str] = []
         if not exact:
             # A letter whose number merely contains the one asked for is named, not answered for.
             lines = [f"Tidak ditemukan surat dengan nomor persis {s.number} ({_ACCESS_NOTE}).", "",
                      "Surat yang nomornya memuat nomor tersebut (mungkin yang dimaksud):", ""]
             return {"text": "\n".join(lines + _letter_table(rows)), "used_database": True}
-        for r in rows:
-            status = (r.get("status") or "").lower()
-            asked = [a for a in s.asked if a != "status"] or (["pengirim", "tanggal"] if not s.wants_assignee else [])
-            facts = "; ".join(f"{_ASKED_WORDS[a]} **{kq._escape_md(r.get(a))}**" for a in asked)
-            sentence = (f"Surat **{kq._escape_md(r.get('nomor'))}** ({kq._escape_md(r.get('perihal'))}): "
-                        f"status **{_LETTER_LABEL.get(status, status)}**" + (f"; {facts}" if facts else "") + ".")
-            if s.wants_assignee or "petugas" in s.text:
-                sentence += (f" Ditugaskan kepada **{kq._escape_md(r.get('petugas'))}** ({kq._escape_md(r.get('bagian_petugas'))})."
-                             if (r.get("petugas") or "-") != "-" else " Belum ditugaskan kepada pegawai mana pun.")
-            if s.letter_open and status in {"completed", "archived", "approved"}:
-                sentence += " Surat ini sudah selesai, bukan belum ditindaklanjuti."
-            elif s.letter_statuses and status not in s.letter_statuses:
-                sentence += f" Statusnya bukan {', '.join(_LETTER_LABEL[w] for w in s.letter_statuses)}."
-            lines.append(sentence)
+        extras = await _letter_extras(s, rows, user)
+        asked = [a for a in s.asked if a != "status"] or (
+            ["pengirim", "tanggal"] if not (s.wants_assignee or s.wants_disposition or s.wants_history) else [])
+        lines = extras + ([""] if extras else []) + [_letter_sentence(r, s, asked) for r in rows]
         return {"text": "\n".join(lines + [""] + _letter_table(rows)), "used_database": True}
 
-    conds: List[str] = []
+    ident: List[str] = []     # what identifies the letter (kind, sender, subject, date)
+    claims: List[str] = []    # what the question states about it (status, handler, urgency)
     criteria: List[str] = []
+    claim_words: List[str] = []
     if s.letter_kind:
-        conds.append(f"w.kind = '{s.letter_kind}'")
+        ident.append(f"w.kind = '{s.letter_kind}'")
     if s.number_prefix:
-        conds.append(f"w.number LIKE '{s.number_prefix}/%'")
+        ident.append(f"w.number LIKE '{s.number_prefix}/%'")
         criteria.append(f"nomornya diawali {s.number_prefix}")
     if s.letter_open:
-        conds.append("w.status NOT IN ('completed', 'archived', 'approved')")
-        criteria.append("belum selesai ditindaklanjuti")
+        claims.append("w.status NOT IN ('completed', 'archived', 'approved')")
+        claim_words.append("belum selesai ditindaklanjuti")
     elif s.letter_statuses:
-        conds.append(f"w.status IN ({_in_list(s.letter_statuses)})")
-        criteria.append("berstatus " + ", ".join(_LETTER_LABEL[st] for st in s.letter_statuses))
+        claims.append(f"w.status IN ({_in_list(s.letter_statuses)})")
+        claim_words.append("berstatus " + ", ".join(_LETTER_LABEL[st] for st in s.letter_statuses))
     if s.assigned_to_me:
-        conds.append(f"w.assignee_id = {int(user.id_pegawai)}")
-        criteria.append("ditugaskan kepada Anda")
+        claims.append(f"w.assignee_id = {int(user.id_pegawai)}")
+        claim_words.append("ditugaskan kepada Anda")
         if re.search(r"\b(saat\s+ini|sekarang|sedang|masih)\b", s.text) and not s.letter_statuses and not s.letter_open:
-            conds.append("w.status NOT IN ('completed', 'archived')")
-            criteria.append("belum selesai")
+            claims.append("w.status NOT IN ('completed', 'archived')")
+            claim_words.append("belum selesai")
     if s.assignee_tokens:
-        conds += _like_all("p.nama", s.assignee_tokens)
-        criteria.append("ditugaskan kepada " + " ".join(t.capitalize() for t in s.assignee_tokens))
+        claims += _like_all("p.nama", s.assignee_tokens)
+        claim_words.append("ditugaskan kepada " + " ".join(t.capitalize() for t in s.assignee_tokens))
     if s.sifat:
-        conds.append(f"LOWER(TRIM(w.sifat_surat)) = '{' '.join(_token(w) for w in s.sifat.split())}'")
-        criteria.append(f"bersifat {s.sifat}")
+        claims.append(f"LOWER(TRIM(w.sifat_surat)) = '{' '.join(_token(w) for w in s.sifat.split())}'")
+        claim_words.append(f"bersifat {s.sifat}")
     if s.date_range:
-        conds.append(f"w.date >= '{s.date_range[0]}' AND w.date <= '{s.date_range[1]}'")
+        ident.append(f"w.date >= '{s.date_range[0]}' AND w.date <= '{s.date_range[1]}'")
         criteria.append(f"bertanggal {s.date_label}")
     elif s.year:
-        conds.append(f"w.date >= '{s.year}-01-01' AND w.date <= '{s.year}-12-31'")
+        ident.append(f"w.date >= '{s.year}-01-01' AND w.date <= '{s.year}-12-31'")
         criteria.append(f"tahun {s.year}")
     if s.hard_tokens:
-        conds += _like_all("w.subject", s.hard_tokens)
+        ident += _like_all("w.subject", s.hard_tokens)
         criteria.append("perihal memuat " + _quoted(s.hard_tokens))
 
     ambiguous: List[str] = []
@@ -1876,15 +2704,17 @@ async def _answer_letters(s: Scope, user) -> Optional[Dict[str, Any]]:
             resolved = await _party_condition(column, value, user)
             if resolved is None:
                 return None
-            conds += resolved[0]
+            ident += resolved[0]
             ambiguous += resolved[1]
             criteria.append(f"{word} {value}")
+    criteria = claim_words + criteria
+    conds = ident + claims
 
     def soft_cond(token: str) -> str:
         return f"(w.subject LIKE '%{token}%' OR w.sender LIKE '%{token}%')"
 
-    async def run(tokens: Sequence[str]) -> Optional[Tuple[List[Dict[str, str]], bool, str]]:
-        where = " AND ".join(conds + [soft_cond(t) for t in tokens])
+    async def run(tokens: Sequence[str], base: Sequence[str]) -> Optional[Tuple[List[Dict[str, str]], bool, str]]:
+        where = " AND ".join(list(base) + [soft_cond(t) for t in tokens])
         where_sql = f"WHERE {where} " if where else ""
         fetched = await _fetch(f"{_LETTER_COLUMNS}{_LETTER_FROM}{where_sql}ORDER BY w.date DESC, w.id DESC", user)
         if fetched is None:
@@ -1893,7 +2723,7 @@ async def _answer_letters(s: Scope, user) -> Optional[Dict[str, Any]]:
 
     used = list(s.soft_tokens)
     dropped: List[str] = []
-    result = await run(used)
+    result = await run(used, conds)
     if result is not None and not result[0] and used:
         # No letter carries all inferred keywords. The ones that occur in no visible letter
         # at all are named as not found; the answer then rests on the ones that do occur.
@@ -1902,11 +2732,38 @@ async def _answer_letters(s: Scope, user) -> Optional[Dict[str, Any]]:
             return None
         if kept and len(kept) < len(used):
             dropped, used = [t for t in used if t not in kept], kept
-            result = await run(used)
+            result = await run(used, conds)
     if result is None:
         return None
     rows, more, where_sql = result
     described = kind_word + (" yang " + ", ".join(criteria) if criteria else "")
+    identified = bool(s.sender or s.recipient or s.hard_tokens or used or s.number_prefix or s.date_range or s.year)
+    # Only a question that states its facts and asks to confirm them ("..., kan?", "benarkah ...")
+    # gets the actual state instead; a plain search with no match is "not found".
+    if not rows and claims and identified and (s.confirm or re.search(r"^\s*(?:apakah|benarkah|betulkah)\b", s.text)):
+        # The letter the question describes exists, but not as the question states it ("masih
+        # belum selesai dan ditangani Ahmad, kan?"). Its actual state is the answer.
+        actual = await run(used, ident)
+        if actual is None:
+            return None
+        if actual[0]:
+            found = actual[0]
+            lines = [f"**Tidak sesuai.** Tidak ada {kind_word} yang {', '.join(claim_words)}"
+                     + (f" dengan {', '.join(criteria[len(claim_words):])}" if criteria[len(claim_words):] else "")
+                     + f" ({_ACCESS_NOTE}). Yang tercatat:", ""]
+            for r in found[:5]:
+                status = (r.get("status") or "").lower()
+                handler = ((f"ditugaskan kepada **{kq._escape_md(r.get('petugas'))}** ({kq._escape_md(r.get('bagian_petugas'))})")
+                           if (r.get("petugas") or "-") != "-" else "belum ditugaskan kepada pegawai mana pun")
+                lines.append(f"- Surat **{kq._escape_md(r.get('nomor'))}** ({kq._escape_md(r.get('perihal'))}) dari "
+                             f"{kq._escape_md(r.get('pengirim'))}: status **{_LETTER_LABEL.get(status, status)}**, {handler}, "
+                             f"sifat {kq._escape_md(r.get('sifat_surat'))}.")
+            return {"text": "\n".join(lines + [""] + _letter_table(found[:5])), "used_database": True}
+    if not rows and s.number_prefix and not s.soft_tokens:
+        issued = await _fetch(f"SELECT k.nomor_surat FROM surat_keluar k WHERE k.nomor_surat LIKE '{s.number_prefix}/%' "
+                              "ORDER BY k.tanggal_surat DESC", user, limit=3)
+        if issued and len(issued[0]) == 1:
+            return await _answer_issued_letter(replace(s, number=_phrase(issued[0][0].get("nomor_surat") or "")), user)
     if not rows:
         if s.soft_tokens:
             return {"text": (f"Tidak ditemukan {described}{' dan' if criteria else ' yang'} perihal atau pengirimnya memuat "
@@ -1924,16 +2781,22 @@ async def _answer_letters(s: Scope, user) -> Optional[Dict[str, Any]]:
     if used:
         criteria.append("perihal atau pengirimnya memuat " + _quoted(used))
     count_sentence = f"Terdapat **{count} {kind_word}**" + (" yang " + ", ".join(criteria) if criteria else "") + "."
-    lines = []
-    if dropped:
+    lines: List[str] = []
+    quarter_dropped = bool(dropped) and all(re.fullmatch(r"(?:triwulan|tw)?\d?|i{1,3}|iv", t) for t in dropped)
+    if dropped and not quarter_dropped:
         # The question is not answered from letters that only share some of its words.
         lines = [f"Tidak ditemukan {described}{' dan' if stated_criteria else ' yang'} perihal atau pengirimnya memuat "
                  f"{_quoted(s.soft_tokens)} ({_ACCESS_NOTE}): kata {_quoted(dropped)} tidak ada pada surat mana pun.",
                  "", f"Surat lain yang memuat {_quoted(used)} (mungkin bukan yang dimaksud):", ""]
         return {"text": "\n".join(lines + _letter_table(rows[:5])), "used_database": True}
+    if ambiguous and len({(r.get("pengirim") or "").strip().lower() for r in rows}) <= 1:
+        ambiguous = []
     if ambiguous:
         lines += [f"Nama yang disebut cocok dengan lebih dari satu pihak: {'; '.join(ambiguous)}. Sebutkan nama "
                   "lengkapnya untuk hasil yang tepat. Surat dari semua pihak tersebut:", ""]
+    extras = await _letter_extras(s, rows, user)
+    if extras:
+        lines += extras + [""]
     if s.wants == "count":
         lines.append(count_sentence)
     if s.wants_assignee:
@@ -1946,19 +2809,15 @@ async def _answer_letters(s: Scope, user) -> Optional[Dict[str, Any]]:
                     f"Surat **{kq._escape_md(r.get('nomor'))}** ({kq._escape_md(r.get('perihal'))}) dari "
                     f"{kq._escape_md(r.get('pengirim'))} ditugaskan kepada **{kq._escape_md(r.get('petugas'))}** dari "
                     f"**{kq._escape_md(r.get('bagian_petugas'))}**.")
-    elif s.asked and count <= 3:
+    elif (s.asked or s.status_claim or s.confirm) and count <= 3:
         for r in rows:
-            status = (r.get("status") or "").lower()
-            values = "; ".join(
-                f"{_ASKED_WORDS[a]} **{_LETTER_LABEL.get(status, status) if a == 'status' else kq._escape_md(r.get(a))}**"
-                for a in s.asked)
-            lines.append(f"Surat **{kq._escape_md(r.get('nomor'))}** ({kq._escape_md(r.get('perihal'))}): {values}.")
-    elif s.wants != "count":
+            lines.append(_letter_sentence(r, s, s.asked))
+    elif s.wants != "count" and not extras:
         lines.append(count_sentence)
     lines += [""] + _letter_table(rows)
     if count > len(rows):
         lines += ["", f"*Tabel menampilkan {len(rows)} surat terbaru dari {count}.*"]
-    return {"text": "\n".join(lines), "used_database": True}
+    return {"text": "\n".join(lines).strip(), "used_database": True}
 
 
 async def _answer_issued_letter(s: Scope, user) -> Optional[Dict[str, Any]]:
@@ -1969,7 +2828,9 @@ async def _answer_issued_letter(s: Scope, user) -> Optional[Dict[str, Any]]:
         return None
     fetched = await _fetch(
         "SELECT k.nomor_surat, k.tanggal_surat, k.perihal, k.tujuan_surat, COALESCE(k.sifat_surat, '-') AS sifat_surat, "
-        "k.status, COALESCE(j.nama_jenis, '-') AS jenis_surat FROM surat_keluar k "
+        "k.status, COALESCE(j.nama_jenis, '-') AS jenis_surat, COALESCE(k.penandatangan_nama, '-') AS penandatangan, "
+        "COALESCE(k.penandatangan_jabatan, '-') AS jabatan_penandatangan, COALESCE(k.tembusan, '-') AS tembusan, "
+        "COALESCE(k.lampiran, '-') AS lampiran, k.tanggal_terbit FROM surat_keluar k "
         f"LEFT JOIN jenis_surat j ON j.id_jenis_surat = k.id_jenis_surat WHERE {picked[0]} "
         "ORDER BY k.tanggal_surat DESC", user, limit=5)
     if fetched is None:
@@ -1985,12 +2846,25 @@ async def _answer_issued_letter(s: Scope, user) -> Optional[Dict[str, Any]]:
     lines = []
     for r in rows:
         status = (r.get("status") or "").lower()
+        status_word = _OUTGOING_LABEL.get(status, _LETTER_LABEL.get(status, status))
+        asked = [a for a in s.asked if a in _ISSUED_ONLY]
+        lead = ""
+        if asked:
+            signer = _filled(r.get("penandatangan"))
+            words = {"penandatangan": lambda: (f"ditandatangani oleh **{kq._escape_md(signer)}** "
+                                               f"({kq._escape_md(_filled(r.get('jabatan_penandatangan')))})"
+                                               if signer != "tidak tercatat" else "penandatangan **tidak tercatat**"),
+                     "tembusan": lambda: f"tembusan **{kq._escape_md(_filled(r.get('tembusan')))}**",
+                     "lampiran": lambda: f"lampiran **{kq._escape_md(_filled(r.get('lampiran')))}**",
+                     "tanggal_terbit": lambda: f"diterbitkan **{_fmt_moment(r.get('tanggal_terbit'))}**"}
+            lead = "; ".join(words[a]() for a in asked) + ". "
         lines.append(
-            f"Surat keluar **{kq._escape_md(r.get('nomor_surat'))}** ({kq._escape_md(r.get('jenis_surat'))}): perihal "
+            f"Surat keluar **{kq._escape_md(r.get('nomor_surat'))}** ({kq._escape_md(r.get('jenis_surat'))}): {lead}perihal "
             f"**{kq._escape_md(r.get('perihal'))}**; tujuan **{kq._escape_md(r.get('tujuan_surat'))}**; tanggal "
             f"**{kq._escape_md(r.get('tanggal_surat'))}**; sifat {kq._escape_md(r.get('sifat_surat'))}; status "
-            f"**{_LETTER_LABEL.get(status, status)}**.")
-    return {"text": "\n".join(lines), "used_database": True}
+            f"**{status_word}**.")
+    extras = await _letter_extras(s, [{"nomor": r.get("nomor_surat")} for r in rows], user)
+    return {"text": "\n".join(extras + ([""] if extras else []) + lines), "used_database": True}
 
 
 # --- assignment letters ---------------------------------------------------
@@ -1999,6 +2873,9 @@ async def _answer_assignment(s: Scope, user) -> Optional[Dict[str, Any]]:
     kq = _kq()
     conds: List[str] = []
     criteria: List[str] = []
+    if s.number_prefix and not s.number:
+        conds.append(f"st.nomor_tugas LIKE '{s.number_prefix}/%'")
+        criteria.append(f"nomor diawali {s.number_prefix}")
     if s.number:
         picked = await _exact_or_partial("st.nomor_tugas", s.number, "FROM surat_tugas st", [], user)
         if picked is None:
@@ -2032,6 +2909,12 @@ async def _answer_assignment(s: Scope, user) -> Optional[Dict[str, Any]]:
         conds.append("st.id_surat_tugas IN (SELECT sp.id_surat_tugas FROM surat_tugas_pelaksana sp "
                      f"WHERE sp.id_pegawai = {int(user.id_pegawai)})")
         criteria.append("Anda sebagai pelaksana")
+    if s.unit_tokens:
+        # "pegawai Subbagian Hukum yang ditugaskan": assignment letters with a team member of that unit.
+        conds.append("st.id_surat_tugas IN (SELECT sp.id_surat_tugas FROM surat_tugas_pelaksana sp "
+                     "JOIN pegawai pg ON pg.id_pegawai = sp.id_pegawai JOIN bagian bg ON bg.id_bagian = pg.id_bagian WHERE "
+                     + " AND ".join(_like_all("bg.nama_bagian", s.unit_tokens)) + ")")
+        criteria.append("pelaksana dari bagian " + _quoted(s.unit_tokens))
 
     def soft_cond(token: str) -> str:
         # An inferred keyword may be the place, the purpose or a person on the team.
@@ -2042,9 +2925,11 @@ async def _answer_assignment(s: Scope, user) -> Optional[Dict[str, Any]]:
     select = (
         "SELECT st.id_surat_tugas, st.nomor_tugas, st.maksud_tugas, st.tempat_tugas, st.tanggal_mulai, st.tanggal_selesai, "
         "COALESCE(st.dasar_tugas, '-') AS dasar_tugas, COALESCE(st.beban_anggaran, '-') AS beban_anggaran, "
-        "COALESCE(a.kode_akun, '-') AS kode_akun, COALESCE(a.nama_akun, '-') AS nama_akun ")
+        "COALESCE(a.kode_akun, '-') AS kode_akun, COALESCE(a.nama_akun, '-') AS nama_akun, "
+        "k.penandatangan_nama, k.penandatangan_jabatan ")
     joins = ("FROM surat_tugas st LEFT JOIN pagu_anggaran p ON p.id_pagu = st.id_pagu "
-             "LEFT JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran ")
+             "LEFT JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran "
+             "LEFT JOIN surat_keluar k ON k.id_surat_keluar = st.id_surat_keluar ")
     show = 8
 
     async def run(tokens: Sequence[str]):
@@ -2093,11 +2978,14 @@ async def _answer_assignment(s: Scope, user) -> Optional[Dict[str, Any]]:
 
     ids = [str(r.get("id_surat_tugas")) for r in rows if str(r.get("id_surat_tugas") or "").isdigit()]
     people: Dict[str, List[Tuple[str, str]]] = {}
+    units: Dict[str, List[Tuple[str, str, str]]] = {}
     staff_complete = True
     if ids:
         staff = await kq._run_rows(
-            "SELECT sp.id_surat_tugas, p.nama, COALESCE(sp.peran_tugas, 'Pelaksana') AS peran_tugas "
+            "SELECT sp.id_surat_tugas, p.nama, COALESCE(sp.peran_tugas, 'Pelaksana') AS peran_tugas, "
+            "COALESCE(bg.nama_bagian, '-') AS nama_bagian "
             "FROM surat_tugas_pelaksana sp JOIN pegawai p ON p.id_pegawai = sp.id_pegawai "
+            "LEFT JOIN bagian bg ON bg.id_bagian = p.id_bagian "
             f"WHERE sp.id_surat_tugas IN ({', '.join(ids)}) ORDER BY sp.id_surat_tugas ASC, sp.id_pelaksana ASC LIMIT 41",
             user=user)
         if staff["ok"]:
@@ -2105,6 +2993,8 @@ async def _answer_assignment(s: Scope, user) -> Optional[Dict[str, Any]]:
             for r in staff["rows"][:40]:
                 people.setdefault(str(r.get("id_surat_tugas")), []).append(
                     (kq._escape_md(r.get("nama")), kq._escape_md(r.get("peran_tugas"))))
+                units.setdefault(str(r.get("id_surat_tugas")), []).append(
+                    (kq._escape_md(r.get("nama")), kq._escape_md(r.get("peran_tugas")), str(r.get("nama_bagian") or "-")))
 
     if used:
         criteria.append("tempat, maksud, atau pelaksananya memuat " + _quoted(used))
@@ -2118,7 +3008,8 @@ async def _answer_assignment(s: Scope, user) -> Optional[Dict[str, Any]]:
         lines += [f"- {kq._escape_md(r.get('nomor_tugas'))}: {kq._escape_md(r.get('tempat_tugas'))}, "
                   f"{kq._escape_md(r.get('tanggal_mulai'))} s.d. {kq._escape_md(r.get('tanggal_selesai'))}" for r in rows[:5]]
         return {"text": "\n".join(lines), "used_database": True}
-    if s.wants == "count" or count > 1:
+    people_count = bool(re.search(r"\bberapa\s+(?:orang|pegawai|pelaksana|peserta|personel)\b", s.text))
+    if (s.wants == "count" and not (people_count and count == 1)) or count > 1:
         lines += [f"Terdapat **{count} surat tugas**" + (f" dengan {' dan '.join(criteria)}" if criteria else "") + ".", ""]
     for r in rows:
         sid = str(r.get("id_surat_tugas"))
@@ -2134,10 +3025,23 @@ async def _answer_assignment(s: Scope, user) -> Optional[Dict[str, Any]]:
                  if any(token in name.lower() for token in used)] if used else []
         if named and ("peran" in s.asked or s.team_role is None):
             direct += [f"Peran **{name}** pada Surat Tugas {number}: **{role}**." for name, role in named]
+        if s.unit_tokens:
+            members = [(name, role, unit) for name, role, unit in units.get(sid, [])
+                       if all(t in _token(unit) or t in unit.lower() for t in s.unit_tokens)]
+            direct += [f"**{name}** ({kq._escape_md(unit)}) ditugaskan pada Surat Tugas {number} sebagai **{role}**."
+                       for name, role, unit in members]
         if s.team_role:
             holders = [name for name, role in staff_here if s.team_role in role.lower()]
             if holders:
                 direct.append(f"{s.team_role.capitalize()} pada Surat Tugas {number}: **{', '.join(holders)}**.")
+        if re.search(r"\bberapa\s+(?:orang|pegawai|pelaksana|peserta|personel)\b", s.text):
+            direct.append(f"Surat Tugas {number} melibatkan **{len(staff_here)} orang** pelaksana"
+                          + (f": {shown_staff}." if staff_here else "."))
+        if "penandatangan" in s.asked:
+            signer = _filled(r.get("penandatangan_nama"))
+            direct.append(f"Penandatangan Surat Tugas {number}: **{kq._escape_md(signer)}**"
+                          + (f" ({kq._escape_md(_filled(r.get('penandatangan_jabatan')))})" if signer != "tidak tercatat" else "")
+                          + ".")
         if count == 1:
             if "tempat" in s.asked:
                 direct.append(f"Tempat tugas Surat Tugas {number}: **{kq._escape_md(r.get('tempat_tugas'))}**.")
@@ -2193,8 +3097,38 @@ async def _answer_assignment(s: Scope, user) -> Optional[Dict[str, Any]]:
 _ARCHIVE_FIELD_LABELS = {
     "kode_klasifikasi": "kode klasifikasi", "nasib_akhir": "nasib akhir", "kategori": "kategori",
     "hak_akses": "hak akses", "status_retensi": "status retensi", "nomor_dokumen": "nomor dokumen",
-    "tanggal_dokumen": "tanggal dokumen",
+    "tanggal_dokumen": "tanggal dokumen", "lokasi_fisik": "lokasi fisik", "nomor_berkas": "nomor berkas",
+    "pengunggah": "diinput oleh", "tanggal_retensi_aktif": "retensi aktif berakhir",
+    "tanggal_retensi_inaktif": "retensi inaktif berakhir", "event": "kegiatan (event)", "versi_dokumen": "versi dokumen",
 }
+# Fields that are often written only inside the document's text.
+_TEXT_FALLBACK_FIELDS = ("lokasi_fisik", "nomor_berkas")
+_FIELD_TEXT_WORDS = {"lokasi_fisik": ("lokasi", "lemari", "rak ", "ruang arsip", "disimpan"),
+                     "nomor_berkas": ("berkas",),
+                     "alasan_legal_hold": ("alasan", "sengketa", "putusan", "menunggu", "perkara", "inkrah")}
+_FIELD_TEXT_LABELS = {"lokasi_fisik": "lokasi fisik", "nomor_berkas": "nomor berkas", "alasan_legal_hold": "alasan legal hold"}
+
+
+async def _field_from_text(keys: Sequence[str], number: str, user) -> List[str]:
+    """Lines of one document's own text that state the given fields (the user's access applies)."""
+    from app.services import kirana_doc_rag
+    kq = _kq()
+    words = " dan ".join(_FIELD_TEXT_LABELS[k] for k in keys)
+    chunks = await kirana_doc_rag.retrieve_chunks(f"{words} {number}", user=user, top_k=60, min_score=0.0,
+                                                  relative_floor=0.0)
+    chunks = [c for c in chunks if (c.doc_number or "").strip().lower() == number.lower()]
+    if not chunks:
+        return []
+    hits: List[str] = []
+    for c in sorted(chunks, key=lambda c: c.chunk_index):
+        for line in c.text.splitlines():
+            low = line.lower()
+            if any(w in low for k in keys for w in _FIELD_TEXT_WORDS[k]) and line.strip() not in hits:
+                hits.append(line.strip())
+    if not hits:
+        return ["", f"Isi dokumen tersebut juga tidak menyebutkan {words}."]
+    return (["", "Isi dokumen tersebut menyebutkan:", ""] + [f"- {kq._escape_md(h)}" for h in hits[:6]]
+            + ["", f"*Sumber: {kq._escape_md(chunks[0].doc_title)} (`{kq._escape_md(chunks[0].doc_number)}`)*"])
 
 
 async def _answer_archive(s: Scope, user) -> Optional[Dict[str, Any]]:
@@ -2255,12 +3189,19 @@ async def _answer_archive(s: Scope, user) -> Optional[Dict[str, Any]]:
     if s.hard_tokens:
         conds += _like_all("d.nama_dokumen", s.hard_tokens)
         criteria.append("judul memuat " + _quoted(s.hard_tokens))
-    joins = "FROM dokumen_arsip d LEFT JOIN kode_klasifikasi_arsip k ON k.id_klasifikasi = d.id_klasifikasi "
+    if s.uploader_tokens:
+        conds.append("d.id_pegawai IN (SELECT pg.id_pegawai FROM pegawai pg WHERE "
+                     + " AND ".join(_like_all("pg.nama", s.uploader_tokens)) + ")")
+        criteria.append("pengunggah " + " ".join(t.capitalize() for t in s.uploader_tokens))
+    joins = ("FROM dokumen_arsip d LEFT JOIN kode_klasifikasi_arsip k ON k.id_klasifikasi = d.id_klasifikasi "
+             "LEFT JOIN pegawai pu ON pu.id_pegawai = d.id_pegawai ")
     direction = "ASC" if s.newest == "oldest" else "DESC"
     columns = (
         "SELECT d.nomor_dokumen, d.nama_dokumen, d.kategori, d.tanggal_dokumen, d.hak_akses, d.status_retensi, "
         "d.nasib_akhir, d.arsip_vital, d.legal_hold, COALESCE(k.kode_klasifikasi, '-') AS kode_klasifikasi, "
-        "COALESCE(k.nama_klasifikasi, '-') AS nama_klasifikasi ")
+        "COALESCE(k.nama_klasifikasi, '-') AS nama_klasifikasi, d.lokasi_fisik, d.nomor_berkas, "
+        "COALESCE(pu.nama, '-') AS pengunggah, d.tanggal_retensi_aktif, d.tanggal_retensi_inaktif, "
+        "COALESCE(d.event, '-') AS event, d.versi_dokumen ")
 
     async def run(tokens: Sequence[str]):
         where_sql = f"WHERE {' AND '.join(conds + _like_all('d.nama_dokumen', tokens))} "
@@ -2304,6 +3245,10 @@ async def _answer_archive(s: Scope, user) -> Optional[Dict[str, Any]]:
         return "Ya" if str(value).strip() in {"1", "True", "true"} else "Tidak"
 
     def field_value(r: Dict[str, str], key: str) -> str:
+        if key in _TEXT_FALLBACK_FIELDS or key.startswith("tanggal_retensi"):
+            raw = str(r.get(key) or "").strip()
+            return f"**{kq._escape_md(raw[:10] if key.startswith('tanggal') else raw)}**" if raw not in {"", "-", "None"} \
+                else "tidak diisi pada data arsip"
         if key == "kode_klasifikasi":
             name = kq._escape_md(r.get("nama_klasifikasi"))
             return f"**{kq._escape_md(r.get('kode_klasifikasi'))}**" + (f" ({name})" if name not in {"-", ""} else "")
@@ -2330,6 +3275,21 @@ async def _answer_archive(s: Scope, user) -> Optional[Dict[str, Any]]:
                       for name in asked_flags]
             lines.append(f"Dokumen arsip **{kq._escape_md(r.get('nama_dokumen'))}** (`{kq._escape_md(r.get('nomor_dokumen'))}`): "
                          + "; ".join(parts) + ".")
+            missing = [key for key in s.asked if key in _TEXT_FALLBACK_FIELDS
+                       and str(r.get(key) or "").strip() in {"", "-", "None"}]
+            number = _phrase(r.get("nomor_dokumen") or "")
+            if missing and number and count == 1:
+                # The field is empty in the archive record; the document's own text may state it.
+                lines += await _field_from_text(missing, number, user)
+        lines.append("")
+    elif count <= 3 and re.search(r"\balasan\w*\b", s.text) and re.search(r"\blegal\s*hold\b", s.text) and rows:
+        # The reason of a legal hold is not shown from the record; the document's own text may give it.
+        r = rows[0]
+        lines.append(f"Dokumen arsip **{kq._escape_md(r.get('nama_dokumen'))}** (`{kq._escape_md(r.get('nomor_dokumen'))}`): "
+                     f"legal hold **{flag(r.get('legal_hold'))}**.")
+        number = _phrase(r.get("nomor_dokumen") or "")
+        found = await _field_from_text(["alasan_legal_hold"], number, user) if number and count == 1 else []
+        lines += found or ["", "Alasan legal hold tidak ditampilkan melalui asisten ini; lihat modul Arsip."]
         lines.append("")
     elif count == 1:
         r = rows[0]
@@ -2341,7 +3301,9 @@ async def _answer_archive(s: Scope, user) -> Optional[Dict[str, Any]]:
                   f"kode klasifikasi **{kq._escape_md(r.get('kode_klasifikasi'))}**.", ""]
     elif s.wants != "count":
         lines += [f"Terdapat **{count} {described}**.", ""]
-    if count <= 3 and re.search(r"\balasan\w*\b", s.text) and re.search(r"\blegal\s*hold\b", s.text):
+    if count <= 3 and re.search(r"\balasan\w*\b", s.text) and re.search(r"\blegal\s*hold\b", s.text) \
+            and not any("legal hold" in line.lower() and "alasan" in line.lower() for line in lines) \
+            and not any(line.startswith("Isi dokumen tersebut menyebutkan") for line in lines):
         lines += ["Alasan legal hold tidak ditampilkan melalui asisten ini; lihat modul Arsip.", ""]
     lines += [
         "| Nomor Dokumen | Nama Dokumen | Kategori | Tanggal | Hak Akses | Status Retensi | Nasib Akhir | Arsip Vital | Legal Hold | Klasifikasi |",
@@ -2359,12 +3321,43 @@ async def _answer_archive(s: Scope, user) -> Optional[Dict[str, Any]]:
 
 
 async def _answer_classification(s: Scope, user) -> Optional[Dict[str, Any]]:
-    """One archive classification code: its name and its retention periods."""
+    """An archive classification code by its code or by its name, or the codes ranked by retention."""
     kq = _kq()
-    res = await kq._run_rows(
-        "SELECT kode_klasifikasi, nama_klasifikasi, kategori_utama, retensi_aktif_tahun, retensi_aktif_bulan, "
-        "retensi_inaktif_tahun, default_nasib_akhir, hak_akses FROM kode_klasifikasi_arsip "
-        f"WHERE kode_klasifikasi = '{_phrase(s.class_code or '')}' LIMIT 5", user=user)
+    columns = ("SELECT kode_klasifikasi, nama_klasifikasi, kategori_utama, retensi_aktif_tahun, retensi_aktif_bulan, "
+               "retensi_inaktif_tahun, default_nasib_akhir, hak_akses FROM kode_klasifikasi_arsip ")
+    if s.class_rank:
+        which, direction = s.class_rank
+        column = "retensi_aktif_tahun" if which == "aktif" else "retensi_inaktif_tahun"
+        res = await kq._run_rows(f"{columns}ORDER BY {column} {'DESC' if direction == 'max' else 'ASC'}, kode_klasifikasi ASC "
+                                 "LIMIT 40", user=user)
+        if not res["ok"] or not res["rows"]:
+            return None
+        top = kq._parse_number(res["rows"][0].get(column))
+        best = [r for r in res["rows"] if kq._parse_number(r.get(column)) == top]
+        word = "paling lama" if direction == "max" else "paling singkat"
+        lines = [f"Kode klasifikasi dengan retensi {which} {word} ({kq._escape_md(top)} tahun): "
+                 + "; ".join(f"**{kq._escape_md(r.get('kode_klasifikasi'))}** ({kq._escape_md(r.get('nama_klasifikasi'))})"
+                             for r in best) + ".", "",
+                 "| Kode | Nama | Retensi Aktif (tahun) | Retensi Inaktif (tahun) | Nasib Akhir |", "| --- | --- | ---: | ---: | --- |"]
+        lines += [f"| {kq._escape_md(r.get('kode_klasifikasi'))} | {kq._escape_md(r.get('nama_klasifikasi'))} | "
+                  f"{kq._escape_md(r.get('retensi_aktif_tahun'))} | {kq._escape_md(r.get('retensi_inaktif_tahun'))} | "
+                  f"{kq._escape_md(r.get('default_nasib_akhir'))} |" for r in res["rows"][:10]]
+        return {"text": "\n".join(lines), "used_database": True}
+    if s.class_name_tokens:
+        where = " AND ".join(f"(LOWER(nama_klasifikasi) LIKE '%{t}%' OR LOWER(kategori_utama) LIKE '%{t}%')"
+                             for t in s.class_name_tokens)
+        res = await kq._run_rows(f"{columns}WHERE {where} ORDER BY kode_klasifikasi ASC LIMIT 10", user=user)
+        if not res["ok"]:
+            return None
+        if not res["rows"]:
+            return {"text": f"Tidak ditemukan kode klasifikasi arsip untuk {_quoted(s.class_name_tokens)}.",
+                    "used_database": True}
+        if len(res["rows"]) > 1:
+            return {"text": "Kode klasifikasi yang cocok: " + "; ".join(
+                f"**{kq._escape_md(r.get('kode_klasifikasi'))}** ({kq._escape_md(r.get('nama_klasifikasi'))})"
+                for r in res["rows"]) + ".", "used_database": True}
+    else:
+        res = await kq._run_rows(f"{columns}WHERE kode_klasifikasi = '{_phrase(s.class_code or '')}' LIMIT 5", user=user)
     if not res["ok"]:
         return None
     if not res["rows"]:
@@ -2428,6 +3421,24 @@ async def _answer_employee(s: Scope, user) -> Optional[Dict[str, Any]]:
         return None
     rows, more = fetched
     described = "pegawai" + (" dengan " + ", ".join(criteria) if criteria else "")
+    near_note = ""
+    guessed = list(s.name_tokens or s.soft_tokens)
+    if not rows and len(guessed) >= 2 and not (s.role or s.unit_tokens or s.own_unit or s.position_tokens):
+        # A name with a typing slip ("budi santso"): the employee whose name holds the most of the
+        # words, when exactly one does, is taken and the answer says so.
+        found = await _fetch(
+            "SELECT p.nama, p.nip, p.jabatan, p.role, COALESCE(b.nama_bagian, '-') AS nama_bagian "
+            f"{joins}WHERE " + " OR ".join(f"p.nama LIKE '%{t}%'" for t in guessed) + " ORDER BY p.nama ASC", user, limit=10)
+        if found and found[0]:
+            def score(r: Dict[str, str]) -> int:
+                name = (r.get("nama") or "").lower()
+                return sum(1 for t in guessed if t in name or any(_slip(t, w) for w in re.findall(r"[a-z]+", name)))
+            ranked = sorted(found[0], key=score, reverse=True)
+            top = score(ranked[0])
+            if top >= len(guessed) - 1 and top >= 1 and (len(ranked) == 1 or score(ranked[1]) < top):
+                rows, more = [ranked[0]], False
+                near_note = (f"Tidak ada pegawai bernama persis \"{' '.join(guessed)}\"; nama yang paling mendekati "
+                             f"adalah **{kq._escape_md(ranked[0].get('nama'))}**.")
     if not rows:
         if s.soft_tokens:
             return None  # an inferred name or position matched nothing: the reading may be wrong
@@ -2458,6 +3469,8 @@ async def _answer_employee(s: Scope, user) -> Optional[Dict[str, Any]]:
                      f"{kq._escape_md(r.get('role'))} | {kq._escape_md(r.get('nama_bagian'))} |")
     if count > len(rows):
         lines += ["", f"*Tabel menampilkan {len(rows)} dari {count} pegawai.*"]
+    if near_note:
+        lines = [near_note, ""] + lines
     return {"text": "\n".join(lines), "used_database": True}
 
 

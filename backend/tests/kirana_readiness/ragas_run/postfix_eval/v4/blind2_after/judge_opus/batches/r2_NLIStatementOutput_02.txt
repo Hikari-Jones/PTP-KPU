@@ -1,0 +1,453 @@
+===== PROMPT r2p009 BEGIN =====
+Your task is to judge the faithfulness of a series of statements based on a given context. For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+Please return the output in a JSON format that complies with the following schema as specified in JSON Schema:
+{"$defs": {"StatementFaithfulnessAnswer": {"description": "Individual statement with reason and verdict for NLI evaluation.", "properties": {"statement": {"description": "the original statement, word-by-word", "title": "Statement", "type": "string"}, "reason": {"description": "the reason of the verdict", "title": "Reason", "type": "string"}, "verdict": {"description": "the verdict(0/1) of the faithfulness", "title": "Verdict", "type": "integer"}}, "required": ["statement", "reason", "verdict"], "title": "StatementFaithfulnessAnswer", "type": "object"}}, "description": "Structured output for NLI statement evaluation.", "properties": {"statements": {"description": "Evaluated statements with verdicts", "items": {"$ref": "#/$defs/StatementFaithfulnessAnswer"}, "title": "Statements", "type": "array"}}, "required": ["statements"], "title": "NLIStatementOutput", "type": "object"}Do not use single quotes in your response but double quotes,properly escaped with a backslash.
+
+--------EXAMPLES-----------
+Example 1
+Input: {
+    "context": "John is a student at XYZ University. He is pursuing a degree in Computer Science. He is enrolled in several courses this semester, including Data Structures, Algorithms, and Database Management. John is a diligent student and spends a significant amount of time studying and completing assignments. He often stays late in the library to work on his projects.",
+    "statements": [
+        "John is majoring in Biology.",
+        "John is taking a course on Artificial Intelligence.",
+        "John is a dedicated student.",
+        "John has a part-time job."
+    ]
+}
+Output: {
+    "statements": [
+        {
+            "statement": "John is majoring in Biology.",
+            "reason": "John's major is explicitly stated as Computer Science, not Biology.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is taking a course on Artificial Intelligence.",
+            "reason": "The context mentions courses in Data Structures, Algorithms, and Database Management, but does not mention Artificial Intelligence.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is a dedicated student.",
+            "reason": "The context states that John is a diligent student who spends a significant amount of time studying and completing assignments.",
+            "verdict": 1
+        },
+        {
+            "statement": "John has a part-time job.",
+            "reason": "There is no information in the context about John having a part-time job.",
+            "verdict": 0
+        }
+    ]
+}
+-----------------------------
+
+Now perform the same with the following input
+input: {
+    "context": "Hasil: 2 baris.\ntahun | status\n2026 | active\n2027 | draft\nHasil: 1 baris.\ntahun_anggaran | kode_akun | nama_akun | nama_bagian | pagu_awal | pagu_aktif | pagu_blokir | pagu_efektif | realisasi_terverifikasi\n2026 | 532111 | Belanja Modal Peralatan Komputer | Subbagian RENDATIN (Perencanaan, Data dan Informasi) | 100.000.000 | 100.000.000 | 10.000.000 | 90.000.000 | 0",
+    "statements": [
+        "Akun 532111 bernama Belanja Modal Peralatan Komputer.",
+        "Akun 532111 pada Tahun Anggaran 2026 berada di bagian Subbagian RENDATIN (Perencanaan, Data dan Informasi).",
+        "Pagu blokir akun 532111 pada Tahun Anggaran 2026 adalah Rp 10.000.000."
+    ]
+}
+Output: 
+===== PROMPT r2p009 END =====
+
+===== PROMPT r2p010 BEGIN =====
+Your task is to judge the faithfulness of a series of statements based on a given context. For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+Please return the output in a JSON format that complies with the following schema as specified in JSON Schema:
+{"$defs": {"StatementFaithfulnessAnswer": {"description": "Individual statement with reason and verdict for NLI evaluation.", "properties": {"statement": {"description": "the original statement, word-by-word", "title": "Statement", "type": "string"}, "reason": {"description": "the reason of the verdict", "title": "Reason", "type": "string"}, "verdict": {"description": "the verdict(0/1) of the faithfulness", "title": "Verdict", "type": "integer"}}, "required": ["statement", "reason", "verdict"], "title": "StatementFaithfulnessAnswer", "type": "object"}}, "description": "Structured output for NLI statement evaluation.", "properties": {"statements": {"description": "Evaluated statements with verdicts", "items": {"$ref": "#/$defs/StatementFaithfulnessAnswer"}, "title": "Statements", "type": "array"}}, "required": ["statements"], "title": "NLIStatementOutput", "type": "object"}Do not use single quotes in your response but double quotes,properly escaped with a backslash.
+
+--------EXAMPLES-----------
+Example 1
+Input: {
+    "context": "John is a student at XYZ University. He is pursuing a degree in Computer Science. He is enrolled in several courses this semester, including Data Structures, Algorithms, and Database Management. John is a diligent student and spends a significant amount of time studying and completing assignments. He often stays late in the library to work on his projects.",
+    "statements": [
+        "John is majoring in Biology.",
+        "John is taking a course on Artificial Intelligence.",
+        "John is a dedicated student.",
+        "John has a part-time job."
+    ]
+}
+Output: {
+    "statements": [
+        {
+            "statement": "John is majoring in Biology.",
+            "reason": "John's major is explicitly stated as Computer Science, not Biology.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is taking a course on Artificial Intelligence.",
+            "reason": "The context mentions courses in Data Structures, Algorithms, and Database Management, but does not mention Artificial Intelligence.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is a dedicated student.",
+            "reason": "The context states that John is a diligent student who spends a significant amount of time studying and completing assignments.",
+            "verdict": 1
+        },
+        {
+            "statement": "John has a part-time job.",
+            "reason": "There is no information in the context about John having a part-time job.",
+            "verdict": 0
+        }
+    ]
+}
+-----------------------------
+
+Now perform the same with the following input
+input: {
+    "context": "Hasil: 3 baris.\ntahun_anggaran | kode_akun | nama_akun | nama_bagian | pagu_awal | pagu_aktif | pagu_blokir | pagu_efektif | realisasi_terverifikasi\n2026 | 521211 | Belanja Bahan | Subbagian Keuangan, Umum dan Logistik (UMLOG) | 120.000.000 | 150.000.000 | 10.000.000 | 140.000.000 | 35.000.000\n2026 | 522111 | Belanja Langganan Listrik dan Internet | Subbagian Keuangan, Umum dan Logistik (UMLOG) | 100.000.000 | 100.000.000 | 0 | 100.000.000 | 20.000.000\n2026 | 524111 | Belanja Perjalanan Dinas Biasa | Subbagian Teknis Penyelenggaraan Pemilu | 180.000.000 | 150.000.000 | 20.000.000 | 130.000.000 | 30.000.000",
+    "statements": [
+        "Terdapat 3 akun belanja barang dengan kode 52xxxx pada Tahun Anggaran 2026.",
+        "Total pagu aktif akun belanja barang pada Tahun Anggaran 2026 adalah Rp 400.000.000.",
+        "Akun 521211 bernama Belanja Bahan.",
+        "Akun 521211 berada di Subbagian Keuangan, Umum dan Logistik (UMLOG).",
+        "Pagu aktif akun 521211 adalah Rp 150.000.000.",
+        "Akun 522111 bernama Belanja Langganan Listrik dan Internet.",
+        "Akun 522111 berada di Subbagian Keuangan, Umum dan Logistik (UMLOG).",
+        "Pagu aktif akun 522111 adalah Rp 100.000.000.",
+        "Akun 524111 bernama Belanja Perjalanan Dinas Biasa.",
+        "Akun 524111 berada di Subbagian Teknis Penyelenggaraan Pemilu.",
+        "Pagu aktif akun 524111 adalah Rp 150.000.000."
+    ]
+}
+Output: 
+===== PROMPT r2p010 END =====
+
+===== PROMPT r2p011 BEGIN =====
+Your task is to judge the faithfulness of a series of statements based on a given context. For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+Please return the output in a JSON format that complies with the following schema as specified in JSON Schema:
+{"$defs": {"StatementFaithfulnessAnswer": {"description": "Individual statement with reason and verdict for NLI evaluation.", "properties": {"statement": {"description": "the original statement, word-by-word", "title": "Statement", "type": "string"}, "reason": {"description": "the reason of the verdict", "title": "Reason", "type": "string"}, "verdict": {"description": "the verdict(0/1) of the faithfulness", "title": "Verdict", "type": "integer"}}, "required": ["statement", "reason", "verdict"], "title": "StatementFaithfulnessAnswer", "type": "object"}}, "description": "Structured output for NLI statement evaluation.", "properties": {"statements": {"description": "Evaluated statements with verdicts", "items": {"$ref": "#/$defs/StatementFaithfulnessAnswer"}, "title": "Statements", "type": "array"}}, "required": ["statements"], "title": "NLIStatementOutput", "type": "object"}Do not use single quotes in your response but double quotes,properly escaped with a backslash.
+
+--------EXAMPLES-----------
+Example 1
+Input: {
+    "context": "John is a student at XYZ University. He is pursuing a degree in Computer Science. He is enrolled in several courses this semester, including Data Structures, Algorithms, and Database Management. John is a diligent student and spends a significant amount of time studying and completing assignments. He often stays late in the library to work on his projects.",
+    "statements": [
+        "John is majoring in Biology.",
+        "John is taking a course on Artificial Intelligence.",
+        "John is a dedicated student.",
+        "John has a part-time job."
+    ]
+}
+Output: {
+    "statements": [
+        {
+            "statement": "John is majoring in Biology.",
+            "reason": "John's major is explicitly stated as Computer Science, not Biology.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is taking a course on Artificial Intelligence.",
+            "reason": "The context mentions courses in Data Structures, Algorithms, and Database Management, but does not mention Artificial Intelligence.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is a dedicated student.",
+            "reason": "The context states that John is a diligent student who spends a significant amount of time studying and completing assignments.",
+            "verdict": 1
+        },
+        {
+            "statement": "John has a part-time job.",
+            "reason": "There is no information in the context about John having a part-time job.",
+            "verdict": 0
+        }
+    ]
+}
+-----------------------------
+
+Now perform the same with the following input
+input: {
+    "context": "Hasil: 2 baris.\ntahun | status\n2026 | active\n2027 | draft\nHasil: 0 baris (tidak ada data yang cocok).",
+    "statements": [
+        "Tidak ditemukan revisi anggaran untuk akun 521211 pada Tahun Anggaran 2026 pada data yang dapat diakses akun pengguna."
+    ]
+}
+Output: 
+===== PROMPT r2p011 END =====
+
+===== PROMPT r2p012 BEGIN =====
+Your task is to judge the faithfulness of a series of statements based on a given context. For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+Please return the output in a JSON format that complies with the following schema as specified in JSON Schema:
+{"$defs": {"StatementFaithfulnessAnswer": {"description": "Individual statement with reason and verdict for NLI evaluation.", "properties": {"statement": {"description": "the original statement, word-by-word", "title": "Statement", "type": "string"}, "reason": {"description": "the reason of the verdict", "title": "Reason", "type": "string"}, "verdict": {"description": "the verdict(0/1) of the faithfulness", "title": "Verdict", "type": "integer"}}, "required": ["statement", "reason", "verdict"], "title": "StatementFaithfulnessAnswer", "type": "object"}}, "description": "Structured output for NLI statement evaluation.", "properties": {"statements": {"description": "Evaluated statements with verdicts", "items": {"$ref": "#/$defs/StatementFaithfulnessAnswer"}, "title": "Statements", "type": "array"}}, "required": ["statements"], "title": "NLIStatementOutput", "type": "object"}Do not use single quotes in your response but double quotes,properly escaped with a backslash.
+
+--------EXAMPLES-----------
+Example 1
+Input: {
+    "context": "John is a student at XYZ University. He is pursuing a degree in Computer Science. He is enrolled in several courses this semester, including Data Structures, Algorithms, and Database Management. John is a diligent student and spends a significant amount of time studying and completing assignments. He often stays late in the library to work on his projects.",
+    "statements": [
+        "John is majoring in Biology.",
+        "John is taking a course on Artificial Intelligence.",
+        "John is a dedicated student.",
+        "John has a part-time job."
+    ]
+}
+Output: {
+    "statements": [
+        {
+            "statement": "John is majoring in Biology.",
+            "reason": "John's major is explicitly stated as Computer Science, not Biology.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is taking a course on Artificial Intelligence.",
+            "reason": "The context mentions courses in Data Structures, Algorithms, and Database Management, but does not mention Artificial Intelligence.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is a dedicated student.",
+            "reason": "The context states that John is a diligent student who spends a significant amount of time studying and completing assignments.",
+            "verdict": 1
+        },
+        {
+            "statement": "John has a part-time job.",
+            "reason": "There is no information in the context about John having a part-time job.",
+            "verdict": 0
+        }
+    ]
+}
+-----------------------------
+
+Now perform the same with the following input
+input: {
+    "context": "Hasil: 1 baris.\nnomor_dokumen | nama_dokumen | kategori | tanggal_dokumen | hak_akses | status_retensi | nasib_akhir | arsip_vital | legal_hold | kode_klasifikasi | nama_klasifikasi | lokasi_fisik | nomor_berkas | pengunggah | tanggal_retensi_aktif | tanggal_retensi_inaktif | event | versi_dokumen\nSOP-ARS/PKPU17/71/2026 | SOP Pemusnahan Arsip PKPU 17 Tahun 2023 | Regulasi & SOP | 2026-01-05 | publik | aktif | permanen | 0 | 0 | HK.01.1 | Peraturan & Keputusan KPU | - | - | Admin KPU Sulut | - | - | - | 1",
+    "statements": [
+        "Dokumen arsip SOP Pemusnahan Arsip PKPU 17 Tahun 2023 memiliki nomor dokumen SOP-ARS/PKPU17/71/2026.",
+        "Dokumen arsip SOP Pemusnahan Arsip PKPU 17 Tahun 2023 tidak berstatus arsip vital.",
+        "Dokumen arsip SOP Pemusnahan Arsip PKPU 17 Tahun 2023 tidak berstatus legal hold.",
+        "Dokumen arsip SOP Pemusnahan Arsip PKPU 17 Tahun 2023 termasuk kategori Regulasi & SOP.",
+        "Dokumen arsip SOP Pemusnahan Arsip PKPU 17 Tahun 2023 bertanggal 2026-01-05.",
+        "Dokumen arsip SOP Pemusnahan Arsip PKPU 17 Tahun 2023 memiliki hak akses publik.",
+        "Dokumen arsip SOP Pemusnahan Arsip PKPU 17 Tahun 2023 memiliki status retensi aktif.",
+        "Dokumen arsip SOP Pemusnahan Arsip PKPU 17 Tahun 2023 memiliki nasib akhir permanen.",
+        "Dokumen arsip SOP Pemusnahan Arsip PKPU 17 Tahun 2023 memiliki klasifikasi HK.01.1."
+    ]
+}
+Output: 
+===== PROMPT r2p012 END =====
+
+===== PROMPT r2p013 BEGIN =====
+Your task is to judge the faithfulness of a series of statements based on a given context. For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+Please return the output in a JSON format that complies with the following schema as specified in JSON Schema:
+{"$defs": {"StatementFaithfulnessAnswer": {"description": "Individual statement with reason and verdict for NLI evaluation.", "properties": {"statement": {"description": "the original statement, word-by-word", "title": "Statement", "type": "string"}, "reason": {"description": "the reason of the verdict", "title": "Reason", "type": "string"}, "verdict": {"description": "the verdict(0/1) of the faithfulness", "title": "Verdict", "type": "integer"}}, "required": ["statement", "reason", "verdict"], "title": "StatementFaithfulnessAnswer", "type": "object"}}, "description": "Structured output for NLI statement evaluation.", "properties": {"statements": {"description": "Evaluated statements with verdicts", "items": {"$ref": "#/$defs/StatementFaithfulnessAnswer"}, "title": "Statements", "type": "array"}}, "required": ["statements"], "title": "NLIStatementOutput", "type": "object"}Do not use single quotes in your response but double quotes,properly escaped with a backslash.
+
+--------EXAMPLES-----------
+Example 1
+Input: {
+    "context": "John is a student at XYZ University. He is pursuing a degree in Computer Science. He is enrolled in several courses this semester, including Data Structures, Algorithms, and Database Management. John is a diligent student and spends a significant amount of time studying and completing assignments. He often stays late in the library to work on his projects.",
+    "statements": [
+        "John is majoring in Biology.",
+        "John is taking a course on Artificial Intelligence.",
+        "John is a dedicated student.",
+        "John has a part-time job."
+    ]
+}
+Output: {
+    "statements": [
+        {
+            "statement": "John is majoring in Biology.",
+            "reason": "John's major is explicitly stated as Computer Science, not Biology.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is taking a course on Artificial Intelligence.",
+            "reason": "The context mentions courses in Data Structures, Algorithms, and Database Management, but does not mention Artificial Intelligence.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is a dedicated student.",
+            "reason": "The context states that John is a diligent student who spends a significant amount of time studying and completing assignments.",
+            "verdict": 1
+        },
+        {
+            "statement": "John has a part-time job.",
+            "reason": "There is no information in the context about John having a part-time job.",
+            "verdict": 0
+        }
+    ]
+}
+-----------------------------
+
+Now perform the same with the following input
+input: {
+    "context": "Hasil: 0 baris (tidak ada data yang cocok).",
+    "statements": [
+        "Belum ada klasifikasi arsip yang memiliki retensi inaktif lebih dari 10 tahun."
+    ]
+}
+Output: 
+===== PROMPT r2p013 END =====
+
+===== PROMPT r2p014 BEGIN =====
+Your task is to judge the faithfulness of a series of statements based on a given context. For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+Please return the output in a JSON format that complies with the following schema as specified in JSON Schema:
+{"$defs": {"StatementFaithfulnessAnswer": {"description": "Individual statement with reason and verdict for NLI evaluation.", "properties": {"statement": {"description": "the original statement, word-by-word", "title": "Statement", "type": "string"}, "reason": {"description": "the reason of the verdict", "title": "Reason", "type": "string"}, "verdict": {"description": "the verdict(0/1) of the faithfulness", "title": "Verdict", "type": "integer"}}, "required": ["statement", "reason", "verdict"], "title": "StatementFaithfulnessAnswer", "type": "object"}}, "description": "Structured output for NLI statement evaluation.", "properties": {"statements": {"description": "Evaluated statements with verdicts", "items": {"$ref": "#/$defs/StatementFaithfulnessAnswer"}, "title": "Statements", "type": "array"}}, "required": ["statements"], "title": "NLIStatementOutput", "type": "object"}Do not use single quotes in your response but double quotes,properly escaped with a backslash.
+
+--------EXAMPLES-----------
+Example 1
+Input: {
+    "context": "John is a student at XYZ University. He is pursuing a degree in Computer Science. He is enrolled in several courses this semester, including Data Structures, Algorithms, and Database Management. John is a diligent student and spends a significant amount of time studying and completing assignments. He often stays late in the library to work on his projects.",
+    "statements": [
+        "John is majoring in Biology.",
+        "John is taking a course on Artificial Intelligence.",
+        "John is a dedicated student.",
+        "John has a part-time job."
+    ]
+}
+Output: {
+    "statements": [
+        {
+            "statement": "John is majoring in Biology.",
+            "reason": "John's major is explicitly stated as Computer Science, not Biology.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is taking a course on Artificial Intelligence.",
+            "reason": "The context mentions courses in Data Structures, Algorithms, and Database Management, but does not mention Artificial Intelligence.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is a dedicated student.",
+            "reason": "The context states that John is a diligent student who spends a significant amount of time studying and completing assignments.",
+            "verdict": 1
+        },
+        {
+            "statement": "John has a part-time job.",
+            "reason": "There is no information in the context about John having a part-time job.",
+            "verdict": 0
+        }
+    ]
+}
+-----------------------------
+
+Now perform the same with the following input
+input: {
+    "context": "Hasil: 1 baris.\nkind | nomor | nomor_agenda | tanggal | perihal | pengirim | tujuan | sifat_surat | batas_waktu | status | petugas | bagian_petugas\nkeluar | 018/ND-BAG05/71/III/2026 | AGD-KLR-2026-004 | 2026-03-12 | Permohonan Pengadaan Alat Tulis Kantor (ATK) Triwulan I Tahun 2026 | Budi Santoso (Subbagian UMLOG) | Sekretaris KPU Provinsi Sulawesi Utara | Penting | - | approved | Admin KPU Sulut | Subbagian RENDATIN (Perencanaan, Data dan Informasi)",
+    "statements": [
+        "Terdapat 1 surat keluar tahun 2026 yang perihal atau pengirim memuat kata kunci permohonan pengadaan atk triwulan.",
+        "Surat keluar tersebut bernomor 018/ND-BAG05/71/III/2026.",
+        "Surat keluar 018/ND-BAG05/71/III/2026 memiliki nomor agenda AGD-KLR-2026-004.",
+        "Surat keluar 018/ND-BAG05/71/III/2026 bertanggal 2026-03-12.",
+        "Perihal surat keluar 018/ND-BAG05/71/III/2026 adalah Permohonan Pengadaan Alat Tulis Kantor (ATK) Triwulan I Tahun 2026.",
+        "Pengirim surat keluar 018/ND-BAG05/71/III/2026 adalah Budi Santoso dari Subbagian UMLOG.",
+        "Tujuan surat keluar 018/ND-BAG05/71/III/2026 adalah Sekretaris KPU Provinsi Sulawesi Utara.",
+        "Sifat surat keluar 018/ND-BAG05/71/III/2026 adalah Penting.",
+        "Status surat keluar 018/ND-BAG05/71/III/2026 adalah Disetujui (approved).",
+        "Petugas surat keluar 018/ND-BAG05/71/III/2026 adalah Admin KPU Sulut."
+    ]
+}
+Output: 
+===== PROMPT r2p014 END =====
+
+===== PROMPT r2p015 BEGIN =====
+Your task is to judge the faithfulness of a series of statements based on a given context. For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+Please return the output in a JSON format that complies with the following schema as specified in JSON Schema:
+{"$defs": {"StatementFaithfulnessAnswer": {"description": "Individual statement with reason and verdict for NLI evaluation.", "properties": {"statement": {"description": "the original statement, word-by-word", "title": "Statement", "type": "string"}, "reason": {"description": "the reason of the verdict", "title": "Reason", "type": "string"}, "verdict": {"description": "the verdict(0/1) of the faithfulness", "title": "Verdict", "type": "integer"}}, "required": ["statement", "reason", "verdict"], "title": "StatementFaithfulnessAnswer", "type": "object"}}, "description": "Structured output for NLI statement evaluation.", "properties": {"statements": {"description": "Evaluated statements with verdicts", "items": {"$ref": "#/$defs/StatementFaithfulnessAnswer"}, "title": "Statements", "type": "array"}}, "required": ["statements"], "title": "NLIStatementOutput", "type": "object"}Do not use single quotes in your response but double quotes,properly escaped with a backslash.
+
+--------EXAMPLES-----------
+Example 1
+Input: {
+    "context": "John is a student at XYZ University. He is pursuing a degree in Computer Science. He is enrolled in several courses this semester, including Data Structures, Algorithms, and Database Management. John is a diligent student and spends a significant amount of time studying and completing assignments. He often stays late in the library to work on his projects.",
+    "statements": [
+        "John is majoring in Biology.",
+        "John is taking a course on Artificial Intelligence.",
+        "John is a dedicated student.",
+        "John has a part-time job."
+    ]
+}
+Output: {
+    "statements": [
+        {
+            "statement": "John is majoring in Biology.",
+            "reason": "John's major is explicitly stated as Computer Science, not Biology.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is taking a course on Artificial Intelligence.",
+            "reason": "The context mentions courses in Data Structures, Algorithms, and Database Management, but does not mention Artificial Intelligence.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is a dedicated student.",
+            "reason": "The context states that John is a diligent student who spends a significant amount of time studying and completing assignments.",
+            "verdict": 1
+        },
+        {
+            "statement": "John has a part-time job.",
+            "reason": "There is no information in the context about John having a part-time job.",
+            "verdict": 0
+        }
+    ]
+}
+-----------------------------
+
+Now perform the same with the following input
+input: {
+    "context": "Hasil: 0 baris (tidak ada data yang cocok).",
+    "statements": [
+        "Data uang harian perjalanan dinas per orang per hari untuk tim supervisi ke Kota Bitung belum tersedia dalam database saat ini."
+    ]
+}
+Output: 
+===== PROMPT r2p015 END =====
+
+===== PROMPT r2p016 BEGIN =====
+Your task is to judge the faithfulness of a series of statements based on a given context. For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+Please return the output in a JSON format that complies with the following schema as specified in JSON Schema:
+{"$defs": {"StatementFaithfulnessAnswer": {"description": "Individual statement with reason and verdict for NLI evaluation.", "properties": {"statement": {"description": "the original statement, word-by-word", "title": "Statement", "type": "string"}, "reason": {"description": "the reason of the verdict", "title": "Reason", "type": "string"}, "verdict": {"description": "the verdict(0/1) of the faithfulness", "title": "Verdict", "type": "integer"}}, "required": ["statement", "reason", "verdict"], "title": "StatementFaithfulnessAnswer", "type": "object"}}, "description": "Structured output for NLI statement evaluation.", "properties": {"statements": {"description": "Evaluated statements with verdicts", "items": {"$ref": "#/$defs/StatementFaithfulnessAnswer"}, "title": "Statements", "type": "array"}}, "required": ["statements"], "title": "NLIStatementOutput", "type": "object"}Do not use single quotes in your response but double quotes,properly escaped with a backslash.
+
+--------EXAMPLES-----------
+Example 1
+Input: {
+    "context": "John is a student at XYZ University. He is pursuing a degree in Computer Science. He is enrolled in several courses this semester, including Data Structures, Algorithms, and Database Management. John is a diligent student and spends a significant amount of time studying and completing assignments. He often stays late in the library to work on his projects.",
+    "statements": [
+        "John is majoring in Biology.",
+        "John is taking a course on Artificial Intelligence.",
+        "John is a dedicated student.",
+        "John has a part-time job."
+    ]
+}
+Output: {
+    "statements": [
+        {
+            "statement": "John is majoring in Biology.",
+            "reason": "John's major is explicitly stated as Computer Science, not Biology.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is taking a course on Artificial Intelligence.",
+            "reason": "The context mentions courses in Data Structures, Algorithms, and Database Management, but does not mention Artificial Intelligence.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is a dedicated student.",
+            "reason": "The context states that John is a diligent student who spends a significant amount of time studying and completing assignments.",
+            "verdict": 1
+        },
+        {
+            "statement": "John has a part-time job.",
+            "reason": "There is no information in the context about John having a part-time job.",
+            "verdict": 0
+        }
+    ]
+}
+-----------------------------
+
+Now perform the same with the following input
+input: {
+    "context": "Hasil: 0 baris (tidak ada data yang cocok).\nERROR: Query memakai fungsi atau skema yang tidak diizinkan.\nHasil: 0 baris (tidak ada data yang cocok).\nERROR: Query memakai fungsi atau skema yang tidak diizinkan.\nHasil: 0 baris (tidak ada data yang cocok).",
+    "statements": [
+        "Proses update diagram ERD masih mengalami masalah.",
+        "Asisten akan langsung menyebutkan nama kolom dari tabel dokumen_arsip, workflow_letter, dan pegawai tanpa query.",
+        "Tabel dokumen_arsip memiliki kolom id_dokumen_arsip, kode_dokumen_arsip, nama_dokumen_arsip, tanggal_dokumen_arsip, status_hapus, id_pegawai, dan id_bagian.",
+        "Kolom id_pegawai pada tabel dokumen_arsip merupakan foreign key ke tabel pegawai.",
+        "Kolom id_bagian pada tabel dokumen_arsip merupakan foreign key ke tabel bagian.",
+        "Tabel workflow_letter memiliki kolom id_workflow_letter, kind, nomor, tanggal, sifat, tujuan, pengirim, isi, tanda_tangan, id_pegawai, dan id_bagian.",
+        "Kolom id_pegawai pada tabel workflow_letter merupakan foreign key ke tabel pegawai.",
+        "Kolom id_bagian pada tabel workflow_letter merupakan foreign key ke tabel bagian.",
+        "Tabel pegawai memiliki kolom id_pegawai, id_bagian, nama, nip, jabatan, dan role.",
+        "Kolom id_bagian pada tabel pegawai merupakan foreign key ke tabel bagian."
+    ]
+}
+Output: 
+===== PROMPT r2p016 END =====
