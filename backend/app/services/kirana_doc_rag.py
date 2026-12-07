@@ -243,6 +243,7 @@ async def retrieve_chunks(
     user,
     top_k: int = DEFAULT_TOP_K,
     min_score: float = 1.6,
+    relative_floor: float = 0.55,
 ) -> List[RetrievedChunk]:
     """Retrieve Top-K relevant chunks from authorized archives & letters via BM25 + code boost."""
     if not query or not query.strip() or user is None:
@@ -360,7 +361,9 @@ async def retrieve_chunks(
     if not scored:
         return []
     top_score = scored[0].score
-    filtered = [c for c in scored if c.score >= top_score * 0.55]
+    # A caller that then narrows the passages to one named document passes relative_floor=0,
+    # so that the lower-scoring passages of that document are not pruned before it can choose.
+    filtered = [c for c in scored if c.score >= top_score * relative_floor]
     return filtered[: max(1, top_k)]
 
 
@@ -377,6 +380,12 @@ def format_chunks_for_prompt(chunks: Sequence[RetrievedChunk]) -> str:
     return "\n\n".join(blocks)
 
 
+_AMOUNT_RE = re.compile(r"\brp\.?\s*\d|\d{1,3}(?:\.\d{3})+", re.IGNORECASE)
+_DATE_RE = re.compile(
+    r"\b\d{1,2}\s+(?:januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\b|"
+    r"\b\d{4}-\d{2}-\d{2}\b", re.IGNORECASE)
+
+
 def format_extractive_answer(query: str, chunks: Sequence[RetrievedChunk]) -> str:
     """Produce a concise, 100% faithful cited answer directly from Top-K retrieved chunks."""
     if not chunks:
@@ -391,21 +400,31 @@ def format_extractive_answer(query: str, chunks: Sequence[RetrievedChunk]) -> st
     # Pick the most relevant lines inside the top chunk(s) so the answer is direct and concise
     selected_lines: List[str] = []
     seen = set()
+    wants_amount = bool(re.search(r"\b(berapa|nominal|nilai|biaya|sebesar|harga|rupiah|rp)\b", query or "", re.IGNORECASE))
+    wants_date = bool(re.search(r"\b(kapan|tanggal|jadwal|waktu)\b", query or "", re.IGNORECASE))
+    all_lines = [ln.strip() for ch in chunks[:3] for ln in ch.text.splitlines() if ln.strip()]
     for ch in chunks[:2]:
         if ch.doc_id != top.doc_id and ch.score < top.score * 0.78:
             continue
         lines = [ln.strip() for ln in ch.text.splitlines() if ln.strip()]
         scored_lines = []
         for idx, ln in enumerate(lines):
+            # A chunk can begin in the middle of a line that an earlier chunk holds in full.
+            if any(ln != other and len(ln) > 10 and ln in other for other in all_lines):
+                continue
             ln_toks = set(_tokenize(ln, drop_stopwords=True))
             overlap = len(q_terms & ln_toks)
             has_fact = 1 if (re.search(r"\b\d+\b", ln) or _CODE_TOKEN_RE.search(ln)) else 0
+            # The line that carries the kind of fact the question asks for (an amount, a date) is
+            # kept even when it shares no word with the question: "sebesar" may end one line and
+            # "Rp 18.500.000" begin the next.
+            asked_fact = bool((wants_amount and _AMOUNT_RE.search(ln)) or (wants_date and _DATE_RE.search(ln)))
             # Skip boilerplate title banners if specific clauses matched
-            if overlap > 0:
-                scored_lines.append((overlap * 2 + has_fact, idx, ln))
+            if overlap > 0 or asked_fact:
+                scored_lines.append((overlap * 2 + has_fact + (3 if asked_fact else 0), idx, ln))
         if scored_lines:
             scored_lines.sort(key=lambda x: (-x[0], x[1]))
-            chosen = sorted(scored_lines[:4], key=lambda x: x[1])
+            chosen = sorted(scored_lines[:5], key=lambda x: x[1])
             for _, _, ln in chosen:
                 if ln not in seen:
                     seen.add(ln)
@@ -416,7 +435,7 @@ def format_extractive_answer(query: str, chunks: Sequence[RetrievedChunk]) -> st
                     seen.add(ln)
                     selected_lines.append(ln)
 
-    body_md = "\n".join(f"- {ln}" for ln in selected_lines[:5])
+    body_md = "\n".join(f"- {ln}" for ln in selected_lines[:6])
     sources = []
     seen_docs = set()
     for ch in chunks[:2]:

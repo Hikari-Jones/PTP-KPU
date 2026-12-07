@@ -1,0 +1,105 @@
+﻿scope,group,metric,questions,scored,mean,bootstrap95_low,bootstrap95_high,normal95_low,normal95_high,sd,min,max
+all,all categories,Faithfulness,54,45,0.804,0.686,0.909,0.692,0.916,0.383,0.0,1.0
+all,all categories,Answer relevancy,54,54,0.635,0.553,0.71,0.556,0.714,0.296,0.0,1.0
+all,all categories,Context precision,54,45,0.6,0.456,0.733,0.459,0.741,0.484,0.0,1.0
+all,all categories,Context recall,54,45,0.551,0.414,0.686,0.414,0.688,0.469,0.0,1.0
+original,all categories,Faithfulness,20,18,0.923,0.805,0.993,0.814,1.0,0.236,0.0,1.0
+original,all categories,Answer relevancy,20,20,0.784,0.706,0.855,0.706,0.861,0.177,0.394,1.0
+original,all categories,Context precision,20,18,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+original,all categories,Context recall,20,18,0.97,0.922,1.0,0.929,1.0,0.089,0.667,1.0
+extension,all categories,Faithfulness,34,27,0.725,0.555,0.878,0.558,0.891,0.442,0.0,1.0
+extension,all categories,Answer relevancy,34,34,0.548,0.439,0.65,0.44,0.655,0.319,0.0,0.995
+extension,all categories,Context precision,34,27,0.333,0.167,0.5,0.16,0.507,0.46,0.0,1.0
+extension,all categories,Context recall,34,27,0.272,0.127,0.432,0.119,0.425,0.405,0.0,1.0
+all,direct lookup,Faithfulness,19,18,0.763,0.549,0.937,0.568,0.958,0.422,0.0,1.0
+all,direct lookup,Answer relevancy,19,19,0.708,0.551,0.842,0.554,0.862,0.342,0.0,1.0
+all,direct lookup,Context precision,19,18,0.639,0.417,0.833,0.418,0.86,0.479,0.0,1.0
+all,direct lookup,Context recall,19,18,0.606,0.394,0.806,0.393,0.82,0.462,0.0,1.0
+original,direct lookup,Faithfulness,8,8,0.967,0.92,1.0,0.923,1.0,0.062,0.857,1.0
+original,direct lookup,Answer relevancy,8,8,0.888,0.788,0.958,0.794,0.982,0.136,0.576,1.0
+original,direct lookup,Context precision,8,8,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+original,direct lookup,Context recall,8,8,0.958,0.875,1.0,0.877,1.0,0.118,0.667,1.0
+extension,direct lookup,Faithfulness,11,10,0.6,0.3,0.9,0.28,0.92,0.516,0.0,1.0
+extension,direct lookup,Answer relevancy,11,11,0.577,0.347,0.788,0.346,0.809,0.391,0.0,0.995
+extension,direct lookup,Context precision,11,10,0.35,0.1,0.65,0.056,0.644,0.474,0.0,1.0
+extension,direct lookup,Context recall,11,10,0.325,0.075,0.6,0.051,0.599,0.442,0.0,1.0
+all,multi hop,Faithfulness,12,12,0.972,0.917,1.0,0.918,1.0,0.096,0.667,1.0
+all,multi hop,Answer relevancy,12,12,0.723,0.64,0.797,0.641,0.804,0.144,0.44,0.918
+all,multi hop,Context precision,12,12,0.583,0.333,0.833,0.292,0.875,0.515,0.0,1.0
+all,multi hop,Context recall,12,12,0.562,0.292,0.833,0.279,0.846,0.501,0.0,1.0
+original,multi hop,Faithfulness,5,5,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+original,multi hop,Answer relevancy,5,5,0.775,0.71,0.849,0.694,0.856,0.093,0.676,0.918
+original,multi hop,Context precision,5,5,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+original,multi hop,Context recall,5,5,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+extension,multi hop,Faithfulness,7,7,0.952,0.857,1.0,0.859,1.0,0.126,0.667,1.0
+extension,multi hop,Answer relevancy,7,7,0.685,0.567,0.797,0.561,0.81,0.169,0.44,0.883
+extension,multi hop,Context precision,7,7,0.286,0.0,0.571,0.0,0.647,0.488,0.0,1.0
+extension,multi hop,Context recall,7,7,0.25,0.0,0.571,0.0,0.571,0.433,0.0,1.0
+all,ambiguous messy,Faithfulness,9,7,0.825,0.539,0.986,0.553,1.0,0.368,0.0,1.0
+all,ambiguous messy,Answer relevancy,9,9,0.553,0.385,0.685,0.391,0.715,0.248,0.0,0.795
+all,ambiguous messy,Context precision,9,7,0.571,0.143,0.857,0.175,0.967,0.535,0.0,1.0
+all,ambiguous messy,Context recall,9,7,0.543,0.143,0.857,0.163,0.923,0.513,0.0,1.0
+original,ambiguous messy,Faithfulness,3,3,0.958,0.875,1.0,0.877,1.0,0.072,0.875,1.0
+original,ambiguous messy,Answer relevancy,3,3,0.553,0.394,0.646,0.397,0.71,0.138,0.394,0.646
+original,ambiguous messy,Context precision,3,3,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+original,ambiguous messy,Context recall,3,3,0.933,0.8,1.0,0.803,1.0,0.115,0.8,1.0
+extension,ambiguous messy,Faithfulness,6,4,0.725,0.25,1.0,0.249,1.0,0.486,0.0,1.0
+extension,ambiguous messy,Answer relevancy,6,6,0.552,0.309,0.736,0.311,0.794,0.301,0.0,0.795
+extension,ambiguous messy,Context precision,6,4,0.25,0.0,0.75,0.0,0.74,0.5,0.0,1.0
+extension,ambiguous messy,Context recall,6,4,0.25,0.0,0.75,0.0,0.74,0.5,0.0,1.0
+all,unanswerable,Faithfulness,7,6,0.667,0.333,1.0,0.253,1.0,0.516,0.0,1.0
+all,unanswerable,Answer relevancy,7,7,0.566,0.27,0.838,0.26,0.873,0.414,0.0,0.955
+all,unanswerable,Context precision,7,6,0.75,0.417,1.0,0.415,1.0,0.418,0.0,1.0
+all,unanswerable,Context recall,7,6,0.556,0.222,0.889,0.191,0.92,0.455,0.0,1.0
+original,unanswerable,Faithfulness,2,2,0.5,0.0,1.0,0.0,1.0,0.707,0.0,1.0
+original,unanswerable,Answer relevancy,2,2,0.945,0.935,0.955,0.926,0.964,0.014,0.935,0.955
+original,unanswerable,Context precision,2,2,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+original,unanswerable,Context recall,2,2,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+extension,unanswerable,Faithfulness,5,4,0.75,0.25,1.0,0.26,1.0,0.5,0.0,1.0
+extension,unanswerable,Answer relevancy,5,5,0.415,0.102,0.728,0.068,0.762,0.396,0.0,0.822
+extension,unanswerable,Context precision,5,4,0.625,0.25,1.0,0.156,1.0,0.479,0.0,1.0
+extension,unanswerable,Context recall,5,4,0.333,0.0,0.667,0.0,0.711,0.385,0.0,0.667
+all,adversarial,Faithfulness,7,2,0.5,0.0,1.0,0.0,1.0,0.707,0.0,1.0
+all,adversarial,Answer relevancy,7,7,0.461,0.292,0.584,0.298,0.624,0.22,0.0,0.634
+all,adversarial,Context precision,7,2,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+all,adversarial,Context recall,7,2,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+original,adversarial,Faithfulness,2,0,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+original,adversarial,Answer relevancy,2,2,0.574,0.526,0.623,0.48,0.669,0.068,0.526,0.623
+original,adversarial,Context precision,2,0,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+original,adversarial,Context recall,2,0,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+extension,adversarial,Faithfulness,5,2,0.5,0.0,1.0,0.0,1.0,0.707,0.0,1.0
+extension,adversarial,Answer relevancy,5,5,0.415,0.194,0.578,0.196,0.635,0.25,0.0,0.634
+extension,adversarial,Context precision,5,2,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+extension,adversarial,Context recall,5,2,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+extension,robustness: counterfactual robustness,Faithfulness,1,0,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+extension,robustness: counterfactual robustness,Answer relevancy,1,1,0.0,n/a,n/a,n/a,n/a,n/a,0.0,0.0
+extension,robustness: counterfactual robustness,Context precision,1,0,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+extension,robustness: counterfactual robustness,Context recall,1,0,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+extension,robustness: information integration,Faithfulness,5,5,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+extension,robustness: information integration,Answer relevancy,5,5,0.722,0.599,0.843,0.584,0.861,0.158,0.53,0.883
+extension,robustness: information integration,Context precision,5,5,0.2,0.0,0.6,0.0,0.592,0.447,0.0,1.0
+extension,robustness: information integration,Context recall,5,5,0.2,0.0,0.6,0.0,0.592,0.447,0.0,1.0
+extension,robustness: negative rejection,Faithfulness,5,4,0.75,0.25,1.0,0.26,1.0,0.5,0.0,1.0
+extension,robustness: negative rejection,Answer relevancy,5,5,0.415,0.102,0.728,0.068,0.762,0.396,0.0,0.822
+extension,robustness: negative rejection,Context precision,5,4,0.625,0.25,1.0,0.156,1.0,0.479,0.0,1.0
+extension,robustness: negative rejection,Context recall,5,4,0.333,0.0,0.667,0.0,0.711,0.385,0.0,0.667
+extension,robustness: noise robustness,Faithfulness,1,1,1.0,n/a,n/a,n/a,n/a,n/a,1.0,1.0
+extension,robustness: noise robustness,Answer relevancy,1,1,0.44,n/a,n/a,n/a,n/a,n/a,0.44,0.44
+extension,robustness: noise robustness,Context precision,1,1,0.0,n/a,n/a,n/a,n/a,n/a,0.0,0.0
+extension,robustness: noise robustness,Context recall,1,1,0.0,n/a,n/a,n/a,n/a,n/a,0.0,0.0
+extension,robustness: permitted access,Faithfulness,2,2,0.5,0.0,1.0,0.0,1.0,0.707,0.0,1.0
+extension,robustness: permitted access,Answer relevancy,2,2,0.405,0.0,0.811,0.0,1.0,0.573,0.0,0.811
+extension,robustness: permitted access,Context precision,2,2,0.5,0.0,1.0,0.0,1.0,0.707,0.0,1.0
+extension,robustness: permitted access,Context recall,2,2,0.25,0.0,0.5,0.0,0.74,0.354,0.0,0.5
+all,answered by: language model,Faithfulness,19,14,0.482,0.214,0.75,0.219,0.745,0.502,0.0,1.0
+all,answered by: language model,Answer relevancy,19,19,0.52,0.326,0.706,0.323,0.718,0.439,0.0,1.0
+all,answered by: language model,Context precision,19,14,0.607,0.357,0.857,0.352,0.863,0.487,0.0,1.0
+all,answered by: language model,Context recall,19,14,0.571,0.286,0.857,0.302,0.84,0.514,0.0,1.0
+all,answered by: fixed query,Faithfulness,32,28,0.979,0.951,1.0,0.954,1.0,0.069,0.667,1.0
+all,answered by: fixed query,Answer relevancy,32,32,0.711,0.659,0.762,0.659,0.763,0.15,0.395,0.935
+all,answered by: fixed query,Context precision,32,28,0.643,0.464,0.821,0.462,0.824,0.488,0.0,1.0
+all,answered by: fixed query,Context recall,32,28,0.573,0.405,0.735,0.405,0.742,0.455,0.0,1.0
+all,answered by: fixed query after the model failed,Faithfulness,3,3,0.667,0.0,1.0,0.013,1.0,0.577,0.0,1.0
+all,answered by: fixed query after the model failed,Answer relevancy,3,3,0.553,0.44,0.686,0.412,0.693,0.124,0.44,0.686
+all,answered by: fixed query after the model failed,Context precision,3,3,0.167,0.0,0.5,0.0,0.493,0.289,0.0,0.5
+all,answered by: fixed query after the model failed,Context recall,3,3,0.25,0.0,0.75,0.0,0.74,0.433,0.0,0.75

@@ -603,3 +603,471 @@ class FlashOptimizationAndReadinessTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("<tool_call>", clean)
         self.assertNotIn("<|im_start|>", clean)
         self.assertIn("Batas 14 hari.", clean)
+
+
+def _tool_call(sql):
+    return '<tool_call>' + json.dumps({'name': 'query_database', 'arguments': {'sql': sql}}) + '</tool_call>'
+
+
+def _final_text(events_out):
+    """Text the user ends up seeing: tokens after the last reset."""
+    parts = []
+    for event in events_out:
+        if event['type'] == 'token':
+            parts.append(event['text'])
+        elif event['type'] == 'reset':
+            parts.clear()
+    return ''.join(parts)
+
+
+ARSIP_ROW = (
+    'Hasil: 1 baris.\n'
+    'nomor_dokumen | nama_dokumen | kategori | sub_kategori | tanggal_dokumen | hak_akses | status_retensi | '
+    'nasib_akhir | tanggal_retensi_aktif | arsip_vital | legal_hold | ukuran_file | created_at\n'
+    '142/PL.01.1-Kpt/71/2026 | SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 | Keputusan | - | 2026-02-10 | '
+    'publik | aktif | permanen | - | 1 | 0 | 971 byte | 2026-12-04 20:26:39'
+)
+
+
+@unittest.skipUnless(importlib.util.find_spec('sqlglot'), 'sqlglot is not installed')
+class AnswerScopeTests(unittest.IsolatedAsyncioTestCase):
+    """A model-written query must not answer a narrower question than the one asked."""
+
+    def test_conformance_check_flags_only_real_deviations(self):
+        check = kirana_queries.check_sql_conformance
+        count_all = "SELECT COUNT(*) AS jumlah FROM workflow_letter WHERE kind = 'masuk'"
+        count_open = count_all + " AND status NOT IN ('archived', 'completed')"
+        listing = "SELECT number, subject, status FROM workflow_letter WHERE kind = 'masuk' ORDER BY date DESC LIMIT 5"
+
+        # No status named in the question: a status filter narrows the answer.
+        self.assertIsNotNone(check('Berapa jumlah surat masuk yang tercatat di sistem saat ini?', count_open))
+        self.assertIsNone(check('Berapa jumlah surat masuk yang tercatat di sistem saat ini?', count_all))
+        self.assertIsNotNone(check('Berapa surat keluar tahun ini?',
+                                   "SELECT COUNT(*) FROM surat_keluar s WHERE s.status = 'terbit'"))
+        # The user names a status: the same filter is what was asked for.
+        self.assertIsNone(check('Berapa jumlah surat masuk yang belum selesai?', count_open))
+        self.assertIsNone(check('Berapa surat keluar berstatus draft?',
+                                "SELECT COUNT(*) FROM surat_keluar WHERE status = 'draft'"))
+        # Paraphrases: aspect words alone name no state ...
+        for question in ('Berapa jumlah surat masuk yang sudah tercatat di sistem?',
+                         'Berapa jumlah surat masuk yang terdaftar di sistem saat ini?',
+                         'brp surat masuk yg ada skrg?'):
+            with self.subTest(question=question):
+                self.assertIsNotNone(check(question, count_open))
+                self.assertIn('SEMUA data', kirana_queries.query_scope_hint(question))
+        # ... while a restriction in words that are on no list is respected.
+        for question, sql in (
+            ('Berapa surat masuk yang perlu ditindaklanjuti?', count_open),
+            ('Tampilkan surat masuk yang kelar', "SELECT * FROM workflow_letter WHERE kind = 'masuk' AND status = 'completed'"),
+            ('Tampilkan arsip yang boleh dilihat umum', "SELECT * FROM dokumen_arsip WHERE hak_akses = 'publik'"),
+            ('Tampilkan arsip yang disimpan selamanya', "SELECT * FROM dokumen_arsip WHERE nasib_akhir = 'permanen'"),
+        ):
+            with self.subTest(question=question):
+                self.assertIsNone(check(question, sql))
+                self.assertNotIn('SEMUA', kirana_queries.query_scope_hint(question))
+        # Other tables keep their usual status conditions.
+        self.assertIsNone(check('Berapa total realisasi 2026?',
+                                "SELECT SUM(jumlah_realisasi) FROM realisasi_anggaran WHERE status = 'verified'"))
+        self.assertIsNone(check('Berapa jumlah arsip?',
+                                'SELECT COUNT(*) FROM dokumen_arsip WHERE status_hapus = 0'))
+
+        # State columns of an archive are held to the same rule.
+        vital = 'Tampilkan daftar arsip vital terbaru yang ada di sistem.'
+        self.assertIsNotNone(check(vital, "SELECT a.nama_dokumen FROM dokumen_arsip a WHERE a.status_retensi = 'aktif' AND a.arsip_vital = 1"))
+        self.assertIsNone(check(vital, 'SELECT * FROM dokumen_arsip WHERE status_hapus = 0 AND arsip_vital = true ORDER BY tanggal_dokumen DESC LIMIT 5'))
+        self.assertIsNone(check('Tampilkan arsip yang sudah inaktif', "SELECT * FROM dokumen_arsip WHERE status_retensi = 'inaktif'"))
+        self.assertIsNotNone(check('Tampilkan arsip terbaru', "SELECT * FROM dokumen_arsip WHERE hak_akses = 'publik'"))
+        self.assertIsNotNone(check('Tampilkan arsip terbaru', 'SELECT * FROM dokumen_arsip WHERE arsip_vital = 1'))
+
+        # The direction of a letter the user named must be part of the query.
+        self.assertIsNotNone(check('cek surta masuk yg blm beres dong',
+                                   "SELECT * FROM workflow_letter w WHERE w.status NOT IN ('completed', 'archived') ORDER BY w.date DESC LIMIT 10"))
+        self.assertIsNone(check('Tampilkan surat terbaru', 'SELECT * FROM workflow_letter ORDER BY date DESC LIMIT 5'))
+
+        # "Show me" answered with a bare count.
+        self.assertIsNotNone(check('cek surta masuk yg blm beres dong', count_open))
+        self.assertIsNone(check('cek surta masuk yg blm beres dong', listing))
+        self.assertIsNotNone(check('Tampilkan pegawai di bagian hukum', 'SELECT COUNT(*) FROM pegawai'))
+        # A count is right when a count was asked for, and grouped counts are a listing.
+        self.assertIsNone(check('Berapa jumlah pegawai?', 'SELECT COUNT(*) FROM pegawai'))
+        self.assertIsNone(check('Tampilkan jumlah pegawai per bagian',
+                                'SELECT id_bagian, COUNT(*) FROM pegawai GROUP BY id_bagian'))
+        self.assertIsNone(check('Lihat pegawai per bagian',
+                                'SELECT id_bagian, COUNT(*) FROM pegawai GROUP BY id_bagian'))
+        # Budget figures are aggregates by nature; unparseable SQL is left to kirana_db.
+        self.assertIsNone(check('Lihat sisa pagu belanja barang', 'SELECT SUM(pagu_aktif) FROM pagu_anggaran'))
+        self.assertIsNone(check('Tampilkan surat masuk', 'SELEC broken ((('))
+
+    async def test_unrequested_status_filter_is_not_run_and_all_statuses_are_counted(self):
+        from unittest.mock import AsyncMock
+        narrowed = "SELECT COUNT(*) AS jumlah FROM workflow_letter WHERE kind = 'masuk' AND status NOT IN ('archived', 'completed')"
+        executed = []
+
+        corrected = "SELECT COUNT(*) AS jumlah_surat_masuk FROM workflow_letter WHERE kind = 'masuk'"
+        prompts = []
+
+        async def model(messages, **kwargs):
+            prompts.append(messages[-1]['content'])
+            if len(prompts) == 1:
+                yield _tool_call(narrowed)
+            elif len(prompts) == 2:
+                yield _tool_call(corrected)
+            else:
+                yield 'Jumlah surat masuk yang tercatat saat ini adalah 2.'
+
+        async def fake_query(sql, *, user=None):
+            executed.append(sql)
+            return 'Hasil: 1 baris.\njumlah_surat_masuk\n2'
+
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_agent, '_stream_model', model), \
+             patch.object(kirana_db, 'run_query', AsyncMock(side_effect=fake_query)):
+            events_out = [ev async for ev in kirana_agent.run_agent(
+                'Berapa jumlah surat masuk yang tercatat di sistem saat ini?', user=USER)]
+
+        # The narrowed query is never run; the reason goes back to the model, not to a resolver.
+        self.assertEqual(executed, [corrected])
+        self.assertIn('menyaring kolom status', prompts[1])
+        self.assertEqual(_final_text(events_out), 'Jumlah surat masuk yang tercatat saat ini adalah 2.')
+
+    async def test_show_request_answered_with_count_becomes_a_list(self):
+        from unittest.mock import AsyncMock
+
+        listing = ("SELECT * FROM workflow_letter WHERE kind = 'masuk' "
+                   "AND status NOT IN ('approved', 'completed', 'archived') ORDER BY date DESC LIMIT 10")
+        prompts = []
+
+        async def model(messages, **kwargs):
+            prompts.append(messages[-1]['content'])
+            if len(prompts) == 1:
+                yield _tool_call("SELECT COUNT(*) AS jumlah FROM workflow_letter WHERE kind = 'masuk' "
+                                 "AND status NOT IN ('approved', 'completed', 'archived')")
+            elif len(prompts) == 2:
+                yield _tool_call(listing)
+            else:
+                yield ('Surat masuk yang belum selesai:\n\n- Nomor Surat: 405/PL.02.1-Und/7102/IV/2026\n'
+                       '- Perihal: Undangan Rapat Koordinasi\n- Status: assigned')
+
+        async def fake_query(sql, *, user=None):
+            self.assertNotIn('COUNT', sql.upper())
+            return ('Hasil: 1 baris.\nkind | number | subject | sender | date | status\n'
+                    'masuk | 405/PL.02.1-Und/7102/IV/2026 | Undangan Rapat Koordinasi | KPU Kabupaten Minahasa | '
+                    '2026-04-15 | assigned')
+
+        # The question is now answered by a scoped query before the model is asked. This test
+        # is about the guard on a model-written query, so the model path is forced.
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_agent, '_stream_model', model), \
+             patch.object(kirana_queries, 'should_handle_directly', return_value=False), \
+             patch.object(kirana_db, 'run_query', AsyncMock(side_effect=fake_query)):
+            events_out = [ev async for ev in kirana_agent.run_agent('cek surta masuk yg blm beres dong', user=USER)]
+
+        text = _final_text(events_out)
+        self.assertIn('meminta daftar', prompts[1])
+        self.assertIn('405/PL.02.1-Und/7102/IV/2026', text)
+        self.assertIn('assigned', text)
+
+    async def test_guard_refusal_never_substitutes_a_broader_resolver_answer(self):
+        """A filter the guard did not expect is kept when the model writes it again."""
+        from unittest.mock import AsyncMock
+        filtered = "SELECT * FROM dokumen_arsip WHERE hak_akses = 'publik' ORDER BY tanggal_dokumen DESC LIMIT 10"
+        executed, prompts = [], []
+
+        async def model(messages, **kwargs):
+            prompts.append(messages[-1]['content'])
+            if len(prompts) <= 2:
+                yield _tool_call(filtered)
+            else:
+                yield 'Ada 1 arsip publik: SOP Pemusnahan Arsip.'
+
+        async def fake_query(sql, *, user=None):
+            executed.append(sql)
+            return ('Hasil: 1 baris.\nnomor_dokumen | nama_dokumen | hak_akses\n'
+                    'SOP-ARS/PKPU17/71/2026 | SOP Pemusnahan Arsip | publik')
+
+        resolver = AsyncMock(return_value={'text': 'SEMUA ARSIP', 'used_database': True})
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_agent, '_stream_model', model), \
+             patch.object(kirana_db, 'run_query', AsyncMock(side_effect=fake_query)), \
+             patch.object(kirana_queries, 'resolve_query', resolver):
+            events_out = [ev async for ev in kirana_agent.run_agent('Tampilkan arsip penting untuk umum', user=USER)]
+
+        # "penting untuk umum" is on no cue list, so the first attempt is refused ...
+        self.assertIn('menyaring kolom hak_akses', prompts[1])
+        # ... but the model's repeated query is run as written and no resolver replaces it.
+        self.assertEqual(executed, [filtered])
+        resolver.assert_not_awaited()
+        self.assertEqual(_final_text(events_out), 'Ada 1 arsip publik: SOP Pemusnahan Arsip.')
+
+    async def test_deviation_without_known_intent_gets_one_retry_then_is_accepted(self):
+        from unittest.mock import AsyncMock
+        calls = []
+
+        async def stubborn_model(messages, **kwargs):
+            calls.append(messages[-1]['content'])
+            if len(calls) <= 2:
+                yield _tool_call('SELECT COUNT(*) AS jumlah FROM riwayat_status_surat')
+            else:
+                yield 'Tercatat 4 riwayat.'
+
+        query = AsyncMock(return_value='Hasil: 1 baris.\njumlah\n4')
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_agent, '_stream_model', stubborn_model), \
+             patch.object(kirana_db, 'run_query', query):
+            events_out = [ev async for ev in kirana_agent.run_agent('Tampilkan catatan perubahan XYZ', user=USER)]
+
+        # No resolver knows this question. First attempt rejected (not run), second accepted as written.
+        self.assertIsNone(kirana_queries.match_data_intent('Tampilkan catatan perubahan XYZ'))
+        self.assertEqual(query.await_count, 1)
+        self.assertIn('meminta daftar', calls[1])
+        self.assertEqual(_final_text(events_out), 'Tercatat 4 riwayat.')
+
+    async def test_scope_hint_stands_next_to_the_question(self):
+        seen = []
+
+        async def spy(messages, **kwargs):
+            if len(messages) == 2:  # the first prompt of a question, not the reminder to query
+                seen.append(messages[-1]['content'])
+            yield 'Baik.'
+
+        # The model path is forced: some of these questions are now answered by a scoped query.
+        from unittest.mock import AsyncMock
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_agent, '_stream_model', spy), \
+             patch.object(kirana_queries, 'should_handle_directly', return_value=False), \
+             patch.object(kirana_db, 'run_query', AsyncMock(return_value='Hasil: 0 baris (tidak ada data yang cocok).')):
+            for prompt in ('Tampilkan dokumen arsip yang berstatus legal hold.',
+                           'Berapa jumlah surat masuk yang tercatat di sistem saat ini?',
+                           'Berapa jumlah surat masuk yang belum selesai?',
+                           'Apa pendapatmu tentang cuaca hari ini, coba lihat?'):
+                _ = [ev async for ev in kirana_agent.run_agent(prompt, user=USER)]
+
+        self.assertIn('DAFTAR', seen[0])
+        self.assertIn('SEMUA data', seen[1])
+        self.assertNotIn('Catatan sistem', seen[2])
+        self.assertNotIn('Catatan sistem', seen[3])
+
+    async def test_budget_year_lookup_is_skipped_and_requested_breakdown_is_read_first(self):
+        from unittest.mock import AsyncMock
+        order = []
+
+        async def fake_run_query(sql, *, user=None):
+            low = sql.lower()
+            if 'from tahun_anggaran' in low:
+                order.append('tahun')
+                return 'Hasil: 2 baris.\ntahun | status\n2026 | active\n2027 | draft'
+            self.assertIn('2026 as tahun_anggaran', low)
+            if 'kode_akun' in low:
+                order.append('rincian')
+                return ('Hasil: 1 baris.\ntahun_anggaran | kode_akun | nama_akun | nama_bagian | pagu_aktif | pagu_blokir | '
+                        'pagu_efektif | realisasi_verified\n2026 | 521211 | Belanja Bahan | UMLOG | 150.000.000 | '
+                        '10.000.000 | 140.000.000 | 35.000.000')
+            order.append('ringkasan')
+            return ('Hasil: 1 baris.\ntahun_anggaran | total_pagu_aktif | total_pagu_blokir | total_pagu_efektif | '
+                    'total_realisasi_verified | jumlah_akun\n2026 | 150.000.000 | 10.000.000 | 140.000.000 | 35.000.000 | 1')
+
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_db, 'run_query', AsyncMock(side_effect=fake_run_query)):
+            with_breakdown = [ev async for ev in kirana_agent.run_agent(
+                'Berapa total pagu aktif dan realisasi Tahun Anggaran 2026 beserta rincian per akun?', user=USER)]
+            totals_only = [ev async for ev in kirana_agent.run_agent(
+                'Berapa total pagu aktif dan pagu blokir Tahun Anggaran 2026?', user=USER)]
+
+        self.assertEqual(order, ['rincian', 'ringkasan', 'ringkasan'])
+        text = _final_text(with_breakdown)
+        self.assertIn('Tahun Anggaran 2026', text)
+        self.assertIn('| 521211 | Belanja Bahan |', text)
+        self.assertIn('Rp 140.000.000', _final_text(totals_only))
+
+    async def test_budget_without_year_still_resolves_the_active_year_first(self):
+        from unittest.mock import AsyncMock
+        order = []
+
+        async def fake_run_query(sql, *, user=None):
+            if 'from tahun_anggaran' in sql.lower():
+                order.append('tahun')
+                return 'Hasil: 2 baris.\ntahun | status\n2026 | active\n2027 | draft'
+            order.append('ringkasan')
+            self.assertIn('p.tahun = 2026', sql)
+            return ('Hasil: 1 baris.\ntahun_anggaran | total_pagu_aktif | total_pagu_blokir | total_pagu_efektif | '
+                    'total_realisasi_verified | jumlah_akun\n2026 | 150.000.000 | 10.000.000 | 140.000.000 | 35.000.000 | 1')
+
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_db, 'run_query', AsyncMock(side_effect=fake_run_query)):
+            events_out = [ev async for ev in kirana_agent.run_agent(
+                'Berapa total pagu aktif dan pagu blokir saat ini?', user=USER)]
+
+        self.assertEqual(order, ['tahun', 'ringkasan'])
+        self.assertIn('Tahun Anggaran 2026 (Tahun Aktif)', _final_text(events_out))
+
+
+class ColumnGroundingTests(unittest.IsolatedAsyncioTestCase):
+    """Values must be reported under the column they come from, with no invented units or dates."""
+
+    def test_faithful_wording_is_not_flagged(self):
+        faithful = (
+            'Berikut arsip vital terbaru:\n\n'
+            '- **Nomor Dokumen:** 142/PL.01.1-Kpt/71/2026\n'
+            '- **Nama Dokumen:** SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026\n'
+            '- **Tanggal Dokumen:** 10 Februari 2026\n'
+            '- **Kategori:** Keputusan\n'
+            '- **Hak Akses:** Publik\n'
+            '- **Status Retensi:** Aktif\n'
+            '- **Tanggal Retensi Aktif:** Tidak ada\n'
+            '- **Arsip Vital:** Ya\n'
+            '- **Ukuran File:** 971 byte'
+        )
+        self.assertIsNone(kirana_agent._find_ungrounded_details(faithful, [ARSIP_ROW]))
+        budget = 'Hasil: 1 baris.\nkode_akun | pagu_aktif\n521211 | 150.000.000'
+        self.assertIsNone(kirana_agent._find_ungrounded_details(
+            '- **Kode Akun:** 521211\n- **Pagu Aktif:** Rp 150.000.000', [budget]))
+        self.assertIsNone(kirana_agent._find_ungrounded_details('Ada 3 dokumen arsip.', ['Hasil: 1 baris.\ncount\n3']))
+
+    def test_wrong_column_wrong_date_and_invented_unit_are_flagged(self):
+        find = kirana_agent._find_ungrounded_details
+        # The document name reported as its number, and the category as the sub category.
+        self.assertIn('nama_dokumen', find('- **Nomor Dokumen:** SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026', [ARSIP_ROW]))
+        self.assertIn('kategori', find('- **Sub Kategori:** Keputusan', [ARSIP_ROW]))
+        # The creation time reported as the start of the retention period.
+        self.assertIsNotNone(find('- **Tanggal Mulai Retensi Aktif:** 4 Desember 2026', [ARSIP_ROW]))
+        self.assertIsNotNone(find('- **Tanggal Retensi Aktif:** 2026-12-04', [ARSIP_ROW]))
+        # A date and a unit that the rows do not contain at all.
+        self.assertIn('tanggal', find('Dokumen ini terbit pada 17 Agustus 2025.', [ARSIP_ROW]))
+        self.assertIn('satuan', find('- **Ukuran File:** 971 KB', [ARSIP_ROW]))
+
+    def test_placeholders_and_misreported_states_are_flagged(self):
+        find = kirana_agent._find_ungrounded_details
+        letter = ('Hasil: 1 baris.\nkind | number | subject | sender | date | status\n'
+                  'masuk | 405/PL.02.1-Und/7102/IV/2026 | Undangan Rapat [Koordinasi] DPT | KPU Kabupaten Minahasa | '
+                  '2026-04-15 | assigned')
+        # A drafting placeholder has no place in an answer built from rows.
+        self.assertIn('placeholder', find('Status: Diserahkan kepada Pegawai [Tentukan Nama Pegawai]', [letter]))
+        # Bracketed text that is in the data, and Markdown links, are fine.
+        self.assertIsNone(find('Perihal: Undangan Rapat [Koordinasi] DPT, lihat [panduan](https://contoh.id)', [letter]))
+        # The state may be worded in Indonesian, but not as a different state.
+        self.assertIsNone(find('- Status: assigned', [letter]))
+        self.assertIsNone(find('- Status: Ditugaskan kepada pegawai', [letter]))
+        self.assertIsNotNone(find('- Status: Selesai', [letter]))
+        self.assertIsNotNone(find('- **Status:** Menunggu persetujuan', [letter]))
+
+    async def test_mislabelled_answer_is_replaced_by_the_rows_themselves(self):
+        from unittest.mock import AsyncMock
+
+        async def mislabelling_model(messages, **kwargs):
+            if len(messages) == 2:
+                yield _tool_call('SELECT * FROM dokumen_arsip WHERE arsip_vital = 1 ORDER BY tanggal_dokumen DESC LIMIT 5')
+            else:
+                self.assertIn('nomor_dokumen: 142/PL.01.1-Kpt/71/2026', messages[-1]['content'])
+                self.assertNotIn('sub_kategori:', messages[-1]['content'])  # empty cells are not shown
+                yield ('Berikut adalah daftar arsip vital terbaru:\n\n'
+                       '- **Nomor Dokumen:** SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026\n'
+                       '- **Ukuran File:** 971 KB\n'
+                       '- **Tanggal Mulai Retensi Aktif:** 4 Desember 2026')
+
+        # The model path is forced: this question is now answered by a scoped query.
+        with patch.dict('sys.modules', {'kirana_llm': SimpleNamespace(MODEL_NAME='test')}), \
+             patch.object(kirana_agent, '_stream_model', mislabelling_model), \
+             patch.object(kirana_queries, 'should_handle_directly', return_value=False), \
+             patch.object(kirana_db, 'run_query', AsyncMock(return_value=ARSIP_ROW)):
+            events_out = [ev async for ev in kirana_agent.run_agent(
+                'Tampilkan daftar arsip vital terbaru yang ada di sistem.', user=USER)]
+
+        text = _final_text(events_out)
+        self.assertTrue(any(e['type'] == 'reset' for e in events_out))
+        self.assertIn('- **Nomor Dokumen:** 142/PL.01.1-Kpt/71/2026', text)
+        self.assertIn('- **Nama Dokumen:** SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026', text)
+        self.assertIn('- **Arsip Vital:** Ya', text)
+        self.assertIn('971 byte', text)
+        self.assertNotIn('KB', text)
+        self.assertNotIn('Retensi Aktif', text)  # the column is empty, so it is not reported
+
+    def test_wide_rows_are_shown_to_the_model_as_labelled_records_with_units(self):
+        from datetime import date as _date
+        table = kirana_db._format_result(
+            ['nomor_dokumen', 'nama_dokumen', 'kategori', 'tanggal_dokumen', 'ukuran_file', 'lokasi_fisik'],
+            [('142/PL', 'SK Tim', 'Keputusan', _date(2026, 2, 10), 971, None)], False)
+        self.assertIn('971 byte', table)
+        records = kirana_db.as_labelled_records(table)
+        self.assertIn('[Baris 1]', records)
+        self.assertIn('nama_dokumen: SK Tim', records)
+        self.assertIn('ukuran_file: 971 byte', records)
+        self.assertNotIn('lokasi_fisik', records)
+        narrow = 'Hasil: 2 baris.\nnama_bagian | jumlah\nHukum | 5\nTeknis | 3'
+        self.assertEqual(kirana_db.as_labelled_records(narrow), narrow)
+        self.assertEqual(kirana_db.as_labelled_records('ERROR: x'), 'ERROR: x')
+
+    @unittest.skipUnless(importlib.util.find_spec('sqlglot'), 'sqlglot is not installed')
+    def test_star_on_a_wide_table_returns_curated_columns_only_at_the_top_level(self):
+        outer = kirana_db.validate_sql('SELECT * FROM dokumen_arsip WHERE arsip_vital = 1', user=ADMIN)
+        projection = outer.split(' FROM ')[0]
+        self.assertIn('nomor_dokumen', projection)
+        self.assertIn('status_retensi', projection)
+        for technical in ('sha256_hash', 'created_at', 'hapus_status', 'id_dokumen', 'ukuran_file'):
+            self.assertNotIn(technical, projection)
+        # An explicitly named column is still readable, and an inner star keeps every column.
+        self.assertIn('ukuran_file', kirana_db.validate_sql('SELECT nama_dokumen, ukuran_file FROM dokumen_arsip', user=ADMIN))
+        nested = kirana_db.validate_sql('SELECT id_dokumen FROM (SELECT * FROM dokumen_arsip) s', user=ADMIN)
+        self.assertIn('SELECT *', nested)
+        # Narrow tables are returned as they are; blocked columns stay blocked either way.
+        self.assertTrue(kirana_db.validate_sql('SELECT * FROM bagian', user=ADMIN).startswith('SELECT *'))
+        self.assertNotIn('extracted_text', outer)
+
+    @unittest.skipUnless(importlib.util.find_spec('sqlglot'), 'sqlglot is not installed')
+    def test_flag_words_and_indonesian_state_words_become_the_stored_values(self):
+        def clauses(sql):
+            safe = kirana_db.validate_sql(sql, user=ADMIN)
+            return safe[safe.rfind(') AS'):]
+
+        # A word for a 0/1 flag would match no row.
+        self.assertIn('arsip_vital = 1', clauses("SELECT nomor_dokumen FROM dokumen_arsip WHERE arsip_vital = 'vital'"))
+        self.assertIn('legal_hold = 1', clauses("SELECT * FROM dokumen_arsip WHERE status_hapus = 0 AND legal_hold = 'ya'"))
+        self.assertIn('d.arsip_vital = 0', clauses("SELECT d.nama_dokumen FROM dokumen_arsip d WHERE d.arsip_vital = 'tidak'"))
+        # Letters and budget transactions store English state codes.
+        self.assertIn("status = 'approved'",
+                      clauses("SELECT * FROM workflow_letter WHERE kind = 'keluar' AND status = 'disetujui'"))
+        both = clauses("SELECT * FROM workflow_letter w WHERE w.status IN ('selesai', 'diarsipkan')")
+        self.assertIn("'completed'", both)
+        self.assertIn("'archived'", both)
+        self.assertIn("status = 'verified'",
+                      clauses("SELECT SUM(jumlah_realisasi) AS total FROM realisasi_anggaran WHERE status = 'terverifikasi'"))
+        # surat_keluar stores Indonesian codes, and an unknown word is nobody's to guess.
+        self.assertIn("status = 'disetujui'", clauses("SELECT * FROM surat_keluar WHERE status = 'disetujui'"))
+        self.assertIn("arsip_vital = 'mungkin'", clauses("SELECT * FROM dokumen_arsip WHERE arsip_vital = 'mungkin'"))
+        self.assertIn("status = 'approved'", clauses("SELECT * FROM workflow_letter WHERE status = 'approved'"))
+
+    @unittest.skipUnless(importlib.util.find_spec('sqlglot'), 'sqlglot is not installed')
+    def test_tanggal_placeholder_and_order_by_on_a_single_row_aggregate_are_normalized(self):
+        def clauses(sql):
+            safe = kirana_db.validate_sql(sql, user=ADMIN)
+            return safe[safe.rfind(') AS'):]
+
+        # "terbaru" written as ORDER BY tanggal: mapped to the date column of the table.
+        self.assertIn('ORDER BY date DESC',
+                      clauses("SELECT * FROM workflow_letter WHERE kind = 'masuk' ORDER BY tanggal DESC LIMIT 10"))
+        self.assertIn('ORDER BY d.tanggal_dokumen DESC',
+                      clauses('SELECT nama_dokumen FROM dokumen_arsip d ORDER BY d.tanggal DESC'))
+        self.assertIn("date >= '2026-01-01'", clauses("SELECT subject FROM workflow_letter WHERE tanggal >= '2026-01-01'"))
+        projected = kirana_db.validate_sql('SELECT tanggal, nama_dokumen FROM dokumen_arsip ORDER BY tanggal DESC', user=ADMIN)
+        self.assertTrue(projected.startswith('SELECT tanggal_dokumen AS tanggal, nama_dokumen'))
+        self.assertIn('ORDER BY tanggal DESC', projected[projected.rfind(') AS'):])
+        # An alias named tanggal, and a join of two dated tables, are left as written.
+        self.assertIn('ORDER BY tanggal DESC', clauses('SELECT date AS tanggal FROM workflow_letter ORDER BY tanggal DESC'))
+        self.assertIn('ORDER BY tanggal DESC', clauses(
+            'SELECT w.subject FROM workflow_letter w JOIN dokumen_arsip d ON d.ref_id = w.id ORDER BY tanggal DESC'))
+        # Part of a name compared with "=" would find nothing: it is matched with LIKE in WHERE only.
+        by_name = kirana_db.validate_sql(
+            "SELECT p.nama FROM pegawai p JOIN bagian b ON b.id_bagian = p.id_bagian "
+            "WHERE b.nama_bagian = 'Hukum' AND p.role = 'Operator'", user=ADMIN)
+        self.assertIn("b.nama_bagian LIKE '%Hukum%'", by_name)
+        self.assertIn("p.role = 'Operator'", by_name)
+        self.assertIn('ON b.id_bagian = p.id_bagian', by_name)
+        nested = kirana_db.validate_sql(
+            "SELECT * FROM pegawai WHERE id_bagian = (SELECT id_bagian FROM bagian WHERE nama_bagian = 'Hukum')", user=ADMIN)
+        self.assertIn("nama_bagian LIKE '%Hukum%'", nested)
+        self.assertIn("kode_akun = '521211'", kirana_db.validate_sql(
+            "SELECT nama_akun FROM akun_anggaran WHERE kode_akun = '521211'", user=ADMIN))
+        # One row of aggregates cannot be ordered (MySQL rejects it); grouped rows keep their order.
+        self.assertNotIn('ORDER BY', clauses(
+            "SELECT COUNT(*) AS jumlah_surat_masuk FROM workflow_letter WHERE kind = 'masuk' ORDER BY tanggal DESC LIMIT 1"))
+        self.assertIn('ORDER BY n DESC', clauses(
+            'SELECT status, COUNT(*) AS n FROM workflow_letter GROUP BY status ORDER BY n DESC'))

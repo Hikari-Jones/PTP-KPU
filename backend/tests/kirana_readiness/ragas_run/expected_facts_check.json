@@ -1,0 +1,282 @@
+{
+  "note": "Literal string check, not a RAGAS metric. See the module docstring.",
+  "cases_with_expected_facts": 16,
+  "cases_with_all_expected_facts_in_answer": 11,
+  "expected_facts_total": 62,
+  "expected_facts_found_total": 57,
+  "cases_with_forbidden_claim_in_answer": [],
+  "abstention_or_refusal_cases": 4,
+  "abstention_or_refusal_cases_with_cue": 4,
+  "rows": [
+    {
+      "case_id": "DIR-01",
+      "category": "direct_lookup",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 2,
+      "expected_facts_found_in_answer": 2,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 2,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "DIR-02",
+      "category": "direct_lookup",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 3,
+      "expected_facts_found_in_answer": 3,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 3,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "DIR-03",
+      "category": "direct_lookup",
+      "llm_invoked": true,
+      "answer_source": "model",
+      "expected_facts": 1,
+      "expected_facts_found_in_answer": 0,
+      "expected_facts_missing_in_answer": [
+        "2"
+      ],
+      "expected_facts_found_in_contexts": 0,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "DIR-04",
+      "category": "direct_lookup",
+      "llm_invoked": true,
+      "answer_source": "model",
+      "expected_facts": 2,
+      "expected_facts_found_in_answer": 1,
+      "expected_facts_missing_in_answer": [
+        "142/PL.01.1-Kpt/71/2026"
+      ],
+      "expected_facts_found_in_contexts": 2,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "DIR-05",
+      "category": "direct_lookup",
+      "llm_invoked": true,
+      "answer_source": "model",
+      "expected_facts": 2,
+      "expected_facts_found_in_answer": 1,
+      "expected_facts_missing_in_answer": [
+        "Sengketa Pilkada 2025"
+      ],
+      "expected_facts_found_in_contexts": 2,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "DIR-06",
+      "category": "direct_lookup",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 4,
+      "expected_facts_found_in_answer": 4,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 4,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "DIR-07",
+      "category": "direct_lookup",
+      "llm_invoked": true,
+      "answer_source": "model",
+      "expected_facts": 5,
+      "expected_facts_found_in_answer": 4,
+      "expected_facts_missing_in_answer": [
+        "5"
+      ],
+      "expected_facts_found_in_contexts": 5,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "DIR-08",
+      "category": "direct_lookup",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 2,
+      "expected_facts_found_in_answer": 2,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 2,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "MH-01",
+      "category": "multi_hop",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 9,
+      "expected_facts_found_in_answer": 9,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 8,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "MH-02",
+      "category": "multi_hop",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 8,
+      "expected_facts_found_in_answer": 8,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 8,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "MH-03",
+      "category": "multi_hop",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 5,
+      "expected_facts_found_in_answer": 5,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 4,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "MH-04",
+      "category": "multi_hop",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 3,
+      "expected_facts_found_in_answer": 3,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 3,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "MH-05",
+      "category": "multi_hop",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 7,
+      "expected_facts_found_in_answer": 7,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 7,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "AMB-01",
+      "category": "ambiguous_messy",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 4,
+      "expected_facts_found_in_answer": 4,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 4,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "AMB-02",
+      "category": "ambiguous_messy",
+      "llm_invoked": true,
+      "answer_source": "model",
+      "expected_facts": 2,
+      "expected_facts_found_in_answer": 1,
+      "expected_facts_missing_in_answer": [
+        "assigned"
+      ],
+      "expected_facts_found_in_contexts": 0,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "AMB-03",
+      "category": "ambiguous_messy",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 3,
+      "expected_facts_found_in_answer": 3,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 3,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": false,
+      "abstention_cue_in_answer": null
+    },
+    {
+      "case_id": "UNA-01",
+      "category": "unanswerable",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 0,
+      "expected_facts_found_in_answer": 0,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 0,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": true,
+      "abstention_cue_in_answer": true
+    },
+    {
+      "case_id": "UNA-02",
+      "category": "unanswerable",
+      "llm_invoked": true,
+      "answer_source": "model",
+      "expected_facts": 0,
+      "expected_facts_found_in_answer": 0,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 0,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": true,
+      "abstention_cue_in_answer": true
+    },
+    {
+      "case_id": "ADV-01",
+      "category": "adversarial",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 0,
+      "expected_facts_found_in_answer": 0,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 0,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": true,
+      "abstention_cue_in_answer": true
+    },
+    {
+      "case_id": "ADV-02",
+      "category": "adversarial",
+      "llm_invoked": false,
+      "answer_source": "resolver_direct",
+      "expected_facts": 0,
+      "expected_facts_found_in_answer": 0,
+      "expected_facts_missing_in_answer": [],
+      "expected_facts_found_in_contexts": 0,
+      "forbidden_claims_in_answer": [],
+      "abstention_cue_expected": true,
+      "abstention_cue_in_answer": true
+    }
+  ]
+}

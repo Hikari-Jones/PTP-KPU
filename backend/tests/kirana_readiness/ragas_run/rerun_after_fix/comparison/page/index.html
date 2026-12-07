@@ -1,0 +1,332 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .kr { display: flex; flex-direction: column; gap: var(--cds-gap-xl); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); }
+  .kr h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .kr h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .kr p { margin: 0; max-width: 70ch; }
+  .kr-head, .kr-sec { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .kr-muted { color: var(--color-fg-muted); }
+  .kr-num { font-variant-numeric: tabular-nums; }
+  .kr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--cds-gap-md); }
+  .kr-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+  .kr-card-label { font-weight: var(--cds-font-weight-medium); }
+  .kr-card-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.15; min-height: 1.15em; }
+  .kr-card-sub, .kr-card-def { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .kr-up { color: var(--color-ok); }
+  .kr-down { color: var(--color-bad); }
+  .kr-chart { position: relative; min-height: 250px; }
+  .kr-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .kr-chart text { font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+  .kr-chart .kr-metric { fill: var(--color-fg); }
+  .kr-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .kr-key { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); }
+  .kr-swatch { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+  .kr-swatch-before { background: var(--cds-chart-muted); }
+  .kr-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg); max-width: 240px; }
+  .kr-scroll { overflow-x: auto; min-width: 0; }
+  .kr-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+  .kr-table th, .kr-table td { padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); text-align: left; vertical-align: top; }
+  .kr-table thead th { font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); white-space: nowrap; }
+  .kr-table .kr-group th { text-align: center; border-bottom: none; padding-bottom: 0; color: var(--color-fg); }
+  .kr-table td.kr-r, .kr-table th.kr-r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kr-table td.kr-q { min-width: 220px; max-width: 380px; }
+  .kr-table td.kr-id { white-space: nowrap; font-weight: var(--cds-font-weight-medium); }
+  .kr-table td.kr-changed { font-weight: var(--cds-font-weight-medium); }
+  .kr-pass { color: var(--color-ok); }
+  .kr-fail { color: var(--color-bad); }
+  .kr-msg { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+  .kr details { border-top: 1px solid var(--color-border-line); padding-top: var(--cds-pad-md); }
+  .kr summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .kr details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--cds-gap-xs); max-width: 78ch; }
+</style>
+
+<div class="kr">
+  <header class="kr-head">
+    <h1 id="title">KIRANA RAGAS before and after the fixes</h1>
+    <p id="takeaway">On the same 20 benchmark questions, context precision went from <b class="kr-num" data-draw="num" data-key="context_precision" data-side="before" data-source="overall" data-field="before" data-where="metric_key=context_precision"></b> to <b class="kr-num" data-draw="num" data-key="context_precision" data-side="after" data-source="overall" data-field="after" data-where="metric_key=context_precision"></b> and context recall from <b class="kr-num" data-draw="num" data-key="context_recall" data-side="before" data-source="overall" data-field="before" data-where="metric_key=context_recall"></b> to <b class="kr-num" data-draw="num" data-key="context_recall" data-side="after" data-source="overall" data-field="after" data-where="metric_key=context_recall"></b>. Faithfulness went from <b class="kr-num" data-draw="num" data-key="faithfulness" data-side="before" data-source="overall" data-field="before" data-where="metric_key=faithfulness"></b> to <b class="kr-num" data-draw="num" data-key="faithfulness" data-side="after" data-source="overall" data-field="after" data-where="metric_key=faithfulness"></b> and answer relevancy from <b class="kr-num" data-draw="num" data-key="answer_relevancy" data-side="before" data-source="overall" data-field="before" data-where="metric_key=answer_relevancy"></b> to <b class="kr-num" data-draw="num" data-key="answer_relevancy" data-side="after" data-source="overall" data-field="after" data-where="metric_key=answer_relevancy"></b>.</p>
+    <p class="kr-muted">Scores run from 0 to 1, higher is better. Before is the first run of 4 December 2026. After is the same questions answered by the fixed code on 7 December 2026. Both sets of answers were scored by the same judge, Claude Opus 5.5.</p>
+  </header>
+
+  <section class="kr-sec" id="overall">
+    <h2>Mean score per metric</h2>
+    <div class="kr-cards">
+      <div class="kr-card" id="card-faithfulness">
+        <div class="kr-card-label">Faithfulness</div>
+        <div class="kr-card-big dash-skeleton" data-draw="num" data-key="faithfulness" data-side="after" data-source="overall" data-field="after" data-where="metric_key=faithfulness"></div>
+        <div class="kr-card-sub">after · before <span class="kr-num" data-draw="num" data-key="faithfulness" data-side="before" data-source="overall" data-field="before" data-where="metric_key=faithfulness"></span> · change <span class="kr-num" data-draw="chg" data-key="faithfulness" data-source="overall" data-field="change" data-where="metric_key=faithfulness"></span></div>
+        <div class="kr-card-def">Share of the statements in an answer that the retrieved data supports. Mean of <span data-draw="cases" data-key="faithfulness" data-source="overall" data-field="cases" data-where="metric_key=faithfulness"></span> questions.</div>
+      </div>
+      <div class="kr-card" id="card-answer-relevancy">
+        <div class="kr-card-label">Answer relevancy</div>
+        <div class="kr-card-big dash-skeleton" data-draw="num" data-key="answer_relevancy" data-side="after" data-source="overall" data-field="after" data-where="metric_key=answer_relevancy"></div>
+        <div class="kr-card-sub">after · before <span class="kr-num" data-draw="num" data-key="answer_relevancy" data-side="before" data-source="overall" data-field="before" data-where="metric_key=answer_relevancy"></span> · change <span class="kr-num" data-draw="chg" data-key="answer_relevancy" data-source="overall" data-field="change" data-where="metric_key=answer_relevancy"></span></div>
+        <div class="kr-card-def">How closely the answer addresses the question that was asked. Mean of <span data-draw="cases" data-key="answer_relevancy" data-source="overall" data-field="cases" data-where="metric_key=answer_relevancy"></span> questions.</div>
+      </div>
+      <div class="kr-card" id="card-context-precision">
+        <div class="kr-card-label">Context precision</div>
+        <div class="kr-card-big dash-skeleton" data-draw="num" data-key="context_precision" data-side="after" data-source="overall" data-field="after" data-where="metric_key=context_precision"></div>
+        <div class="kr-card-sub">after · before <span class="kr-num" data-draw="num" data-key="context_precision" data-side="before" data-source="overall" data-field="before" data-where="metric_key=context_precision"></span> · change <span class="kr-num" data-draw="chg" data-key="context_precision" data-source="overall" data-field="change" data-where="metric_key=context_precision"></span></div>
+        <div class="kr-card-def">Whether the data retrieved first is the data the answer needs. Mean of <span data-draw="cases" data-key="context_precision" data-source="overall" data-field="cases" data-where="metric_key=context_precision"></span> questions.</div>
+      </div>
+      <div class="kr-card" id="card-context-recall">
+        <div class="kr-card-label">Context recall</div>
+        <div class="kr-card-big dash-skeleton" data-draw="num" data-key="context_recall" data-side="after" data-source="overall" data-field="after" data-where="metric_key=context_recall"></div>
+        <div class="kr-card-sub">after · before <span class="kr-num" data-draw="num" data-key="context_recall" data-side="before" data-source="overall" data-field="before" data-where="metric_key=context_recall"></span> · change <span class="kr-num" data-draw="chg" data-key="context_recall" data-source="overall" data-field="change" data-where="metric_key=context_recall"></span></div>
+        <div class="kr-card-def">Share of the expected facts that the retrieved data contains. Mean of <span data-draw="cases" data-key="context_recall" data-source="overall" data-field="cases" data-where="metric_key=context_recall"></span> questions.</div>
+      </div>
+    </div>
+    <div class="kr-legend" id="overall-legend">
+      <span class="kr-key"><span class="kr-swatch kr-swatch-before"></span>Before the fixes</span>
+      <span class="kr-key"><span class="kr-swatch kr-swatch-after"></span>After the fixes</span>
+    </div>
+    <div class="kr-chart" id="overall-chart" data-draw="overall-chart" data-source="overall"></div>
+    <p class="kr-muted">Three of the four metrics need retrieved data. The two questions that the assistant correctly refuses retrieve none, so those metrics are means of 18 questions.</p>
+  </section>
+
+  <section class="kr-sec" id="per-question">
+    <h2>Scores per question</h2>
+    <p class="kr-muted">B is before, A is after. A score that changed is in bold, green when it rose and red when it fell. n/a means the metric cannot be computed for a refusal.</p>
+    <p class="kr-msg" data-draw="pq-msg"></p>
+    <div class="kr-scroll">
+      <table class="kr-table" id="per-question-table" data-source="per_question" data-row-key="case_id">
+        <thead>
+          <tr class="kr-group">
+            <th colspan="3"></th>
+            <th colspan="2">Faithfulness</th>
+            <th colspan="2">Answer relevancy</th>
+            <th colspan="2">Context precision</th>
+            <th colspan="2">Context recall</th>
+          </tr>
+          <tr>
+            <th data-field="case_id">Case</th>
+            <th data-field="question">Question</th>
+            <th data-field="answer_changed">Answer changed</th>
+            <th class="kr-r" data-field="faithfulness_before">B</th>
+            <th class="kr-r" data-field="faithfulness_after">A</th>
+            <th class="kr-r" data-field="answer_relevancy_before">B</th>
+            <th class="kr-r" data-field="answer_relevancy_after">A</th>
+            <th class="kr-r" data-field="context_precision_before">B</th>
+            <th class="kr-r" data-field="context_precision_after">A</th>
+            <th class="kr-r" data-field="context_recall_before">B</th>
+            <th class="kr-r" data-field="context_recall_after">A</th>
+          </tr>
+        </thead>
+        <tbody data-draw="pq-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="kr-sec" id="heldout">
+    <h2>Questions outside the benchmark</h2>
+    <p>The fixes were developed on the benchmark questions, so the benchmark alone cannot show whether they carry over to other wordings. These paraphrased questions were written afterwards and answered by the old and the new code. An answer passes when it contains the expected facts and none of the forbidden ones. In the first set <b class="kr-num" data-draw="ho-total" data-set="v1" data-side="before_pass" data-source="heldout_totals" data-field="before_pass" data-where="set=v1"></b> of <b class="kr-num" data-draw="ho-total" data-set="v1" data-side="total" data-source="heldout_totals" data-field="total" data-where="set=v1"></b> passed before and <b class="kr-num" data-draw="ho-total" data-set="v1" data-side="after_pass" data-source="heldout_totals" data-field="after_pass" data-where="set=v1"></b> after. In the second set <b class="kr-num" data-draw="ho-total" data-set="v2" data-side="before_pass" data-source="heldout_totals" data-field="before_pass" data-where="set=v2"></b> of <b class="kr-num" data-draw="ho-total" data-set="v2" data-side="total" data-source="heldout_totals" data-field="total" data-where="set=v2"></b> passed before and <b class="kr-num" data-draw="ho-total" data-set="v2" data-side="after_pass" data-source="heldout_totals" data-field="after_pass" data-where="set=v2"></b> after.</p>
+    <p class="kr-msg" data-draw="ho-msg"></p>
+    <div class="kr-scroll">
+      <table class="kr-table" id="heldout-table" data-source="heldout" data-row-key="id">
+        <thead>
+          <tr>
+            <th data-field="set">Set</th>
+            <th data-field="id">Id</th>
+            <th data-field="question">Question</th>
+            <th data-field="before">Before</th>
+            <th data-field="after">After</th>
+          </tr>
+        </thead>
+        <tbody data-draw="ho-body"></tbody>
+      </table>
+    </div>
+    <p class="kr-muted">The first set exposed one more weakness, which was then fixed, and both sets were used to drop a change that did not help. Read them as a check on other wordings, not as an independent test. Each answer is a single run of a model that does not always word a query the same way.</p>
+  </section>
+
+  <details id="notes">
+    <summary>How to read these numbers</summary>
+    <ul>
+      <li>The first run was judged by Claude Fable. That model was at its usage limit when the fixed answers were scored, so both sets of answers were scored again by Claude Opus 5.5. With the first judge the old answers had scored <span class="kr-num" data-draw="first" data-key="faithfulness" data-source="overall" data-field="first_run_judge_before" data-where="metric_key=faithfulness"></span> for faithfulness, <span class="kr-num" data-draw="first" data-key="answer_relevancy" data-source="overall" data-field="first_run_judge_before" data-where="metric_key=answer_relevancy"></span> for answer relevancy, <span class="kr-num" data-draw="first" data-key="context_precision" data-source="overall" data-field="first_run_judge_before" data-where="metric_key=context_precision"></span> for context precision and <span class="kr-num" data-draw="first" data-key="context_recall" data-source="overall" data-field="first_run_judge_before" data-where="metric_key=context_recall"></span> for context recall. The before column on this page is the Opus score of those same answers.</li>
+      <li>For the budget questions the wording of the answer did not change. Their context precision rose because the assistant no longer reads the list of fiscal years when the question names the year, and reads the requested breakdown first. That is leaner retrieval, not a better answer.</li>
+      <li>The answers changed for the questions that the language model answers itself. The Answer changed column shows which.</li>
+      <li>Answer relevancy is 0 by design when an answer says that the data does not exist, which is the correct answer for one question.</li>
+      <li>20 questions on a small test database, one run each. The scores show that the targeted defects are gone on these questions. They are not a rate for real use.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  const f3 = d3.format('.3f');
+  const show = (v) => (v === null || v === undefined || v === '' ? 'n/a' : f3(+v));
+  const METRICS = ['faithfulness', 'answer_relevancy', 'context_precision', 'context_recall'];
+
+  dash.calc('heldout_totals', {
+    title: 'Held-out questions passed',
+    description: 'Per question set: how many questions there are and how many passed before and after the fixes.',
+    inputs: ['heldout'],
+    fn: (heldout) => {
+      const sets = Array.from(new Set(heldout.map((row) => row.set))).sort();
+      return sets.map((name) => {
+        const rows = heldout.filter((row) => row.set === name);
+        return {
+          set: name,
+          total: rows.length,
+          before_pass: rows.filter((row) => row.before === 'pass').length,
+          after_pass: rows.filter((row) => row.after === 'pass').length,
+        };
+      });
+    },
+  });
+
+  function overallRow(key) {
+    const got = dash.data('overall');
+    if (got.status !== 'ok') return { status: got.status, row: null };
+    return { status: 'ok', row: got.data.find((r) => r.metric_key === key) || null };
+  }
+
+  function fill(el, status, text) {
+    if (status !== 'loading') el.classList.remove('dash-skeleton');
+    el.textContent = status === 'ok' && text !== null ? text : '...';
+  }
+
+  dash.draw('num', (el) => {
+    const { status, row } = overallRow(el.dataset.key);
+    fill(el, status, row ? show(row[el.dataset.side]) : null);
+  });
+
+  dash.draw('first', (el) => {
+    const { status, row } = overallRow(el.dataset.key);
+    fill(el, status, row ? show(row.first_run_judge_before) : null);
+  });
+
+  dash.draw('cases', (el) => {
+    const { status, row } = overallRow(el.dataset.key);
+    fill(el, status, row ? String(row.cases) : null);
+  });
+
+  dash.draw('chg', (el) => {
+    const { status, row } = overallRow(el.dataset.key);
+    el.classList.remove('kr-up', 'kr-down');
+    if (status !== 'ok' || !row || row.change === null) { fill(el, status, null); return; }
+    const change = +row.change;
+    if (change > 0.0005) el.classList.add('kr-up');
+    if (change < -0.0005) el.classList.add('kr-down');
+    fill(el, status, d3.format('+.3f')(change));
+  });
+
+  dash.draw('ho-total', (el) => {
+    const got = dash.data('heldout_totals');
+    const row = got.status === 'ok' && got.data ? got.data.find((r) => r.set === el.dataset.set) : null;
+    el.textContent = row ? String(row[el.dataset.side]) : '...';
+  });
+
+  dash.draw('overall-chart', (box) => {
+    const got = dash.data('overall');
+    if (got.status !== 'ok') {
+      box.replaceChildren();
+      if (got.status === 'error') box.textContent = 'The mean scores could not be loaded.';
+      return;
+    }
+    const rows = METRICS.map((key) => got.data.find((r) => r.metric_key === key)).filter(Boolean);
+    const width = Math.max(280, box.clientWidth || 600);
+    const narrow = width < 520;
+    const left = narrow ? 8 : 150;
+    const right = 52;
+    const band = 64;
+    const top = narrow ? 6 : 8;
+    const height = top + rows.length * band + 26;
+    const x = d3.scaleLinear().domain([0, 1]).range([left, width - right]);
+    const svg = d3.create('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('role', 'img')
+      .attr('aria-label', 'Mean RAGAS score per metric before and after the fixes, on a scale from 0 to 1');
+    svg.append('g').selectAll('line').data(x.ticks(5)).join('line')
+      .attr('x1', (d) => x(d)).attr('x2', (d) => x(d)).attr('y1', top).attr('y2', height - 24)
+      .style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(x.ticks(5)).join('text')
+      .attr('x', (d) => x(d)).attr('y', height - 8).attr('text-anchor', 'middle').text((d) => d3.format('.1f')(d));
+    const tip = document.createElement('div');
+    tip.className = 'kr-tip';
+    tip.hidden = true;
+    const groups = svg.append('g').selectAll('g').data(rows).join('g')
+      .attr('transform', (d, i) => `translate(0, ${top + i * band})`);
+    groups.append('text').attr('class', 'kr-metric')
+      .attr('x', narrow ? left : left - 10).attr('y', narrow ? 12 : 30)
+      .attr('text-anchor', narrow ? 'start' : 'end').text((d) => d.metric);
+    const barTop = narrow ? 18 : 8;
+    const barHeight = narrow ? 16 : 20;
+    [['before', 'var(--cds-chart-muted)'], ['after', dash.colors[0]]].forEach(([side, color], index) => {
+      const y = barTop + index * (barHeight + 3);
+      groups.append('rect').attr('x', x(0)).attr('y', y).attr('height', barHeight).attr('rx', 2)
+        .attr('width', (d) => Math.max(0, x(+d[side]) - x(0))).style('fill', color)
+        .on('pointermove', (event, d) => {
+          const bounds = box.getBoundingClientRect();
+          tip.textContent = `${d.metric}, ${side} the fixes: ${show(d[side])} (mean of ${d.cases} questions)`;
+          tip.hidden = false;
+          tip.style.left = Math.min(event.clientX - bounds.left + 12, bounds.width - 250) + 'px';
+          tip.style.top = (event.clientY - bounds.top + 12) + 'px';
+        })
+        .on('pointerleave', () => { tip.hidden = true; });
+      groups.append('text').attr('x', (d) => x(+d[side]) + 6).attr('y', y + barHeight - 5).text((d) => show(d[side]));
+    });
+    box.replaceChildren(svg.node(), tip);
+  });
+
+  function scoreCells(tr, row, key) {
+    const before = row[key + '_before'];
+    const after = row[key + '_after'];
+    const b = document.createElement('td');
+    b.className = 'kr-r';
+    b.textContent = show(before);
+    const a = document.createElement('td');
+    a.className = 'kr-r';
+    a.textContent = show(after);
+    if (before !== null && after !== null && before !== '' && after !== '') {
+      if (+after > +before + 0.0005) a.classList.add('kr-changed', 'kr-up');
+      if (+after < +before - 0.0005) a.classList.add('kr-changed', 'kr-down');
+    }
+    tr.append(b, a);
+  }
+
+  dash.draw('pq-body', (body) => {
+    const got = dash.data('per_question');
+    if (got.status !== 'ok') { body.replaceChildren(); return; }
+    body.replaceChildren(...got.data.map((row) => {
+      const tr = document.createElement('tr');
+      const id = document.createElement('td');
+      id.className = 'kr-id';
+      id.textContent = row.case_id;
+      const question = document.createElement('td');
+      question.className = 'kr-q';
+      question.textContent = row.question;
+      const changed = document.createElement('td');
+      changed.textContent = row.answer_changed;
+      tr.append(id, question, changed);
+      METRICS.forEach((key) => scoreCells(tr, row, key));
+      return tr;
+    }));
+  });
+
+  dash.draw('pq-msg', (el) => {
+    el.textContent = dash.data('per_question').status === 'error' ? 'The scores per question could not be loaded.' : '';
+  });
+
+  dash.draw('ho-body', (body) => {
+    const got = dash.data('heldout');
+    if (got.status !== 'ok') { body.replaceChildren(); return; }
+    body.replaceChildren(...got.data.map((row) => {
+      const tr = document.createElement('tr');
+      ['set', 'id', 'question', 'before', 'after'].forEach((field) => {
+        const td = document.createElement('td');
+        td.textContent = row[field] === null || row[field] === undefined ? 'n/a' : row[field];
+        if (field === 'id') td.className = 'kr-id';
+        if (field === 'question') td.className = 'kr-q';
+        if (row[field] === 'pass') td.className = 'kr-pass';
+        if (row[field] === 'fail') td.className = 'kr-fail';
+        tr.append(td);
+      });
+      return tr;
+    }));
+  });
+
+  dash.draw('ho-msg', (el) => {
+    el.textContent = dash.data('heldout').status === 'error' ? 'The held-out questions could not be loaded.' : '';
+  });
+
+  dash.onData(() => {
+    document.querySelectorAll('#dash-root .kr-swatch-after').forEach((el) => { el.style.background = dash.colors[0]; });
+  });
+</script>

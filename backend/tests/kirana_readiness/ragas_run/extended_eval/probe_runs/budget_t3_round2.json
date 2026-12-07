@@ -1,0 +1,18 @@
+[
+{"q": "Akun 524111 milik subbagian apa?", "role": "admin"},
+{"q": "akun2 punya subbag umlog apa aja", "role": "admin"},
+{"q": "Berapa total pagu aktif Subbagian UMLOG?", "role": "admin"},
+{"q": "Berapa pagu aktif Subbagian Humas?", "role": "admin"},
+{"q": "Kapan revisi anggaran akun 521211 dilakukan dan berapa pagu sesudahnya?", "role": "admin"},
+{"q": "ada brp revisi anggaran thn 2026", "role": "admin"},
+{"q": "RPD triwulan 2 masing-masing akun berapa?", "role": "admin"},
+{"q": "Berapa total realisasi bulan Maret 2026?", "role": "admin"},
+{"q": "Kenapa akun 522111 diblokir 10 juta?", "role": "admin"},
+{"q": "Transaksi realisasi terbesar yang mana?", "role": "admin"},
+{"q": "Ada berapa akun anggaran tahun 2026?", "role": "admin"},
+{"q": "Sisa pagu akun 524111 lebih besar atau lebih kecil dari akun 522111?", "role": "admin"},
+{"q": "rpd tw3 akun sy brp", "role": "staff_teknis"},
+{"q": "realisasi subbag umlog brp", "role": "staff_teknis"},
+{"q": "revisi anggaran apa aja yg ada", "role": "staff_teknis"},
+{"q": "trx draft ada brp", "role": "staff_teknis"}
+]

@@ -88,6 +88,107 @@ _TABLES_WITH_STATUS = {
 
 _REALISASI_STATUS_VALUES = {"draft", "submitted", "verified", "rejected"}
 
+# No readable table has a column called just `tanggal`, yet the 3B model writes
+# "ORDER BY tanggal DESC" for "terbaru". The word is mapped to the date column of the table.
+_DATE_COLUMN = {
+    "workflow_letter": "date",
+    "dokumen_arsip": "tanggal_dokumen",
+    "surat_keluar": "tanggal_surat",
+    "surat_tugas": "tanggal_mulai",
+    "disposisi": "tanggal_disposisi",
+    "riwayat_status_surat": "waktu",
+    "revisi_anggaran": "tanggal_revisi",
+    "realisasi_anggaran": "tanggal_transaksi",
+}
+
+# Free-text names and titles. The 3B model sometimes compares them with "=" although the
+# user gave only part of the name ("nama_bagian = 'Hukum'" finds nothing when the unit is
+# called "Subbagian Hukum"), and then reports that no data exists. In a WHERE clause such
+# a comparison is run as LIKE '%...%'. Codes, numbers and state columns stay exact.
+_NAME_COLUMNS = {
+    "nama_bagian", "nama", "jabatan", "nama_dokumen", "subject", "perihal", "sender", "recipient",
+    "tujuan_surat", "nama_akun", "nama_klasifikasi", "tempat_tugas",
+}
+
+# Values the 3B model writes in a comparison although the database stores another encoding:
+# a word for a 0/1 flag ("arsip_vital = 'vital'", "legal_hold = 'ya'") or the Indonesian word
+# for a state that is stored as an English code ("status = 'disetujui'" for 'approved'). Such
+# a comparison matches nothing, and the model then reports that no data exists. The literal
+# is replaced by the stored value; any other literal is left as written.
+_FLAG_TRUE = {"1", "true", "ya", "iya", "yes", "y", "benar"}
+_FLAG_FALSE = {"0", "false", "tidak", "no", "n", "bukan"}
+_FLAG_COLUMNS = {
+    "arsip_vital": ({"vital", "arsip vital"}, set()),
+    "legal_hold": ({"legal hold", "legal_hold", "hold", "ditahan"}, set()),
+    "is_koreksi": ({"koreksi", "sspb"}, set()),
+    "is_active": ({"aktif", "active"}, {"nonaktif", "non-aktif", "tidak aktif", "inactive"}),
+    "is_online": ({"online"}, {"offline"}),
+    "wajib_arsip_digital_musnah": (set(), set()),
+}
+_VALUE_SYNONYMS = {
+    ("workflow_letter", "status"): {
+        "draf": "draft", "konsep": "draft", "diajukan": "submitted", "menunggu": "submitted",
+        "revisi": "revision", "direvisi": "revision", "disetujui": "approved",
+        "terdaftar": "registered", "teregistrasi": "registered", "diregistrasi": "registered",
+        "ditugaskan": "assigned", "didisposisi": "assigned", "didisposisikan": "assigned",
+        "diteruskan": "assigned", "selesai": "completed", "tuntas": "completed",
+        "diarsipkan": "archived", "terarsip": "archived", "arsip": "archived",
+    },
+    ("workflow_letter", "kind"): {
+        "surat masuk": "masuk", "incoming": "masuk", "surat keluar": "keluar", "outgoing": "keluar",
+    },
+    ("realisasi_anggaran", "status"): {
+        "draf": "draft", "konsep": "draft", "diajukan": "submitted", "menunggu verifikasi": "submitted",
+        "terverifikasi": "verified", "diverifikasi": "verified", "sah": "verified",
+        "ditolak": "rejected", "dikembalikan": "rejected",
+    },
+    ("tahun_anggaran", "status"): {"aktif": "active", "draf": "draft", "ditutup": "closed", "tutup": "closed"},
+    ("akun_anggaran", "status"): {"aktif": "active", "nonaktif": "inactive", "tidak aktif": "inactive"},
+    ("dokumen_arsip", "status_retensi"): {"siap susut": "siap_susut", "in-aktif": "inaktif", "tidak aktif": "inaktif"},
+    ("dokumen_arsip", "hak_akses"): {"sangat rahasia": "sangat_rahasia", "public": "publik"},
+}
+
+# Columns returned when the outermost SELECT asks for every column (`*`) of a wide
+# table. Technical columns (ids, hashes, soft-delete bookkeeping, row timestamps) are
+# left out: with 30+ cells in one row the 3B model attached values to the wrong label
+# when it summarised the row. A query may still name any readable column explicitly.
+_STAR_COLUMNS = {
+    "dokumen_arsip": (
+        "nomor_dokumen", "nama_dokumen", "kategori", "sub_kategori", "tanggal_dokumen",
+        "hak_akses", "status_retensi", "nasib_akhir", "tanggal_mulai_retensi",
+        "tanggal_retensi_aktif", "tanggal_retensi_inaktif", "arsip_vital", "legal_hold",
+        "lokasi_fisik", "nomor_berkas", "sumber_modul",
+    ),
+    "workflow_letter": (
+        "kind", "number", "nomor_agenda", "subject", "sender", "recipient",
+        "sifat_surat", "date", "batas_waktu", "status",
+    ),
+    "surat_keluar": (
+        "nomor_surat", "perihal", "tujuan_surat", "sifat_surat", "penandatangan_nama",
+        "penandatangan_jabatan", "status", "tanggal_surat", "tanggal_terbit",
+    ),
+    "realisasi_anggaran": (
+        "nomor_dokumen", "tanggal_transaksi", "tahun", "uraian_kegiatan", "jumlah_realisasi",
+        "mekanisme_bayar", "jenis_dokumen_bayar", "nomor_sp2d", "penerima_pembayaran",
+        "potongan_pajak", "status", "periode",
+    ),
+    "pagu_anggaran": (
+        "tahun", "status_tahun", "id_akun_anggaran", "pagu_awal", "pagu_aktif", "pagu_blokir",
+        "rpd_triwulan_1", "rpd_triwulan_2", "rpd_triwulan_3", "rpd_triwulan_4",
+        "nomor_sk", "tanggal_sk", "keterangan",
+    ),
+}
+
+# Unit of numeric columns whose bare number is ambiguous. It is written next to the
+# value, so neither the model nor a reader has to guess it (a bare file size of 971
+# was once reported as "971 KB").
+_CELL_UNITS = {"ukuran_file": "byte", "bukti_file_ukuran": "byte"}
+
+# A result with at least this many columns and at most this many rows is handed to the
+# model as labelled records instead of a pipe-separated table (see as_labelled_records).
+RECORD_LAYOUT_MIN_COLUMNS = 5
+RECORD_LAYOUT_MAX_ROWS = 6
+
 _BLOCKED_WORDS = re.compile(
     r"\b(load_file|outfile|dumpfile|sleep|benchmark|get_lock|release_lock|"
     r"information_schema|performance_schema|mysql\s*\.)",
@@ -142,6 +243,53 @@ def _collect_non_agg_columns(node, exp) -> list:
     return cols
 
 
+def _normalize_literal_values(tree) -> None:
+    """Rewrite compared literals to the value the database stores (see _FLAG_COLUMNS, _VALUE_SYNONYMS)."""
+    from sqlglot import exp
+    from sqlglot.optimizer.scope import traverse_scope
+
+    def compared_literals(col):
+        parent = col.parent
+        if isinstance(parent, (exp.EQ, exp.NEQ)):
+            other = parent.expression if parent.this is col else parent.this
+            return [other] if isinstance(other, exp.Literal) and other.is_string else []
+        if isinstance(parent, exp.In) and parent.this is col:
+            return [e for e in (parent.expressions or []) if isinstance(e, exp.Literal) and e.is_string]
+        return []
+
+    for scope in traverse_scope(tree):
+        alias_to_table = {
+            alias.lower(): source.name.lower()
+            for alias, (_, source) in scope.selected_sources.items()
+            if isinstance(source, exp.Table)
+        }
+        for col in scope.columns:
+            name = col.name.lower()
+            literals = compared_literals(col)
+            if not literals:
+                continue
+            if name in _FLAG_COLUMNS:
+                extra_true, extra_false = _FLAG_COLUMNS[name]
+                for lit in literals:
+                    word = " ".join(str(lit.this).lower().split())
+                    if word in _FLAG_TRUE or word in extra_true:
+                        lit.replace(exp.Literal.number(1))
+                    elif word in _FLAG_FALSE or word in extra_false:
+                        lit.replace(exp.Literal.number(0))
+                continue
+            if col.table:
+                owner = alias_to_table.get(col.table.lower())
+            else:
+                owners = [t for t in set(alias_to_table.values()) if name in _readable_columns(t)]
+                owner = owners[0] if len(owners) == 1 else None
+            synonyms = _VALUE_SYNONYMS.get((owner or "", name))
+            if synonyms:
+                for lit in literals:
+                    stored = synonyms.get(" ".join(str(lit.this).lower().split()))
+                    if stored:
+                        lit.replace(exp.Literal.string(stored))
+
+
 def _normalize_ast(tree, dialect: str) -> None:
     """Apply safe, read-only AST fixes for common small-model MySQL 8.0 mistakes.
 
@@ -150,6 +298,11 @@ def _normalize_ast(tree, dialect: str) -> None:
     - MySQL-incompatible `ORDER BY ... NULLS LAST/FIRST`
     - `pagu_anggaran.status` -> `pagu_anggaran.status_tahun`
     - Ambiguous unqualified `tahun` / `status` in budget JOINs
+    - `=` on a free-text name column in WHERE -> `LIKE '%...%'`
+    - A word compared with a 0/1 flag, or an Indonesian state word compared with a column
+      that stores English codes -> the stored value
+    - The non-existent column `tanggal` -> the date column of the table it is used on
+    - `ORDER BY` on a single-row aggregate (an error under ONLY_FULL_GROUP_BY)
     - Missing non-aggregated columns in `GROUP BY` (MySQL 8.0 ONLY_FULL_GROUP_BY)
     """
     from sqlglot import exp
@@ -170,6 +323,29 @@ def _normalize_ast(tree, dialect: str) -> None:
         for ordered in tree.find_all(exp.Ordered):
             if ordered.args.get("nulls_first") is not None:
                 ordered.set("nulls_first", None)
+
+    # 2b. WHERE name_column = 'text'  ->  WHERE name_column LIKE '%text%'
+    try:
+        for eq in list(tree.find_all(exp.EQ)):
+            col, lit = eq.this, eq.expression
+            if isinstance(col, exp.Literal) and isinstance(lit, exp.Column):
+                col, lit = lit, col
+            if not (isinstance(col, exp.Column) and isinstance(lit, exp.Literal) and lit.is_string):
+                continue
+            value = str(lit.this)
+            if col.name.lower() not in _NAME_COLUMNS or not value.strip() or "%" in value:
+                continue
+            if eq.find_ancestor(exp.Where) is None:  # JOIN ... ON conditions stay exact
+                continue
+            eq.replace(exp.Like(this=col.copy(), expression=exp.Literal.string(f"%{value}%")))
+    except Exception:
+        logger.debug("KIRANA name comparison normalization skipped", exc_info=True)
+
+    # 2c. A word for a 0/1 flag, or the Indonesian word for a stored state code -> the stored value
+    try:
+        _normalize_literal_values(tree)
+    except Exception:
+        logger.debug("KIRANA literal value normalization skipped", exc_info=True)
 
     # 3. Disambiguate columns and map pagu_anggaran.status -> status_tahun per scope
     try:
@@ -194,9 +370,26 @@ def _normalize_ast(tree, dialect: str) -> None:
                     preferred_tahun_alias = table_to_alias[candidate]
                     break
 
+            dated_tables = [t for t in alias_to_table.values() if t in _DATE_COLUMN]
+
             for col in scope.columns:
                 col_name = col.name.lower()
                 tbl_alias = col.table.lower() if col.table else ""
+
+                # `tanggal` -> the date column of its table (only when the table is unambiguous)
+                if col_name == "tanggal":
+                    owner = alias_to_table.get(tbl_alias) if tbl_alias else (
+                        dated_tables[0] if len(dated_tables) == 1 else None)
+                    if owner in _DATE_COLUMN:
+                        date_col = _DATE_COLUMN[owner]
+                        parent = col.parent
+                        if isinstance(parent, exp.Select) and col.arg_key == "expressions":
+                            # A projected `tanggal` keeps that name as an alias, so an
+                            # ORDER BY tanggal on the same query still resolves.
+                            col.replace(exp.alias_(exp.column(date_col, table=col.table or None), "tanggal"))
+                        else:
+                            col.set("this", exp.to_identifier(date_col))
+                    continue
 
                 # pagu_anggaran.status -> pagu_anggaran.status_tahun
                 if col_name == "status":
@@ -242,7 +435,19 @@ def _normalize_ast(tree, dialect: str) -> None:
         # Never block a valid query if scope disambiguation hits an exotic SQL shape.
         logger.debug("KIRANA AST disambiguation skipped for query shape", exc_info=True)
 
-    # 4. Auto-complete missing non-aggregated SELECT columns into GROUP BY (MySQL ONLY_FULL_GROUP_BY)
+    # 4. A SELECT of aggregates only, without GROUP BY, returns one row: an ORDER BY on it has
+    #    no effect in SQLite and is rejected by MySQL 8.0 (ONLY_FULL_GROUP_BY), so it is dropped.
+    try:
+        for select in tree.find_all(exp.Select):
+            if select.args.get("group") is not None or select.args.get("order") is None or not select.expressions:
+                continue
+            projections = [p.unalias() if isinstance(p, exp.Alias) else p for p in select.expressions]
+            if all(p.find(exp.AggFunc) is not None and not _collect_non_agg_columns(p, exp) for p in projections):
+                select.set("order", None)
+    except Exception:
+        logger.debug("KIRANA single-row ORDER BY cleanup skipped", exc_info=True)
+
+    # 5. Auto-complete missing non-aggregated SELECT columns into GROUP BY (MySQL ONLY_FULL_GROUP_BY)
     try:
         for select in tree.find_all(exp.Select):
             group = select.args.get("group")
@@ -300,6 +505,85 @@ def _normalize_ast(tree, dialect: str) -> None:
                 select.group_by(*missing_cols, copy=False)
     except Exception:
         logger.debug("KIRANA GROUP BY auto-completion skipped", exc_info=True)
+
+
+def _readable_columns(name: str) -> Set[str]:
+    """Real and virtual columns of an allowed table that a query may read."""
+    import app.models.schema  # noqa: F401  (registers the tables on Base)
+    import app.models.operations  # noqa: F401
+
+    table = Base.metadata.tables.get(name)
+    if table is None:
+        return set()
+    columns = {c.name.lower() for c in table.columns if c.name.lower() not in BLOCKED_COLUMNS}
+    columns.update(_VIRTUAL_COLUMNS.get(name, ()))
+    return columns
+
+
+def _expand_star(tree) -> None:
+    """Replace `*` in the outermost SELECT by the curated columns of wide tables.
+
+    Only the outermost projection is touched, and only for a star that stands for a
+    physical table listed in `_STAR_COLUMNS`. Stars inside CTEs and subqueries keep
+    every column, because the outer query may refer to any of them. WHERE, JOIN and
+    ORDER BY are unaffected: they still see all readable columns of the relation.
+    """
+    from sqlglot import exp
+    from sqlglot.optimizer.scope import build_scope
+
+    if not isinstance(tree, exp.Select) or tree.args.get("distinct") or tree.args.get("group"):
+        return
+
+    def is_plain_star(node) -> bool:
+        return isinstance(node, exp.Star) and not any(node.args.values())
+
+    def is_qualified_star(node) -> bool:
+        return isinstance(node, exp.Column) and is_plain_star(node.this)
+
+    if not any(is_plain_star(p) or is_qualified_star(p) for p in tree.expressions):
+        return
+    try:
+        scope = build_scope(tree)
+    except Exception:
+        return
+    if scope is None:
+        return
+
+    sources = [
+        (alias, source.name.lower() if isinstance(source, exp.Table) else None)
+        for alias, (_, source) in scope.selected_sources.items()
+    ]
+
+    def curated(alias: str, table):
+        wanted = _STAR_COLUMNS.get(table or "")
+        if not wanted:
+            return None
+        readable = _readable_columns(table)
+        return [exp.column(c, table=alias) for c in wanted if c in readable] or None
+
+    projections = []
+    changed = False
+    for proj in tree.expressions:
+        if is_plain_star(proj):
+            for alias, table in sources:
+                columns = curated(alias, table)
+                if columns:
+                    changed = True
+                    projections.extend(columns)
+                else:
+                    projections.append(exp.Column(this=exp.Star(), table=exp.to_identifier(alias)))
+        elif is_qualified_star(proj):
+            match = next(((a, t) for a, t in sources if a.lower() == proj.table.lower()), None)
+            columns = curated(*match) if match else None
+            if columns:
+                changed = True
+                projections.extend(columns)
+            else:
+                projections.append(proj)
+        else:
+            projections.append(proj)
+    if changed:
+        tree.set("expressions", projections)
 
 
 def validate_sql(sql: str, *, user=None) -> str:
@@ -361,6 +645,12 @@ def validate_sql(sql: str, *, user=None) -> str:
 
     # Safe MySQL 8.0 / small-model AST normalizations BEFORE RBAC relation rewrite
     _normalize_ast(tree, dialect)
+
+    # SELECT * on a wide table returns its curated columns, not every technical column.
+    try:
+        _expand_star(tree)
+    except Exception:
+        logger.debug("KIRANA star expansion skipped", exc_info=True)
 
     # Resolve physical sources separately from CTE references. Replace every
     # physical relation before executing, so aliases, stars, subqueries and
@@ -511,16 +801,24 @@ def _format_cell(value: Any) -> str:
     return cell if len(cell) <= MAX_CELL_CHARS else cell[: MAX_CELL_CHARS - 1] + "…"
 
 
+def _format_cell_with_unit(value: Any, unit: Any) -> str:
+    cell = _format_cell(value)
+    if unit and isinstance(value, (Decimal, float, int)) and not isinstance(value, bool):
+        return f"{cell} {unit}"
+    return cell
+
+
 def _format_result(columns: List[str], rows: List[Any], truncated: bool) -> str:
     keep = [i for i, name in enumerate(columns) if name.lower() not in BLOCKED_COLUMNS]
     if not rows:
         return "Hasil: 0 baris (tidak ada data yang cocok)."
 
+    units = {i: _CELL_UNITS.get(columns[i].lower()) for i in keep}
     lines = [" | ".join(columns[i] for i in keep)]
     size = len(lines[0])
     shown = 0
     for row in rows:
-        line = " | ".join(_format_cell(row[i]) for i in keep)
+        line = " | ".join(_format_cell_with_unit(row[i], units[i]) for i in keep)
         if size + len(line) > MAX_RESULT_CHARS:
             truncated = True
             break
@@ -535,6 +833,34 @@ def _format_result(columns: List[str], rows: List[Any], truncated: bool) -> str:
             "GROUP BY atau filter WHERE bila perlu angka keseluruhan."
         )
     return note + "\n" + "\n".join(lines)
+
+
+def as_labelled_records(result: str) -> str:
+    """Rewrite a wide result of few rows as one "column: value" line per cell.
+
+    In a pipe-separated row of many cells a small model loses track of which value
+    belongs to which column and reports values under the wrong label. Written next to
+    its column name, every value keeps its label. Empty cells are left out, and the
+    first line says so, so that missing data is not narrated as if it were a finding.
+    Narrow or long results, empty results and errors are returned unchanged.
+    """
+    if not result or not result.startswith("Hasil:") or result.startswith("Hasil: 0 baris"):
+        return result
+    lines = result.splitlines()
+    if len(lines) < 3:
+        return result
+    columns = lines[1].split(" | ")
+    rows = [line.split(" | ") for line in lines[2:] if line.strip()]
+    if len(columns) < RECORD_LAYOUT_MIN_COLUMNS or not rows or len(rows) > RECORD_LAYOUT_MAX_ROWS:
+        return result
+    if any(len(row) != len(columns) for row in rows):
+        return result  # a cell that does not split cleanly: keep the original table
+
+    out = [lines[0] + ' Tiap baris ditulis sebagai "nama_kolom: nilai"; kolom tanpa nilai tidak ditampilkan.']
+    for number, row in enumerate(rows, start=1):
+        out.append(f"[Baris {number}]")
+        out.extend(f"{column}: {cell}" for column, cell in zip(columns, row) if cell.strip() not in ("", "-"))
+    return "\n".join(out)
 
 
 async def run_query(sql: str, *, user=None) -> str:

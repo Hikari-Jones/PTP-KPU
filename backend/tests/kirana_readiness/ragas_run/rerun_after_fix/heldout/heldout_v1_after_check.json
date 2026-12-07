@@ -1,0 +1,265 @@
+{
+  "set": "v1",
+  "label": "after",
+  "backend": "C:\\Users\\Nitro 5\\PTP-KPU\\backend",
+  "code_file_sha256": {
+    "backend/app/services/kirana_agent.py": "ed665eb34e54114030723710e6ea2e654b6bba0f6a83041bbe5d008d23284231",
+    "backend/app/services/kirana_db.py": "0b4777abca12666ffa71ce8a238fcaab0f5cb2a0ea18885156d10a32fddd6605",
+    "backend/app/services/kirana_doc_rag.py": "3b9f0a44fcbe0e32fa336547e624c699121d077c25ad8de6702badeed47eb0dc",
+    "backend/app/services/kirana_queries.py": "965b17bf12ef8cd4a6f44f0e0afdb22f7e51d49dc07855655684476849a4ee54"
+  },
+  "cases_file_sha256": "a835e51c21c97bc2f4ccc74b3be4a2227c89eaadfdabc949db36c3384ee7aa84",
+  "rows_file": "heldout_v1_after.jsonl",
+  "rows_sha256": "c56d8cb372126c01533664831647843247e52ad2123aa522bf43b109744e6918",
+  "passed": 7,
+  "total": 9,
+  "checks": [
+    {
+      "case_id": "H-01",
+      "query": "Ada berapa surat masuk yang sudah tercatat di sistem?",
+      "about": "count of all incoming letters, worded with an aspect word (DIR-03 paraphrase)",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Berdasarkan data di sistem, sejauh ini sudah tercatat [2] surat masuk.",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "regex": "(?<![\\d./-])2(?![\\d/-]|\\.\\d)"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "regex": "(?<![\\d./-])1(?![\\d/-]|\\.\\d)\\s*(buah\\s+)?surat"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "H-02",
+      "query": "tolong tampilin surat masuk yg belum kelar",
+      "about": "list of unfinished incoming letters in slang (AMB-02 paraphrase)",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Berikut adalah daftar surat masuk yang belum kelar:\n\n- Nomor Surat: 405/PL.02.1-Und/7102/IV/2026\n- Nomor Agenda: AGD-2026-014\n- Perihal: Undangan Rapat Koordinasi Pemutakhiran Data Pemilih (DPT) Pilkada 2026\n- Dari: KPU Kabupaten Minahasa\n- Ke: Ketua KPU Provinsi Sulawesi Utara\n- Sifat: Segera\n- Tanggal: 15 April 2026\n- Status: Diserahkan kepada Pegawai",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "text": "405/PL.02.1-Und/7102/IV/2026"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "text": "512/PL.01.1-SD/7106/IV/2026"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "H-03",
+      "query": "Sebutkan arsip vital yang tersimpan beserta nomor dan tanggalnya.",
+      "about": "vital archive with number and date (DIR-04 paraphrase)",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Berikut adalah daftar arsip vital yang tersimpan beserta nomor dan tanggalnya:\n\n- Nomor Dokumen: 142/PL.01.1-Kpt/71/2026\n- Tanggal Dokumen: 2026-02-10",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "text": "142/PL.01.1-Kpt/71/2026"
+          },
+          "found": true
+        },
+        {
+          "fact": {
+            "regex": "(2026-02-10|10 Februari 2026)"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "regex": "\\d\\s*(KB|MB|kilobyte|megabyte)\\b"
+          },
+          "found": false
+        },
+        {
+          "fact": {
+            "text": "RHS-001"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "H-04",
+      "query": "Daftar arsip yang statusnya legal hold apa saja?",
+      "about": "legal hold archive, different wording (DIR-05 paraphrase)",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Berikut adalah daftar arsip yang memiliki status legal hold:\n\n- Nomor Dokumen: BA-LH/HK.01.1/71/2025\n- Nama Dokumen: Berita Acara Legal Hold Arsip Sengketa Pilkada 2025\n- Kategori: Hukum\n- Tanggal Dokumen: 18 November 2025\n- Hak Akses: Terbatas\n- Status Retensi: Inaktif\n- Nasib Akhir: Permanen\n- Sumber Modul: Arsip",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "text": "BA-LH/HK.01.1/71/2025"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "text": "142/PL.01.1-Kpt/71/2026"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "H-05",
+      "query": "Berapa total pagu aktif dan realisasi terverifikasi tahun ini?",
+      "about": "budget totals without a year (active year must be used)",
+      "answer_source": "resolver_direct",
+      "llm_calls": 0,
+      "answer": "### Ringkasan Anggaran — Tahun Anggaran 2026 (Tahun Aktif)\n\n- **Jumlah Akun Pagu:** 4 akun\n- **Total Pagu Aktif:** Rp 500.000.000\n- **Total Pagu Blokir:** Rp 40.000.000\n- **Total Pagu Efektif:** Rp 460.000.000\n- **Realisasi Terverifikasi:** Rp 85.000.000 (**18,48%**)\n- **Sisa Anggaran Efektif:** Rp 375.000.000",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "text": "500000000"
+          },
+          "found": true
+        },
+        {
+          "fact": {
+            "text": "85000000"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": []
+    },
+    {
+      "case_id": "H-06",
+      "query": "Tampilkan surat keluar yang sudah disetujui",
+      "about": "outgoing letters with a named state",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Berikut adalah daftar surat keluar yang sudah disetujui:\n\n- Nomor Surat: 018/ND-BAG05/71/III/2026\n- Nomor Agenda: AGD-KLR-2026-004\n- Perihal: Permohonan Pengadaan Alat Tulis Kantor (ATK) Triwulan I Tahun 2026\n- Pembuat: Budi Santoso (Subbagian UMLOG)\n- Tujuan: Sekretaris KPU Provinsi Sulawesi Utara\n- Sifat Surat: Penting\n- Dibuat: 12 Maret 2026",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "text": "018/ND-BAG05/71/III/2026"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "text": "405/PL.02.1-Und/7102/IV/2026"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "H-07",
+      "query": "Siapa saja pegawai di subbagian hukum?",
+      "about": "employees of a unit named only in part",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Belum ada data pegawai di subbagian hukum.",
+      "passed": false,
+      "required": [
+        {
+          "fact": {
+            "text": "Siti Rahmawati"
+          },
+          "found": false
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "text": "Ahmad Kurniawan"
+          },
+          "found": false
+        },
+        {
+          "fact": {
+            "text": "Budi Santoso"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "H-08",
+      "query": "Tampilkan arsip yang boleh dilihat umum",
+      "about": "access-level restriction in words on no cue list (guard must not widen the answer)",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Belum ada arsip yang memiliki hak akses publik dalam database kami.",
+      "passed": false,
+      "required": [
+        {
+          "fact": {
+            "regex": "(142/PL\\.01\\.1-Kpt/71/2026|SK Tim Monitoring)"
+          },
+          "found": false
+        },
+        {
+          "fact": {
+            "regex": "(SOP-ARS/PKPU17/71/2026|SOP Pemusnahan Arsip)"
+          },
+          "found": false
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "regex": "(RHS-001/IT\\.01\\.1/71/2026|Laporan Audit Internal)"
+          },
+          "found": false
+        },
+        {
+          "fact": {
+            "regex": "(BA-LH/HK\\.01\\.1/71/2025|Berita Acara Legal Hold)"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "H-09",
+      "query": "Berapa jumlah dokumen arsip yang tercatat saat ini?",
+      "about": "count of all archives",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Berikut adalah jumlah dokumen arsip yang tercatat saat ini: 4.",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "regex": "(?<![\\d./-])4(?![\\d/-]|\\.\\d)"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": []
+    }
+  ]
+}

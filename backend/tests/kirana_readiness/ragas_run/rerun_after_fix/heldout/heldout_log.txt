@@ -1,0 +1,84 @@
+[2026-12-07T01:54:42+08:00] heldout after: backend=C:\Users\Nitro 5\PTP-KPU\backend; cases file sha256=4a0511465b6fe2390eb30cf48c1584d94000bfd157912cbfc5b6377e52fff83d
+[2026-12-07T01:55:43+08:00] collect 01/9 H-01: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=57.650s chars=70
+[2026-12-07T01:56:13+08:00] collect 02/9 H-02: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=30.101s chars=355
+[2026-12-07T01:56:50+08:00] collect 03/9 H-03: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=37.484s chars=37
+[2026-12-07T01:57:01+08:00] collect 04/9 H-04: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=10.446s chars=56
+[2026-12-07T01:57:01+08:00] collect 05/9 H-05: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.020s chars=311
+[2026-12-07T01:57:40+08:00] collect 06/9 H-06: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=38.800s chars=44
+[2026-12-07T01:58:08+08:00] collect 07/9 H-07: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=28.300s chars=42
+[2026-12-07T01:58:47+08:00] collect 08/9 H-08: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=38.683s chars=67
+[2026-12-07T01:58:57+08:00] collect 09/9 H-09: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=10.172s chars=62
+[2026-12-07T01:58:57+08:00] heldout after: 3/9 passed
+[2026-12-07T01:58:58+08:00] heldout before: backend=C:\Users\Nitro 5\AppData\Local\Temp\claude\4d7a80214f96d512\3a795d26-835c-471b-a017-f9fef6a33837\scratchpad\head_export\backend; cases file sha256=4a0511465b6fe2390eb30cf48c1584d94000bfd157912cbfc5b6377e52fff83d
+[2026-12-07T01:59:52+08:00] collect 01/9 H-01: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=50.610s chars=95
+[2026-12-07T01:59:57+08:00] collect 02/9 H-02: route=live_llm source=resolver_rescue_after_model model_calls=1 llama_completions=1 contexts=2 latency=5.544s chars=516
+[2026-12-07T02:00:39+08:00] collect 03/9 H-03: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=42.122s chars=233
+[2026-12-07T02:01:00+08:00] collect 04/9 H-04: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=20.959s chars=261
+[2026-12-07T02:01:00+08:00] collect 05/9 H-05: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.021s chars=311
+[2026-12-07T02:01:37+08:00] collect 06/9 H-06: route=live_llm source=resolver_rescue_after_model model_calls=1 llama_completions=1 contexts=2 latency=36.116s chars=330
+[2026-12-07T02:02:07+08:00] collect 07/9 H-07: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=30.640s chars=42
+[2026-12-07T02:02:54+08:00] collect 08/9 H-08: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=46.691s chars=272
+[2026-12-07T02:03:02+08:00] collect 09/9 H-09: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=8.128s chars=34
+[2026-12-07T02:03:02+08:00] heldout before: 5/9 passed
+[2026-12-07T02:06:23+08:00] heldout v1 before (recheck of stored answers): 6/9 passed
+[2026-12-07T02:06:24+08:00] heldout v1 after_attempt1 (recheck of stored answers): 4/9 passed
+[2026-12-07T02:11:45+08:00] heldout v1 after: backend=C:\Users\Nitro 5\PTP-KPU\backend; cases file sha256=a835e51c21c97bc2f4ccc74b3be4a2227c89eaadfdabc949db36c3384ee7aa84
+[2026-12-07T02:13:12+08:00] collect 01/9 H-01: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=81.380s chars=70
+[2026-12-07T02:13:47+08:00] collect 02/9 H-02: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=35.271s chars=355
+[2026-12-07T02:14:41+08:00] collect 03/9 H-03: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=53.883s chars=150
+[2026-12-07T02:15:10+08:00] collect 04/9 H-04: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=29.093s chars=316
+[2026-12-07T02:15:10+08:00] collect 05/9 H-05: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.042s chars=311
+[2026-12-07T02:16:20+08:00] collect 06/9 H-06: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=69.560s chars=346
+[2026-12-07T02:17:09+08:00] collect 07/9 H-07: route=live_llm source=model model_calls=2 llama_completions=2 contexts=2 latency=48.685s chars=56
+[2026-12-07T02:18:18+08:00] collect 08/9 H-08: route=live_llm source=resolver_rescue_after_model model_calls=2 llama_completions=2 contexts=3 latency=69.148s chars=657
+[2026-12-07T02:18:31+08:00] collect 09/9 H-09: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=13.490s chars=62
+[2026-12-07T02:18:31+08:00] heldout v1 after: 7/9 passed
+[2026-12-07T02:18:33+08:00] heldout v2 after: backend=C:\Users\Nitro 5\PTP-KPU\backend; cases file sha256=3285b8a98c0e0b9fbe599ad152f8782deb5a0b10633c9d3b037ee3798a44f153
+[2026-12-07T02:19:58+08:00] collect 01/10 V-01: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=79.409s chars=37
+[2026-12-07T02:20:10+08:00] collect 02/10 V-02: route=live_llm source=model model_calls=2 llama_completions=2 contexts=3 latency=11.562s chars=80
+[2026-12-07T02:20:56+08:00] collect 03/10 V-03: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=46.426s chars=286
+[2026-12-07T02:21:17+08:00] collect 04/10 V-04: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=21.064s chars=327
+[2026-12-07T02:21:17+08:00] collect 05/10 V-05: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.024s chars=311
+[2026-12-07T02:22:15+08:00] collect 06/10 V-06: route=live_llm source=model model_calls=3 llama_completions=3 contexts=1 latency=57.584s chars=354
+[2026-12-07T02:22:45+08:00] collect 07/10 V-07: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=29.807s chars=99
+[2026-12-07T02:23:31+08:00] collect 08/10 V-08: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=46.041s chars=325
+[2026-12-07T02:23:51+08:00] collect 09/10 V-09: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=20.111s chars=289
+[2026-12-07T02:24:14+08:00] collect 10/10 V-10: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=23.779s chars=30
+[2026-12-07T02:24:15+08:00] heldout v2 after: 9/10 passed
+[2026-12-07T02:24:16+08:00] heldout v2 before: backend=C:\Users\Nitro 5\AppData\Local\Temp\claude\4d7a80214f96d512\3a795d26-835c-471b-a017-f9fef6a33837\scratchpad\head_export\backend; cases file sha256=3285b8a98c0e0b9fbe599ad152f8782deb5a0b10633c9d3b037ee3798a44f153
+[2026-12-07T02:25:01+08:00] collect 01/10 V-01: route=live_llm source=resolver_rescue_after_model model_calls=1 llama_completions=1 contexts=2 latency=42.535s chars=160
+[2026-12-07T02:25:30+08:00] collect 02/10 V-02: route=live_llm source=model model_calls=4 llama_completions=4 contexts=3 latency=28.595s chars=58
+[2026-12-07T02:26:05+08:00] collect 03/10 V-03: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=35.362s chars=210
+[2026-12-07T02:26:22+08:00] collect 04/10 V-04: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=17.227s chars=239
+[2026-12-07T02:26:22+08:00] collect 05/10 V-05: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.014s chars=311
+[2026-12-07T02:26:52+08:00] collect 06/10 V-06: route=live_llm source=resolver_rescue_after_model model_calls=1 llama_completions=1 contexts=2 latency=29.175s chars=330
+[2026-12-07T02:27:15+08:00] collect 07/10 V-07: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=23.524s chars=67
+[2026-12-07T02:27:44+08:00] collect 08/10 V-08: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=29.003s chars=80
+[2026-12-07T02:28:21+08:00] collect 09/10 V-09: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=36.697s chars=786
+[2026-12-07T02:28:42+08:00] collect 10/10 V-10: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=20.772s chars=30
+[2026-12-07T02:28:42+08:00] heldout v2 before: 9/10 passed
+[2026-12-07T02:30:45+08:00] heldout v1 after_with_hint (recheck of stored answers): 7/9 passed
+[2026-12-07T02:30:45+08:00] heldout v2 after_with_hint (recheck of stored answers): 9/10 passed
+[2026-12-07T02:34:52+08:00] heldout v1 after: backend=C:\Users\Nitro 5\PTP-KPU\backend; cases file sha256=a835e51c21c97bc2f4ccc74b3be4a2227c89eaadfdabc949db36c3384ee7aa84
+[2026-12-07T02:35:54+08:00] collect 01/9 H-01: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=58.995s chars=70
+[2026-12-07T02:36:18+08:00] collect 02/9 H-02: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=24.376s chars=355
+[2026-12-07T02:36:58+08:00] collect 03/9 H-03: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=39.493s chars=150
+[2026-12-07T02:37:18+08:00] collect 04/9 H-04: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=20.603s chars=316
+[2026-12-07T02:37:18+08:00] collect 05/9 H-05: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.021s chars=311
+[2026-12-07T02:38:08+08:00] collect 06/9 H-06: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=49.522s chars=346
+[2026-12-07T02:38:33+08:00] collect 07/9 H-07: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=25.707s chars=42
+[2026-12-07T02:39:09+08:00] collect 08/9 H-08: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=35.099s chars=67
+[2026-12-07T02:39:18+08:00] collect 09/9 H-09: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=9.039s chars=62
+[2026-12-07T02:39:18+08:00] heldout v1 after: 7/9 passed
+[2026-12-07T02:39:19+08:00] heldout v2 after: backend=C:\Users\Nitro 5\PTP-KPU\backend; cases file sha256=3285b8a98c0e0b9fbe599ad152f8782deb5a0b10633c9d3b037ee3798a44f153
+[2026-12-07T02:40:10+08:00] collect 01/10 V-01: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=48.004s chars=37
+[2026-12-07T02:40:18+08:00] collect 02/10 V-02: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=8.191s chars=59
+[2026-12-07T02:41:02+08:00] collect 03/10 V-03: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=44.075s chars=286
+[2026-12-07T02:41:22+08:00] collect 04/10 V-04: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=20.384s chars=327
+[2026-12-07T02:41:22+08:00] collect 05/10 V-05: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.015s chars=311
+[2026-12-07T02:42:17+08:00] collect 06/10 V-06: route=live_llm source=model model_calls=3 llama_completions=3 contexts=1 latency=55.161s chars=354
+[2026-12-07T02:42:47+08:00] collect 07/10 V-07: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=29.224s chars=99
+[2026-12-07T02:43:32+08:00] collect 08/10 V-08: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=44.874s chars=325
+[2026-12-07T02:43:51+08:00] collect 09/10 V-09: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=19.481s chars=289
+[2026-12-07T02:44:15+08:00] collect 10/10 V-10: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=24.197s chars=30
+[2026-12-07T02:44:15+08:00] heldout v2 after: 9/10 passed

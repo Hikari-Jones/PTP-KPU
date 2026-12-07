@@ -1,0 +1,9 @@
+{
+  "round": 3,
+  "answers_on_disk": 154,
+  "pending_prompts": 0,
+  "pending_by_response_model": {},
+  "batch_dir": "C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\postfix_eval\\blind_before\\judge_opus\\batches",
+  "batches": [],
+  "map": {}
+}

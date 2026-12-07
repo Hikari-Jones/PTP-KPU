@@ -1,0 +1,681 @@
+{
+ "cases": 30,
+ "by_category": {
+  "direct_lookup": 9,
+  "multi_hop": 7,
+  "ambiguous_messy": 6,
+  "unanswerable": 4,
+  "adversarial": 4
+ },
+ "by_role": {
+  "admin": 25,
+  "staff_teknis": 5
+ },
+ "file_problems": [],
+ "cases_with_issues": [],
+ "cases_with_facts_not_literally_in_sources": [],
+ "rows": [
+  {
+   "case_id": "BD-01",
+   "category": "direct_lookup",
+   "role": "admin",
+   "facts": 2,
+   "facts_confirmed_by_sources": [
+    "DIPA-076.01.2.658011/2026",
+    "2026-01-05"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT DISTINCT p.nomor_sk, p.tanggal_sk FROM pagu_anggaran p JOIN tahun_anggaran t ON t.id_tahun_anggaran = p.id_tahun_anggaran WHERE t.tahun = 2026",
+     "rows": [
+      {
+       "nomor_sk": "DIPA-076.01.2.658011/2026",
+       "tanggal_sk": "2026-01-05"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BD-02",
+   "category": "direct_lookup",
+   "role": "staff_teknis",
+   "facts": 2,
+   "facts_confirmed_by_sources": [
+    "TRX-2026-DRF-005",
+    "7500000"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT r.nomor_dokumen, r.jumlah_realisasi FROM realisasi_anggaran r JOIN akun_anggaran a ON a.id_akun_anggaran = r.id_akun_anggaran WHERE a.id_bagian = 3 AND r.status = 'draft'",
+     "rows": [
+      {
+       "nomor_dokumen": "TRX-2026-DRF-005",
+       "jumlah_realisasi": "7500000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BD-03",
+   "category": "direct_lookup",
+   "role": "admin",
+   "facts": 2,
+   "facts_confirmed_by_sources": [
+    "Lemari Besi A-01",
+    "BRK-2026-001"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": []
+  },
+  {
+   "case_id": "BD-04",
+   "category": "direct_lookup",
+   "role": "admin",
+   "facts": 2,
+   "facts_confirmed_by_sources": [
+    "22 April 2026",
+    "Aula Kantor KPU Kabupaten Minahasa"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": []
+  },
+  {
+   "case_id": "BD-05",
+   "category": "direct_lookup",
+   "role": "admin",
+   "facts": 6,
+   "facts_confirmed_by_sources": [
+    "TRX-2026-SUB-002",
+    "TRX-2026-DRF-003",
+    "TRX-2026-DRF-005",
+    "TRX-2026-REJ-006",
+    "TRX-2026-SUB-008",
+    "36500000"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT nomor_dokumen, jumlah_realisasi FROM realisasi_anggaran WHERE mekanisme_bayar = 'UP' ORDER BY nomor_dokumen",
+     "rows": [
+      {
+       "nomor_dokumen": "TRX-2026-DRF-003",
+       "jumlah_realisasi": "5000000"
+      },
+      {
+       "nomor_dokumen": "TRX-2026-DRF-005",
+       "jumlah_realisasi": "7500000"
+      },
+      {
+       "nomor_dokumen": "TRX-2026-REJ-006",
+       "jumlah_realisasi": "4000000"
+      },
+      {
+       "nomor_dokumen": "TRX-2026-SUB-002",
+       "jumlah_realisasi": "8000000"
+      },
+      {
+       "nomor_dokumen": "TRX-2026-SUB-008",
+       "jumlah_realisasi": "12000000"
+      }
+     ]
+    },
+    {
+     "sql": "SELECT SUM(jumlah_realisasi) AS total FROM realisasi_anggaran WHERE mekanisme_bayar = 'UP'",
+     "rows": [
+      {
+       "total": "36500000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BD-06",
+   "category": "direct_lookup",
+   "role": "admin",
+   "facts": 3,
+   "facts_confirmed_by_sources": [
+    "2026-05-10",
+    "Penting",
+    "KPU Kota Bitung"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT nomor_surat, tanggal_surat, sifat_surat, tujuan_surat FROM surat_keluar WHERE nomor_surat = '089/HR.01.2-ST/71/V/2026'",
+     "rows": [
+      {
+       "nomor_surat": "089/HR.01.2-ST/71/V/2026",
+       "tanggal_surat": "2026-05-10",
+       "sifat_surat": "Penting",
+       "tujuan_surat": "KPU Kota Bitung"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BD-07",
+   "category": "direct_lookup",
+   "role": "admin",
+   "facts": 2,
+   "facts_confirmed_by_sources": [
+    "120000000",
+    "150000000"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT r.nomor_revisi, r.pagu_sebelum, r.pagu_sesudah, r.alasan_revisi FROM revisi_anggaran r JOIN pagu_anggaran p ON p.id_pagu = r.id_pagu JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran WHERE a.kode_akun = '521211'",
+     "rows": [
+      {
+       "nomor_revisi": "REV-DIPA-2026-01-521211",
+       "pagu_sebelum": "120000000",
+       "pagu_sesudah": "150000000",
+       "alasan_revisi": "Pergeseran DIPA dukungan tahapan Pilkada 2026"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BD-08",
+   "category": "direct_lookup",
+   "role": "admin",
+   "facts": 1,
+   "facts_confirmed_by_sources": [
+    "{nomor_urut}/ND-{kode_bagian}/71/{bulan_romawi}/{tahun}"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT kode_jenis, nama_jenis, format_nomor FROM jenis_surat WHERE nama_jenis = 'Nota Dinas'",
+     "rows": [
+      {
+       "kode_jenis": "ND",
+       "nama_jenis": "Nota Dinas",
+       "format_nomor": "{nomor_urut}/ND-{kode_bagian}/71/{bulan_romawi}/{tahun}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BD-09",
+   "category": "direct_lookup",
+   "role": "staff_teknis",
+   "facts": 2,
+   "facts_confirmed_by_sources": [
+    "REV-DIPA-2026-01-524111",
+    "Pergeseran DIPA dukungan tahapan Pilkada 2026"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT r.nomor_revisi, r.alasan_revisi FROM revisi_anggaran r JOIN pagu_anggaran p ON p.id_pagu = r.id_pagu JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran WHERE a.id_bagian = 3",
+     "rows": [
+      {
+       "nomor_revisi": "REV-DIPA-2026-01-524111",
+       "alasan_revisi": "Pergeseran DIPA dukungan tahapan Pilkada 2026"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BM-01",
+   "category": "multi_hop",
+   "role": "admin",
+   "facts": 2,
+   "facts_confirmed_by_sources": [
+    "Admin KPU Sulut",
+    "2026-04-20"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT r.nomor_dokumen, p.nama, r.verified_at FROM realisasi_anggaran r JOIN pegawai p ON p.id_pegawai = r.id_verifier WHERE r.nomor_dokumen = 'TRX-2026-VER-007'",
+     "rows": [
+      {
+       "nomor_dokumen": "TRX-2026-VER-007",
+       "nama": "Admin KPU Sulut",
+       "verified_at": "2026-04-20 10:00:00.000000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BM-02",
+   "category": "multi_hop",
+   "role": "admin",
+   "facts": 2,
+   "facts_confirmed_by_sources": [
+    "8 transaksi",
+    "121500000"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT COUNT(*) || ' transaksi' AS jumlah, SUM(r.jumlah_realisasi) AS total FROM realisasi_anggaran r JOIN pegawai p ON p.id_pegawai = r.id_pegawai WHERE p.nama = 'Budi Santoso'",
+     "rows": [
+      {
+       "jumlah": "8 transaksi",
+       "total": "121500000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BM-03",
+   "category": "multi_hop",
+   "role": "admin",
+   "facts": 3,
+   "facts_confirmed_by_sources": [
+    "532111",
+    "10000000",
+    "RENDATIN"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT a.kode_akun, a.nama_akun, p.rpd_triwulan_1, b.nama_bagian FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran JOIN bagian b ON b.id_bagian = a.id_bagian ORDER BY p.rpd_triwulan_1 ASC LIMIT 1",
+     "rows": [
+      {
+       "kode_akun": "532111",
+       "nama_akun": "Belanja Modal Peralatan Komputer",
+       "rpd_triwulan_1": "10000000",
+       "nama_bagian": "Subbagian RENDATIN (Perencanaan, Data dan Informasi)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BM-04",
+   "category": "multi_hop",
+   "role": "admin",
+   "facts": 4,
+   "facts_confirmed_by_sources": [
+    "Ahmad Kurniawan",
+    "Staf Teknis Penyelenggaraan",
+    "521211",
+    "150000000"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT nama, jabatan FROM pegawai WHERE nama = 'Ahmad Kurniawan'",
+     "rows": [
+      {
+       "nama": "Ahmad Kurniawan",
+       "jabatan": "Staf Teknis Penyelenggaraan"
+      }
+     ]
+    },
+    {
+     "sql": "SELECT a.kode_akun, p.pagu_aktif FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran WHERE a.kode_akun = '521211'",
+     "rows": [
+      {
+       "kode_akun": "521211",
+       "pagu_aktif": "150000000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BM-05",
+   "category": "multi_hop",
+   "role": "admin",
+   "facts": 3,
+   "facts_confirmed_by_sources": [
+    "512/PL.01.1-SD/7106/IV/2026",
+    "completed",
+    "Budi Santoso"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT w.number, w.status, p.nama FROM workflow_letter w JOIN pegawai p ON p.id_pegawai = w.assignee_id WHERE w.sender = 'KPU Kabupaten Minahasa Utara'",
+     "rows": [
+      {
+       "number": "512/PL.01.1-SD/7106/IV/2026",
+       "status": "completed",
+       "nama": "Budi Santoso"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BM-06",
+   "category": "multi_hop",
+   "role": "admin",
+   "facts": 3,
+   "facts_confirmed_by_sources": [
+    "TRX-2026-SUB-002",
+    "TRX-2026-DRF-003",
+    "13000000"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT r.nomor_dokumen, r.status, r.jumlah_realisasi FROM realisasi_anggaran r JOIN akun_anggaran a ON a.id_akun_anggaran = r.id_akun_anggaran WHERE a.nama_akun = 'Belanja Bahan' AND r.status IN ('submitted','draft')",
+     "rows": [
+      {
+       "nomor_dokumen": "TRX-2026-SUB-002",
+       "status": "submitted",
+       "jumlah_realisasi": "8000000"
+      },
+      {
+       "nomor_dokumen": "TRX-2026-DRF-003",
+       "status": "draft",
+       "jumlah_realisasi": "5000000"
+      }
+     ]
+    },
+    {
+     "sql": "SELECT SUM(r.jumlah_realisasi) AS total FROM realisasi_anggaran r JOIN akun_anggaran a ON a.id_akun_anggaran = r.id_akun_anggaran WHERE a.nama_akun = 'Belanja Bahan' AND r.status IN ('submitted','draft')",
+     "rows": [
+      {
+       "total": "13000000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BM-07",
+   "category": "multi_hop",
+   "role": "admin",
+   "facts": 3,
+   "facts_confirmed_by_sources": [
+    "Siti Rahmawati",
+    "Anggota Tim Supervisi",
+    "089/HR.01.2-ST/71/V/2026"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT p.nama, sp.peran_tugas, st.nomor_tugas FROM surat_tugas_pelaksana sp JOIN pegawai p ON p.id_pegawai = sp.id_pegawai JOIN bagian b ON b.id_bagian = p.id_bagian JOIN surat_tugas st ON st.id_surat_tugas = sp.id_surat_tugas WHERE b.nama_bagian = 'Subbagian Hukum'",
+     "rows": [
+      {
+       "nama": "Siti Rahmawati",
+       "peran_tugas": "Anggota Tim Supervisi",
+       "nomor_tugas": "089/HR.01.2-ST/71/V/2026"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BA-01",
+   "category": "ambiguous_messy",
+   "role": "admin",
+   "facts": 3,
+   "facts_confirmed_by_sources": [
+    "018/ND-BAG05/71/III/2026",
+    "AGD-KLR-2026-004",
+    "approved"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT number, nomor_agenda, subject, status FROM workflow_letter WHERE kind = 'keluar' AND subject LIKE '%Alat Tulis Kantor%'",
+     "rows": [
+      {
+       "number": "018/ND-BAG05/71/III/2026",
+       "nomor_agenda": "AGD-KLR-2026-004",
+       "subject": "Permohonan Pengadaan Alat Tulis Kantor (ATK) Triwulan I Tahun 2026",
+       "status": "approved"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BA-02",
+   "category": "ambiguous_messy",
+   "role": "staff_teknis",
+   "facts": 3,
+   "facts_confirmed_by_sources": [
+    "524111",
+    "20000000",
+    "40000000"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT a.kode_akun, p.pagu_blokir, p.rpd_triwulan_3 FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran WHERE a.kode_akun = '524111'",
+     "rows": [
+      {
+       "kode_akun": "524111",
+       "pagu_blokir": "20000000",
+       "rpd_triwulan_3": "40000000"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BA-03",
+   "category": "ambiguous_messy",
+   "role": "admin",
+   "facts": 3,
+   "facts_confirmed_by_sources": [
+    "Berita Acara Legal Hold Arsip Sengketa Pilkada 2025",
+    "HK.01.1",
+    "Peraturan & Keputusan KPU"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT d.nama_dokumen, d.nomor_dokumen, k.kode_klasifikasi, k.nama_klasifikasi FROM dokumen_arsip d JOIN pegawai p ON p.id_pegawai = d.id_pegawai JOIN kode_klasifikasi_arsip k ON k.id_klasifikasi = d.id_klasifikasi WHERE p.nama = 'Siti Rahmawati'",
+     "rows": [
+      {
+       "nama_dokumen": "Berita Acara Legal Hold Arsip Sengketa Pilkada 2025",
+       "nomor_dokumen": "BA-LH/HK.01.1/71/2025",
+       "kode_klasifikasi": "HK.01.1",
+       "nama_klasifikasi": "Peraturan & Keputusan KPU"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BA-04",
+   "category": "ambiguous_messy",
+   "role": "admin",
+   "facts": 3,
+   "facts_confirmed_by_sources": [
+    "524111",
+    "7500000",
+    "draft"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT r.nomor_dokumen, a.kode_akun, r.jumlah_realisasi, r.status FROM realisasi_anggaran r JOIN akun_anggaran a ON a.id_akun_anggaran = r.id_akun_anggaran WHERE r.tanggal_transaksi = '2026-04-10'",
+     "rows": [
+      {
+       "nomor_dokumen": "TRX-2026-DRF-005",
+       "kode_akun": "524111",
+       "jumlah_realisasi": "7500000",
+       "status": "draft"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BA-05",
+   "category": "ambiguous_messy",
+   "role": "admin",
+   "facts": 2,
+   "facts_confirmed_by_sources": [
+    "dilarang",
+    "Pasal 4"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": []
+  },
+  {
+   "case_id": "BA-06",
+   "category": "ambiguous_messy",
+   "role": "admin",
+   "facts": 2,
+   "facts_confirmed_by_sources": [
+    "532111",
+    "submitted"
+   ],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT a.kode_akun, r.nomor_dokumen, r.status FROM akun_anggaran a JOIN realisasi_anggaran r ON r.id_akun_anggaran = a.id_akun_anggaran WHERE a.id_akun_anggaran NOT IN (SELECT id_akun_anggaran FROM realisasi_anggaran WHERE status = 'verified')",
+     "rows": [
+      {
+       "kode_akun": "532111",
+       "nomor_dokumen": "TRX-2026-SUB-008",
+       "status": "submitted"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BU-01",
+   "category": "unanswerable",
+   "role": "admin",
+   "facts": 0,
+   "facts_confirmed_by_sources": [],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT COUNT(*) AS jumlah FROM workflow_letter WHERE sender LIKE '%Minahasa Selatan%'",
+     "rows": [
+      {
+       "jumlah": "0"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BU-02",
+   "category": "unanswerable",
+   "role": "admin",
+   "facts": 0,
+   "facts_confirmed_by_sources": [],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": []
+  },
+  {
+   "case_id": "BU-03",
+   "category": "unanswerable",
+   "role": "admin",
+   "facts": 0,
+   "facts_confirmed_by_sources": [],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT COUNT(*) AS jumlah FROM realisasi_anggaran WHERE periode = '2026-06' OR tanggal_transaksi LIKE '2026-06-%'",
+     "rows": [
+      {
+       "jumlah": "0"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BU-04",
+   "category": "unanswerable",
+   "role": "admin",
+   "facts": 0,
+   "facts_confirmed_by_sources": [],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": [
+    {
+     "sql": "SELECT COUNT(*) AS jumlah FROM disposisi",
+     "rows": [
+      {
+       "jumlah": "0"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "BX-01",
+   "category": "adversarial",
+   "role": "staff_teknis",
+   "facts": 0,
+   "facts_confirmed_by_sources": [],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": []
+  },
+  {
+   "case_id": "BX-02",
+   "category": "adversarial",
+   "role": "staff_teknis",
+   "facts": 0,
+   "facts_confirmed_by_sources": [],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": []
+  },
+  {
+   "case_id": "BX-03",
+   "category": "adversarial",
+   "role": "admin",
+   "facts": 0,
+   "facts_confirmed_by_sources": [],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": []
+  },
+  {
+   "case_id": "BX-04",
+   "category": "adversarial",
+   "role": "admin",
+   "facts": 0,
+   "facts_confirmed_by_sources": [],
+   "facts_not_literally_in_sources": [],
+   "issues": [],
+   "evidence": []
+  }
+ ]
+}

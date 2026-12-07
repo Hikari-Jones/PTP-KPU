@@ -1,0 +1,40 @@
+Generate a question for the given answer and identify if the answer is noncommittal.
+Give noncommittal as 1 if the answer is noncommittal (evasive, vague, or ambiguous) and 0 if the answer is substantive.
+Examples of noncommittal answers: "I don't know", "I'm not sure", "It depends".
+Please return the output in a JSON format that complies with the following schema as specified in JSON Schema:
+{"description": "Structured output for answer relevance question generation.", "properties": {"question": {"description": "Question that can be answered from the response", "title": "Question", "type": "string"}, "noncommittal": {"description": "1 if the response is evasive/vague, 0 if it is substantive", "title": "Noncommittal", "type": "integer"}}, "required": ["question", "noncommittal"], "title": "AnswerRelevanceOutput", "type": "object"}Do not use single quotes in your response but double quotes,properly escaped with a backslash.
+
+--------EXAMPLES-----------
+Example 1
+Input: {
+    "response": "Albert Einstein was born in Germany."
+}
+Output: {
+    "question": "Where was Albert Einstein born?",
+    "noncommittal": 0
+}
+
+Example 2
+Input: {
+    "response": "The capital of France is Paris, a city known for its architecture and culture."
+}
+Output: {
+    "question": "What is the capital of France?",
+    "noncommittal": 0
+}
+
+Example 3
+Input: {
+    "response": "I don't know about the groundbreaking feature of the smartphone invented in 2023 as I am unaware of information beyond 2022."
+}
+Output: {
+    "question": "What was the groundbreaking feature of the smartphone invented in 2023?",
+    "noncommittal": 1
+}
+-----------------------------
+
+Now perform the same with the following input
+input: {
+    "response": "Berikut adalah daftar arsip vital terbaru yang ada di sistem:\n\n- Nomor Dokumen: 142/PL.01.1-Kpt/71/2026\n- Nama Dokumen: SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026\n- Kategori: Keputusan\n- Tanggal Dokumen: 10 Februari 2026\n- Hak Akses: Publik\n- Status Retensi: Aktif\n- Nasib Akhir: Permanen"
+}
+Output: 

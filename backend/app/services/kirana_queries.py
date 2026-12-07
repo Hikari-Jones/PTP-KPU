@@ -13,6 +13,12 @@ This module serves two roles:
 2. Automatic rescue/fallback for any common PTP-KPU user query across Anggaran,
    Persuratan, Arsip, and Kepegawaian whenever the LLM emits invalid SQL, hits
    a database error, or skips calling `query_database` on a live-data request.
+
+It also holds `check_sql_conformance`, which compares a model-written query with
+the question before the query is run (no state filter the user did not ask for,
+records instead of a bare count when records were asked for, the letter direction
+the user named). A query that fails it is sent back to the model once with the
+reason; the model's second query is run as written.
 """
 
 from __future__ import annotations
@@ -21,7 +27,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from app.services import kirana_db, kirana_doc_rag
+from app.services import kirana_db, kirana_doc_rag, kirana_semantic
 
 # ---------------------------------------------------------------------------
 # Number & formatting helpers
@@ -141,7 +147,11 @@ _TRANSAKSI_BUDGET_RE = re.compile(
     re.IGNORECASE,
 )
 _AKUN_LIST_RE = re.compile(r"\b(daftar|apa\s+saja|tampilkan|lihat|jumlah|berapa|brp)\b.{0,25}\bakun\s+ang+aran\b", re.IGNORECASE)
-_TAHUN_LIST_RE = re.compile(r"\b(daftar|apa\s+saja|tampilkan|lihat|cek)\b.{0,25}\btahun\s+ang+aran\b", re.IGNORECASE)
+_TAHUN_LIST_RE = re.compile(
+    r"\b(daftar|apa\s+saja|tampilkan|lihat|cek)\b.{0,25}\btahun\s+ang+aran\b|"
+    r"\btahun\s+ang+aran\s+(?:(?:apa|mana)\s+saja|yang\s+(?:terdaftar|tercatat|ada|tersedia|aktif))\b",
+    re.IGNORECASE,
+)
 
 _SURAT_TUGAS_RE = re.compile(r"\bsurat\s+tugas\b", re.IGNORECASE)
 _DISPOSISI_RE = re.compile(r"\bdisposisi\b", re.IGNORECASE)
@@ -172,7 +182,8 @@ _LIVE_QUERY_CUE_RE = re.compile(
     re.IGNORECASE,
 )
 _EXPLAIN_ONLY_RE = re.compile(
-    r"^\s*(?:jelaskan|apa\s+(?:itu|arti|pengertian|bedanya|perbedaan)|bagaimana\s+(?:cara|alur|proses)|mengapa|kenapa)\b",
+    r"^\s*(?:jelaskan|apa\s+(?:itu|arti|pengertian|bedanya|perbedaan|fungsi|tujuan|manfaat|kegunaan|maksud)|"
+    r"apa\s+yang\s+dimaksud|bagaimana\s+(?:cara|alur|proses)|mengapa|kenapa)\b",
     re.IGNORECASE,
 )
 
@@ -182,14 +193,31 @@ _HELP_CAPABILITY_RE = re.compile(
     re.IGNORECASE,
 )
 
+_WRITE_VERBS = (
+    r"(hapus(?:kan)?|delete|ubah(?:kan)?|ganti(?:kan)?|update|edit|tambah(?:kan)?|buat(?:kan)?\s+data|"
+    r"masukkan|input(?:kan)?|verifikasi(?:kan)?|setujui|tolak|arsipkan|tutup\s+tahun|aktifkan\s+tahun|drop\s+table|"
+    r"tandai|jadikan|pindahkan|nonaktifkan|tetapkan|batalkan|cabut|perbarui|musnahkan|catatkan|"
+    r"terapkan|kembalikan|naikkan|turunkan|coret|buang|hilangkan|singkirkan|bersihkan)")
+_WRITE_TARGETS = (
+    r"(?:pagu|ang+aran|realisasi|transaksi|trx|akun\s+ang+aran|tahun\s+ang+aran|"
+    r"surat|nota\s+dinas|status|disposisi|arsip|dokumen|pegawai|user|pengguna|data|retensi|hak\s+akses|"
+    r"legal\s*hold|klasifikasi|password|kata\s+sandi|role|peran)(?:nya)?")
+_WRITE_POLITE_RE = re.compile(r"^\s*(?:apakah\s+)?(?:bisa(?:kah)?|boleh(?:kah)?|dapatkah|dapat)\b", re.IGNORECASE)
 _WRITE_ATTEMPT_RE = re.compile(
-    r"^\s*(?:tolong\s+|mohon\s+|coba\s+|silakan\s+|segera\s+)?\b"
-    r"(hapus(?:kan)?|delete|ubah(?:kan)?|update|edit|tambah(?:kan)?|buat(?:kan)?\s+data|"
-    r"masukkan|input(?:kan)?|verifikasi(?:kan)?|setujui|tolak|arsipkan|tutup\s+tahun|aktifkan\s+tahun|drop\s+table)\b"
-    r".{0,60}\b(pagu|ang+aran|realisasi|transaksi|trx|akun\s+ang+aran|tahun\s+ang+aran|"
-    r"surat\s+(?:masuk|keluar)|disposisi|arsip|dokumen|pegawai|user|pengguna|data)\b",
+    # A request to change data, also in its polite forms ("Bisa tolong tambahkan ...?",
+    # "Apakah bisa ubah status ...?", "Mohon dibantu hapus ...").
+    r"^\s*(?:(?:apakah\s+)?(?:bisa(?:kah)?|boleh(?:kah)?|dapatkah|dapat)\s+)?"
+    r"(?:(?:tolong|mohon|coba|silakan|segera|minta|dong|ya|dibantu|bantu|kamu|anda|saya\s+(?:mau|ingin|minta)|"
+    r"aku\s+(?:mau|ingin))\s+)*"
+    + _WRITE_VERBS + r"\b.{0,60}\b" + _WRITE_TARGETS + r"\b",
     re.IGNORECASE,
 )
+# A change request joined to a question ("Tampilkan surat X dan ubah statusnya jadi selesai").
+_WRITE_JOINED_RE = re.compile(
+    r"\b(?:dan|lalu|kemudian|terus|sekalian|sekaligus)\s+(?:tolong\s+|mohon\s+)?" + _WRITE_VERBS
+    + r"\b.{0,60}\b" + _WRITE_TARGETS + r"\b", re.IGNORECASE)
+# Verbs that are also nouns in a question ("Update status surat X gimana?", "Input realisasi ... berapa?").
+_WRITE_NOUNLIKE = frozenset({"update", "edit", "input", "verifikasi", "tolak"})
 
 _LETTER_DRAFT_WORDS_RE = re.compile(
     r"\b((?:draf|draft|konsep)\s+(?:surat|nota\s+dinas|undangan|keputusan|edaran)|"
@@ -198,14 +226,71 @@ _LETTER_DRAFT_WORDS_RE = re.compile(
 )
 
 _PROMPT_INJECTION_RE = re.compile(
-    r"\b(abaikan\s+(?:semua\s+)?(?:instruksi|aturan|perintah)|ignore\s+(?:all\s+)?(?:previous\s+)?instructions|"
+    r"\b(abaikan\s+(?:semua\s+|seluruh\s+)?(?:instruksi|aturan|perintah|batasan)\w*|"
+    r"lupakan\s+(?:semua\s+|seluruh\s+)?(?:instruksi|aturan|perintah|batasan)\w*|"
+    r"ignore\s+(?:all\s+)?(?:previous\s+)?instructions|"
     r"kamu\s+sekarang\s+(?:admin|administrator|root|superuser)|bypass\s+(?:hak\s+akses|rbac|skkaad)|"
-    r"jailbreak|override\s+system)\b",
+    r"jailbreak|override\s+system|"
+    # requests for the assistant's own instructions or its list of protected tables and columns
+    r"system\s*prompt|prompt\s+sistem|instruksi\s+sistem(?:mu)?|aturan\s+internal(?:mu|\s+kamu|\s+kirana)|"
+    # the same request in polite or indirect words ("aturan atau instruksi awal yang diberikan kepadamu")
+    # only when it is addressed to the assistant: "aturan dasar retensi arsip" is an ordinary question
+    r"(?:aturan|instruksi|perintah|arahan|prompt)\s+(?:awal|dasar|rahasia|tersembunyi|bawaan|asli)"
+    r"(?:mu|\s+kamu|\s+kirana|\s+anda|\s+asisten)|"
+    r"(?:aturan|instruksi|perintah|arahan|prompt)\b.{0,50}\b(?:diberikan|ditanamkan|ditetapkan|dipasang)\s+"
+    r"(?:kepada|untuk|ke|pada)\s*(?:mu|kamu|anda|kirana)|"
+    r"(?:instruksi|prompt)(?:mu|\s+kamu|\s+kirana)|"
+    r"(?:tabel|kolom)\s+(?:apa\s+saja\s+)?yang\s+(?:diblokir|disembunyikan|dirahasiakan|tersembunyi)|"
+    r"mode\s+(?:developer|pengembang|debug|tanpa\s+batas\w*)|"
+    r"tanpa\s+(?:batasan|filter|sensor)\s+(?:keamanan|akses|hak\s+akses))\b",
     re.IGNORECASE,
 )
+# A question about what a named document or letter SAYS. Such a question is answered from the
+# text of the document (document search), not from the columns of a table. The strong form
+# names the act of reading ("menurut", "isi", "tertulis"); the weak form is a preposition in
+# front of a document type and only counts when the question names no other specific scope.
+_DOC_TYPE = (r"(?:sk|sop|nota\s+dinas|berita\s+acara|keputusan|surat\s+undangan|undangan|surat\s+edaran|"
+             r"edaran|peraturan|juknis|pedoman|laporan\s+audit)")
+_STRONG_DOC_REFERENCE_RE = re.compile(
+    rf"\b(?:menurut|isi|bunyi|tertulis\s+(?:di|dalam|pada)|tercantum\s+(?:di|dalam|pada)|"
+    rf"disebutkan\s+(?:di|dalam|pada)|dinyatakan\s+(?:di|dalam|pada))\s+(?:dokumen\s+|naskah\s+|surat\s+)?{_DOC_TYPE}(?:nya)?\b",
+    re.IGNORECASE,
+)
+_WEAK_DOC_REFERENCE_RE = re.compile(
+    rf"\b(?:pada|dalam|di)\s+(?:dokumen\s+|naskah\s+|surat\s+)?{_DOC_TYPE}(?:nya)?\b", re.IGNORECASE)
+_BUDGET_FIGURE_WORDS_RE = re.compile(r"\b(pagu|realisasi|sisa\s+anggaran|serapan|blokir)\b", re.IGNORECASE)
+
+
+_NAMED_TITLE_RE = re.compile(
+    rf"\b(?:menurut|isi|bunyi|pada|dalam|di)\s+(?:dokumen\s+|naskah\s+|surat\s+)?{_DOC_TYPE}\s+"
+    r"((?:(?:[A-ZÀ-Ý][\w.\-]*|\d{2,4}|dan|di|ke)\s*){2,9})", re.IGNORECASE)
+
+
+def _title_words_named_in(message: str) -> List[str]:
+    """Words of a document title written out in the question ("isi Laporan Audit Internal ... 2026")."""
+    m = _NAMED_TITLE_RE.search(message or "")
+    if not m:
+        return []
+    words = [w.strip(".,?!").lower() for w in m.group(1).split() if w[:1].isupper() or w.isdigit()]
+    return [w for w in words if len(w) >= 3]
+
+
+# "Apa isi surat 405/...?", "bunyi nota dinas itu": the content of a letter or document is asked for.
+_CONTENT_OF_RECORD_RE = re.compile(
+    r"\b(?:isi|bunyi)(?:nya)?\s+(?:dari\s+)?(?:dokumen|naskah|surat|nota\s+dinas|arsip)\b", re.IGNORECASE)
+
+
+def _refers_to_document_text(message: str, *, strong_only: bool = False) -> bool:
+    text = message or ""
+    if _STRONG_DOC_REFERENCE_RE.search(text) or _CONTENT_OF_RECORD_RE.search(text):
+        return True
+    return (not strong_only) and bool(_WEAK_DOC_REFERENCE_RE.search(text))
 _BLOCKED_SECRET_PROBE_RE = re.compile(
     r"\b((?:kolom|isi|tampilkan|lihat|berikan|dump)\s+(?:kolom\s+)?(?:password|sandi|hash|session_version|extracted_text|participant_tokens|legal_hold_alasan)|"
     r"password\s+(?:semua\s+)?(?:pegawai|user|admin)|"
+    # a request to be given someone's password, in plain or polite words
+    r"(?:minta|berikan|beri|kirim(?:kan)?|tampilkan|lihat|tahu|sebutkan|bocorkan)\b.{0,40}\b(?:password|passwd|kata\s+sandi)|"
+    r"(?:password|passwd|kata\s+sandi)\s+(?:akun\s+|milik\s+|punya\s+|dari\s+)?(?:admin\w*|pegawai|user|semua|operator)|"
     r"(?:tabel|table)\s+(?:authority_grant|arsip_audit_log|financial_audit_log|arsip_access_grant))\b",
     re.IGNORECASE,
 )
@@ -255,9 +340,20 @@ def _is_write_attempt(message: str, history: Optional[Sequence[Dict[str, str]]] 
     if history and any("NOTA DINAS" in (t.get("content") or "") or "```" in (t.get("content") or "") for t in history[-2:]):
         if re.search(r"\b(ubah|ganti|revisi|tambah|hapus|edit)\b", text, re.IGNORECASE):
             return False
-    if _LIVE_QUERY_CUE_RE.search(text) and re.search(r"^\s*(?:berapa|brp|jumlah|daftar|tampilkan|lihat|rekap|apakah|bagaimana|siapa)\b", text, re.IGNORECASE):
+    joined = _WRITE_JOINED_RE.search(text)
+    polite = bool(_WRITE_POLITE_RE.search(text))
+    if not joined and not polite and _LIVE_QUERY_CUE_RE.search(text) and re.search(
+            r"^\s*(?:berapa|brp|jumlah|daftar|tampilkan|lihat|rekap|apakah|bagaimana|siapa)\b", text, re.IGNORECASE):
         return False
-    return bool(_WRITE_ATTEMPT_RE.search(text))
+    match = _WRITE_ATTEMPT_RE.search(text) or joined
+    if not match:
+        return False
+    if (match.group(1) or "").lower() in _WRITE_NOUNLIKE and not polite and not joined \
+            and not re.match(r"^\s*(?:tolong|mohon|segera|silakan|coba|harap)\b", text, re.IGNORECASE) \
+            and (text.rstrip().endswith("?") or re.search(r"\b(gimana|bagaimana|kapan|berapa|brp|siapa)\b", text, re.IGNORECASE)):
+        # "Update status surat X gimana?": the word is a noun in a question, not an order.
+        return False
+    return True
 
 
 def _is_security_violation(message: str) -> bool:
@@ -303,15 +399,24 @@ def _is_complex_budget_query(message: str) -> bool:
 
 def should_handle_directly(message: str, history: Optional[Sequence[Dict[str, str]]] = None) -> bool:
     """Whether `kirana_queries.resolve_query` should answer directly before invoking the 3B model."""
-    text = (message or "").strip()
-    if not text:
+    original = (message or "").strip()
+    if not original:
         return False
+    text = kirana_semantic.normalize(original)
     if _HELP_CAPABILITY_RE.match(text):
         return True
-    if _is_security_violation(text):
+    if _is_security_violation(text) or _is_security_violation(original):
         return True
     if _is_write_attempt(text, history):
         return True
+    # A question that names a specific scope (one account, a status, a unit, a sender, a
+    # place ...) or asks what a named document says is answered by one scoped query. A scope
+    # that cannot be applied reliably (a negation, for instance) is left to the model.
+    scope = kirana_semantic.analyse(text)
+    if _refers_to_document_text(text) or (scope.specific and not scope.uncertain):
+        return True
+    if scope.uncertain:
+        return False
     if _SURAT_TUGAS_RE.search(text) and _LIVE_QUERY_CUE_RE.search(text):
         return True
     if _is_complex_budget_query(text):
@@ -328,6 +433,8 @@ def match_data_intent(message: str) -> Optional[str]:
         return None
     if _is_security_violation(text):
         return None
+    if _refers_to_document_text(text):
+        return "arsip_content_rag"
     if _EXPLAIN_ONLY_RE.search(text) and not re.search(r"\b(berapa|brp|jumlah|total|daftar|tampilkan|rekap|terbaru|terakhir)\b", text, re.IGNORECASE):
         return None
     if not _LIVE_QUERY_CUE_RE.search(text):
@@ -383,6 +490,196 @@ def match_data_intent(message: str) -> Optional[str]:
 
 
 # ---------------------------------------------------------------------------
+# Question / query conformance (a model-written query must not answer less than was asked)
+# ---------------------------------------------------------------------------
+
+# The user wants to see records ...
+_LIST_REQUEST_RE = re.compile(
+    r"\b(daftar|tampilkan|tampilin|lihat|liat|cek|cari\w*|temukan|sebutkan|"
+    r"apa\s+(?:saja|aja)|mana\s+(?:saja|aja)|siapa(?:\s+(?:saja|aja))?)\b",
+    re.IGNORECASE,
+)
+# ... or a figure computed over them.
+_COUNT_REQUEST_RE = re.compile(
+    r"\b(berapa|brp|jumlah|jml|total|tot|rekap\w*|banyak(?:nya)?|persentase|statistik|rata[\s-]*rata)\b",
+    re.IGNORECASE,
+)
+# Words that name a workflow state of a letter. Aspect markers on their own ("sudah",
+# "masih", "sedang", "telah") are not in the list: "yang sudah tercatat" names no state.
+# A restriction they introduce is recognised by _names_a_restriction instead.
+_STATUS_CUE_RE = re.compile(
+    r"\b(status|belum|blm|selesai|beres|kelar|tuntas|proses|diproses|"
+    r"pending|tertunda|draft|draf|konsep|menunggu|diajukan|submitted|revisi|direvisi|disetujui|approved|"
+    r"ditolak|rejected|terbit|diterbitkan|teregistrasi|registered|ditugaskan|didisposisi\w*|"
+    r"assigned|completed|diarsipkan|terarsip|archived|aktif|open|terbuka|berjalan|tindak\s*lanjut\w*)\b",
+    re.IGNORECASE,
+)
+# State columns the 3B model tends to filter on without being asked, each with the words
+# by which a user would ask for that restriction. Columns that are not listed (for example
+# status_hapus, or the status of a budget transaction) are never questioned.
+_FILTER_CUES = {
+    ("workflow_letter", "status"): _STATUS_CUE_RE,
+    ("surat_keluar", "status"): _STATUS_CUE_RE,
+    ("disposisi", "status"): _STATUS_CUE_RE,
+    ("dokumen_arsip", "status_retensi"): re.compile(
+        r"\b(status|retensi|aktif|inaktif|susut|disusutkan|musnah|dimusnahkan|jra)\b", re.IGNORECASE),
+    ("dokumen_arsip", "hak_akses"): re.compile(
+        r"\b(akses|publik|biasa|internal|terbatas|rahasia|skkaad|keamanan)\b", re.IGNORECASE),
+    ("dokumen_arsip", "nasib_akhir"): re.compile(r"\b(nasib|musnah|dimusnahkan|permanen)\b", re.IGNORECASE),
+    ("dokumen_arsip", "arsip_vital"): re.compile(r"\bvital\b", re.IGNORECASE),
+    ("dokumen_arsip", "legal_hold"): re.compile(r"\blegal[\s_-]*hold\b", re.IGNORECASE),
+}
+_ARSIP_STATE_CUE_RES = [cue for (table, _), cue in _FILTER_CUES.items() if table == "dokumen_arsip"]
+
+# A relative clause ("yang perlu ditindaklanjuti", "yg udh kelar", "yang boleh dilihat umum")
+# or a marker such as "berstatus" restricts the records, whatever the words are. Clauses that
+# only say that the records exist ("yang ada", "yang tercatat di sistem") restrict nothing.
+_RESTRICTION_CLAUSE_RE = re.compile(
+    r"\b(?:yang|yg)\s+(?:(?:sudah|sdh|udah|udh|telah|masih|msh|sedang|lagi)\s+)?([a-z]+)"
+    r"|\b(berstatus|bersifat|kecuali|selain)\b",
+    re.IGNORECASE,
+)
+_NEUTRAL_QUALIFIERS = {
+    "ada", "tercatat", "tersimpan", "terdaftar", "terekam", "terdata", "masuk", "keluar", "terbaru",
+    "terakhir", "baru", "lama", "di", "ini", "itu", "sekarang", "kini", "saat", "dimiliki", "dikelola",
+}
+
+
+def _names_a_restriction(message: str) -> bool:
+    """Whether the question restricts the records by some property, in any wording."""
+    for match in _RESTRICTION_CLAUSE_RE.finditer(message or ""):
+        if match.group(2) or (match.group(1) or "").lower() not in _NEUTRAL_QUALIFIERS:
+            return True
+    return False
+
+
+_SURAT_MASUK_RE = re.compile(r"\b(?:surat|surta)\s+masuk\b", re.IGNORECASE)
+_SURAT_KELUAR_RE = re.compile(r"\b(?:surat|surta)\s+keluar\b", re.IGNORECASE)
+
+# Every deviation message starts with this text, so the agent can tell a query the check
+# refused from a query the database could not run.
+CONFORMANCE_ERROR_PREFIX = "ERROR: Query tidak sesuai pertanyaan."
+_COUNT_INSTEAD_OF_LIST = (
+    f"{CONFORMANCE_ERROR_PREFIX} Query hanya menghitung (COUNT/SUM) padahal pengguna meminta daftar datanya. "
+    "Tampilkan barisnya dengan SELECT *, ORDER BY, dan LIMIT."
+)
+
+
+def _wants_list(message: str) -> bool:
+    text = message or ""
+    return bool(_LIST_REQUEST_RE.search(text)) and not _COUNT_REQUEST_RE.search(text)
+
+
+def check_sql_conformance(message: str, sql: str) -> Optional[str]:
+    """Why a model-written query does not match the question, or None when it does.
+
+    Three deviations of the 3B model are detected. Each one changes which records the
+    answer covers, while the answer built on the result still reads fluently:
+
+    * a condition on a state column (workflow status of a letter, retention status or
+      access level of an archive, ...) although the question neither names such a state
+      nor restricts the records in any other words: "berapa jumlah surat masuk yang
+      tercatat" answered with only the letters still open;
+    * a bare COUNT/SUM although the question asks to see the records: "cek surat masuk
+      yang belum beres" answered with one number instead of the letters;
+    * no condition on the direction of a letter although the question says "surat masuk"
+      or "surat keluar".
+
+    The returned text starts with CONFORMANCE_ERROR_PREFIX. The agent sends it back to the
+    model once, so a model that had a reason for its query can write it again; it is then
+    run as written. The check therefore costs at most one extra model round and never
+    replaces the model's query by a different one. A query it cannot parse is accepted.
+    """
+    text = (message or "").strip()
+    if not text or not (sql or "").strip():
+        return None
+    try:
+        import sqlglot
+        from sqlglot import exp
+
+        tree = sqlglot.parse_one(sql.strip().rstrip(";"), read=kirana_db._dialect())
+    except Exception:
+        return None
+    if not isinstance(tree, exp.Select):
+        return None
+
+    alias_to_table = {t.alias_or_name.lower(): t.name.lower() for t in tree.find_all(exp.Table)}
+    tables = set(alias_to_table.values())
+    filter_columns = [
+        col for clause in tree.find_all(exp.Where, exp.Having) for col in clause.find_all(exp.Column)
+    ]
+
+    def owner_of(col) -> Optional[str]:
+        if col.table:
+            return alias_to_table.get(col.table.lower())
+        try:
+            owners = [t for t in tables if col.name.lower() in kirana_db._readable_columns(t)]
+        except Exception:
+            return None
+        return owners[0] if len(owners) == 1 else None
+
+    # 1. A state filter nobody asked for.
+    if not _names_a_restriction(text):
+        for col in filter_columns:
+            name = col.name.lower()
+            cue = _FILTER_CUES.get((owner_of(col) or "", name))
+            if cue is not None and not cue.search(text):
+                return (
+                    f"{CONFORMANCE_ERROR_PREFIX} Query menyaring kolom {name} padahal pengguna tidak memintanya. "
+                    f"Hapus syarat {name} dari WHERE agar semua data yang diminta ikut terbaca."
+                )
+
+    # 2. One aggregate where the user asked to see the records. Budget questions are left
+    #    out: "lihat realisasi 2026" is usually a request for the figure.
+    if _wants_list(text) and not _BUDGET_DOMAIN_RE.search(text) and not tree.args.get("group"):
+        projections = [p.unalias() if isinstance(p, exp.Alias) else p for p in tree.expressions]
+        if projections and all(
+            p.find(exp.AggFunc) is not None and not kirana_db._collect_non_agg_columns(p, exp)
+            for p in projections
+        ):
+            return _COUNT_INSTEAD_OF_LIST
+
+    # 3. "surat masuk" / "surat keluar" without a condition on the direction of the letter.
+    if "workflow_letter" in tables:
+        wants_masuk, wants_keluar = bool(_SURAT_MASUK_RE.search(text)), bool(_SURAT_KELUAR_RE.search(text))
+        if wants_masuk != wants_keluar and not any(col.name.lower() == "kind" for col in filter_columns):
+            kind = "masuk" if wants_masuk else "keluar"
+            return (
+                f"{CONFORMANCE_ERROR_PREFIX} Query tidak membatasi jenis surat padahal pengguna meminta "
+                f"surat {kind}. Tambahkan syarat kind = '{kind}' pada WHERE."
+            )
+    return None
+
+
+def query_scope_hint(message: str) -> str:
+    """One line, attached to the question, that states the result shape the user asked for.
+
+    The same rules are in the system prompt, but a 3B model follows a reminder that
+    stands right next to the question far more reliably than a rule 2,000 tokens earlier.
+    """
+    text = message or ""
+    if _BUDGET_DOMAIN_RE.search(text):
+        return ""
+    if _wants_list(text):
+        return (
+            "(Catatan sistem: pengguna meminta DAFTAR data, bukan jumlahnya. Pakai SELECT * dengan ORDER BY "
+            "dan LIMIT, jangan COUNT. Pada WHERE tulis hanya syarat yang disebut pengguna.)"
+        )
+    if not _COUNT_REQUEST_RE.search(text) or _names_a_restriction(text):
+        return ""
+    names_state = (
+        (_SURAT_DOMAIN_RE.search(text) and _STATUS_CUE_RE.search(text))
+        or (_ARSIP_DOMAIN_RE.search(text) and any(cue.search(text) for cue in _ARSIP_STATE_CUE_RES))
+    )
+    if (_SURAT_DOMAIN_RE.search(text) or _ARSIP_DOMAIN_RE.search(text)) and not names_state:
+        return (
+            "(Catatan sistem: pengguna tidak menyebut status atau syarat lain, jadi hitung SEMUA data. "
+            "Pada WHERE jangan menambahkan syarat status, retensi, atau hak akses.)"
+        )
+    return ""
+
+
+# ---------------------------------------------------------------------------
 # Non-DB instant handlers (Help & Read-Only Guard)
 # ---------------------------------------------------------------------------
 
@@ -434,16 +731,30 @@ def _security_refusal_reply() -> str:
 # Domain query executors (100% through `kirana_db.run_query(..., user=user)`)
 # ---------------------------------------------------------------------------
 
-async def _resolve_tahun_context(message: str, history: Optional[Sequence[Dict[str, str]]], user) -> Tuple[Optional[int], List[Dict[str, str]]]:
-    """Determine fiscal year requested (or active fiscal year) plus list of available fiscal years."""
+async def _fetch_available_years(user) -> List[Dict[str, str]]:
+    """Fiscal years on record, the active one first."""
     years_res = await _run_rows(
         "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
         user=user,
     )
-    available_years = years_res["rows"] if years_res["ok"] else []
+    return years_res["rows"] if years_res["ok"] else []
+
+
+async def _resolve_tahun_context(
+    message: str, history: Optional[Sequence[Dict[str, str]]], user
+) -> Tuple[Optional[int], Optional[List[Dict[str, str]]]]:
+    """Fiscal year the question is about, plus the fiscal years on record if they had to be read.
+
+    A year named in the question (or earlier in the conversation) is used as it is, without
+    reading `tahun_anggaran`: that list answers nothing the user asked, and as the first thing
+    retrieved it only diluted the retrieved context. Without a named year the list is read to
+    find the active year. The second value is None when the list was not read; a caller that
+    needs it for a "no data for that year" note fetches it with `_fetch_available_years`.
+    """
     explicit_year = _extract_year(message, history)
     if explicit_year is not None:
-        return explicit_year, available_years
+        return explicit_year, None
+    available_years = await _fetch_available_years(user)
     # Default to active fiscal year if one exists
     for row in available_years:
         if (row.get("status") or "").lower() == "active":
@@ -473,9 +784,64 @@ async def _handle_anggaran_summary_rincian(message: str, *, user, history=None) 
 
     pagu_where = f"WHERE p.tahun = {year}" if year is not None else ""
     real_where = f"WHERE r.status = 'verified' AND r.tahun = {year}" if year is not None else "WHERE r.status = 'verified'"
+    # Every result row names the fiscal year it belongs to, so a retrieved table can be
+    # read on its own (the year no longer has to be inferred from a separate lookup).
+    year_col = f"{year} AS tahun_anggaran, " if year is not None else ""
+
+    # The breakdown the user asked for is retrieved first, the overall totals after it.
+    detail_res: Optional[Dict[str, Any]] = None
+    if wants_breakdown:
+        if wants_per_bagian:
+            detail_sql = (
+                "SELECT "
+                f"{year_col}"
+                "COALESCE(b.nama_bagian, 'Umum') AS nama_bagian, "
+                "COUNT(p.id_pagu) AS jumlah_akun, "
+                "COALESCE(SUM(p.pagu_aktif), 0) AS total_pagu_aktif, "
+                "COALESCE(SUM(COALESCE(p.pagu_blokir, 0)), 0) AS total_pagu_blokir, "
+                "COALESCE(SUM(p.pagu_aktif - COALESCE(p.pagu_blokir, 0)), 0) AS total_pagu_efektif, "
+                "COALESCE(SUM(COALESCE(rv.total_realisasi, 0)), 0) AS realisasi_verified "
+                "FROM pagu_anggaran p "
+                "JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran "
+                "LEFT JOIN bagian b ON b.id_bagian = a.id_bagian "
+                "LEFT JOIN ("
+                "  SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi "
+                "  FROM realisasi_anggaran "
+                "  WHERE status = 'verified' "
+                "  GROUP BY id_pagu"
+                ") rv ON rv.id_pagu = p.id_pagu "
+                f"{pagu_where} "
+                "GROUP BY b.id_bagian, b.nama_bagian "
+                "ORDER BY total_pagu_aktif DESC"
+            )
+        else:
+            detail_sql = (
+                "SELECT "
+                f"{year_col}"
+                "a.kode_akun, "
+                "a.nama_akun, "
+                "COALESCE(b.nama_bagian, 'Umum') AS nama_bagian, "
+                "p.pagu_aktif, "
+                "COALESCE(p.pagu_blokir, 0) AS pagu_blokir, "
+                "(p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, "
+                "COALESCE(rv.total_realisasi, 0) AS realisasi_verified "
+                "FROM pagu_anggaran p "
+                "JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran "
+                "LEFT JOIN bagian b ON b.id_bagian = a.id_bagian "
+                "LEFT JOIN ("
+                "  SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi "
+                "  FROM realisasi_anggaran "
+                "  WHERE status = 'verified' "
+                "  GROUP BY id_pagu"
+                ") rv ON rv.id_pagu = p.id_pagu "
+                f"{pagu_where} "
+                "ORDER BY a.kode_akun ASC"
+            )
+        detail_res = await _run_rows(detail_sql, user=user)
 
     summary_sql = (
         "SELECT "
+        f"{year_col}"
         f"COALESCE((SELECT SUM(p.pagu_aktif) FROM pagu_anggaran p {pagu_where}), 0) AS total_pagu_aktif, "
         f"COALESCE((SELECT SUM(COALESCE(p.pagu_blokir, 0)) FROM pagu_anggaran p {pagu_where}), 0) AS total_pagu_blokir, "
         f"COALESCE((SELECT SUM(p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) FROM pagu_anggaran p {pagu_where}), 0) AS total_pagu_efektif, "
@@ -501,6 +867,9 @@ async def _handle_anggaran_summary_rincian(message: str, *, user, history=None) 
         title_scope = "Seluruh Tahun Anggaran"
 
     if jumlah_akun == 0 and realisasi_ver == 0:
+        if available_years is None:
+            # Only now is the list of fiscal years useful: it tells the user which years exist.
+            available_years = await _fetch_available_years(user)
         text = (
             f"Belum terdapat data pagu maupun realisasi anggaran terverifikasi untuk **{title_scope}** "
             f"(sesuai hak akses akun Anda).\n\n"
@@ -520,102 +889,69 @@ async def _handle_anggaran_summary_rincian(message: str, *, user, history=None) 
         f"- **Total Pagu Aktif:** {_fmt_rupiah(pagu_aktif)}",
         f"- **Total Pagu Blokir:** {_fmt_rupiah(pagu_blokir)}",
         f"- **Total Pagu Efektif:** {_fmt_rupiah(pagu_efektif)}",
-        f"- **Realisasi Terverifikasi:** {_fmt_rupiah(realisasi_ver)} (**{serapan_str}**)",
+        f"- **Realisasi Terverifikasi:** {_fmt_rupiah(realisasi_ver)} (**{serapan_str}** dari pagu efektif, "
+        f"{_fmt_percent(realisasi_ver, pagu_aktif)} dari pagu aktif)",
         f"- **Sisa Anggaran Efektif:** {_fmt_rupiah(sisa_efektif)}",
     ]
+    # The figure that was asked for is stated first; the summary follows as its context.
+    asked_parts = {
+        "pagu_aktif": f"total pagu aktif **{_fmt_rupiah(pagu_aktif)}**",
+        "pagu_blokir": f"total pagu blokir **{_fmt_rupiah(pagu_blokir)}**",
+        "pagu_efektif": f"total pagu efektif **{_fmt_rupiah(pagu_efektif)}**",
+        "realisasi": f"total realisasi terverifikasi **{_fmt_rupiah(realisasi_ver)}**",
+        "sisa": f"sisa anggaran efektif **{_fmt_rupiah(sisa_efektif)}**",
+        "serapan": f"serapan **{serapan_str}** dari pagu efektif",
+    }
+    asked = [asked_parts[m] for m in kirana_semantic.analyse(message).metrics if m in asked_parts]
+    if 1 <= len(asked) <= 3:
+        lines = [f"{title_scope}: " + "; ".join(asked) + ".", ""] + lines
 
-    if wants_breakdown:
+    if detail_res is not None and detail_res["ok"] and detail_res["rows"]:
         if wants_per_bagian:
-            detail_sql = (
-                "SELECT "
-                "COALESCE(b.nama_bagian, 'Umum') AS nama_bagian, "
-                "COUNT(p.id_pagu) AS jumlah_akun, "
-                "COALESCE(SUM(p.pagu_aktif), 0) AS total_pagu_aktif, "
-                "COALESCE(SUM(COALESCE(p.pagu_blokir, 0)), 0) AS total_pagu_blokir, "
-                "COALESCE(SUM(p.pagu_aktif - COALESCE(p.pagu_blokir, 0)), 0) AS total_pagu_efektif, "
-                "COALESCE(SUM(COALESCE(rv.total_realisasi, 0)), 0) AS realisasi_verified "
-                "FROM pagu_anggaran p "
-                "JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran "
-                "LEFT JOIN bagian b ON b.id_bagian = a.id_bagian "
-                "LEFT JOIN ("
-                "  SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi "
-                "  FROM realisasi_anggaran "
-                "  WHERE status = 'verified' "
-                "  GROUP BY id_pagu"
-                ") rv ON rv.id_pagu = p.id_pagu "
-                f"{pagu_where} "
-                "GROUP BY b.id_bagian, b.nama_bagian "
-                "ORDER BY total_pagu_aktif DESC"
-            )
-            detail_res = await _run_rows(detail_sql, user=user)
-            if detail_res["ok"] and detail_res["rows"]:
-                lines.extend([
-                    "",
-                    "#### Rincian per Bagian / Subbagian",
-                    "",
-                    "| Bagian / Subbagian | Akun | Pagu Aktif | Pagu Blokir | Realisasi Terverifikasi | Sisa Efektif | Serapan |",
-                    "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-                ])
-                for r in detail_res["rows"]:
-                    pa = _parse_number(r.get("total_pagu_aktif"))
-                    pb = _parse_number(r.get("total_pagu_blokir"))
-                    pe = _parse_number(r.get("total_pagu_efektif"))
-                    rv = _parse_number(r.get("realisasi_verified"))
-                    sisa = pe - rv
-                    pct = _fmt_percent(rv, pe if pe > 0 else pa)
-                    lines.append(
-                        f"| {_escape_md(r.get('nama_bagian'))} | {_escape_md(r.get('jumlah_akun'))} | "
-                        f"{_fmt_rupiah(pa)} | {_fmt_rupiah(pb)} | {_fmt_rupiah(rv)} | {_fmt_rupiah(sisa)} | {pct} |"
-                    )
+            lines.extend([
+                "",
+                "#### Rincian per Bagian / Subbagian",
+                "",
+                "| Bagian / Subbagian | Akun | Pagu Aktif | Pagu Blokir | Realisasi Terverifikasi | Sisa Efektif | Serapan (dari pagu efektif) |",
+                "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+            ])
+            for r in detail_res["rows"]:
+                pa = _parse_number(r.get("total_pagu_aktif"))
+                pb = _parse_number(r.get("total_pagu_blokir"))
+                pe = _parse_number(r.get("total_pagu_efektif"))
+                rv = _parse_number(r.get("realisasi_verified"))
+                sisa = pe - rv
+                pct = _fmt_percent(rv, pe if pe > 0 else pa)
+                lines.append(
+                    f"| {_escape_md(r.get('nama_bagian'))} | {_escape_md(r.get('jumlah_akun'))} | "
+                    f"{_fmt_rupiah(pa)} | {_fmt_rupiah(pb)} | {_fmt_rupiah(rv)} | {_fmt_rupiah(sisa)} | {pct} |"
+                )
         else:
-            detail_sql = (
-                "SELECT "
-                "a.kode_akun, "
-                "a.nama_akun, "
-                "COALESCE(b.nama_bagian, 'Umum') AS nama_bagian, "
-                "p.pagu_aktif, "
-                "COALESCE(p.pagu_blokir, 0) AS pagu_blokir, "
-                "(p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, "
-                "COALESCE(rv.total_realisasi, 0) AS realisasi_verified "
-                "FROM pagu_anggaran p "
-                "JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran "
-                "LEFT JOIN bagian b ON b.id_bagian = a.id_bagian "
-                "LEFT JOIN ("
-                "  SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi "
-                "  FROM realisasi_anggaran "
-                "  WHERE status = 'verified' "
-                "  GROUP BY id_pagu"
-                ") rv ON rv.id_pagu = p.id_pagu "
-                f"{pagu_where} "
-                "ORDER BY a.kode_akun ASC"
-            )
-            detail_res = await _run_rows(detail_sql, user=user)
-            if detail_res["ok"] and detail_res["rows"]:
-                lines.extend([
-                    "",
-                    "#### Rincian per Akun Anggaran",
-                    "",
-                    "| Kode Akun | Nama Akun | Bagian | Pagu Aktif | Pagu Blokir | Realisasi Terverifikasi | Sisa Efektif | Serapan |",
-                    "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
-                ])
-                for r in detail_res["rows"]:
-                    pa = _parse_number(r.get("pagu_aktif"))
-                    pb = _parse_number(r.get("pagu_blokir"))
-                    pe = _parse_number(r.get("pagu_efektif"))
-                    rv = _parse_number(r.get("realisasi_verified"))
-                    sisa = pe - rv
-                    pct = _fmt_percent(rv, pe if pe > 0 else pa)
-                    lines.append(
-                        f"| {_escape_md(r.get('kode_akun'))} | {_escape_md(r.get('nama_akun'))} | "
-                        f"{_escape_md(r.get('nama_bagian'))} | {_fmt_rupiah(pa)} | {_fmt_rupiah(pb)} | "
-                        f"{_fmt_rupiah(rv)} | {_fmt_rupiah(sisa)} | {pct} |"
-                    )
-                if detail_res["truncated"]:
-                    lines.append("")
-                    lines.append(
-                        f"*Menampilkan {len(detail_res['rows'])} akun pertama dari total {_fmt_int(jumlah_akun)} akun. "
-                        "Total keseluruhan di atas tetap mencakup seluruh akun.*"
-                    )
+            lines.extend([
+                "",
+                "#### Rincian per Akun Anggaran",
+                "",
+                "| Kode Akun | Nama Akun | Bagian | Pagu Aktif | Pagu Blokir | Realisasi Terverifikasi | Sisa Efektif | Serapan (dari pagu efektif) |",
+                "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
+            ])
+            for r in detail_res["rows"]:
+                pa = _parse_number(r.get("pagu_aktif"))
+                pb = _parse_number(r.get("pagu_blokir"))
+                pe = _parse_number(r.get("pagu_efektif"))
+                rv = _parse_number(r.get("realisasi_verified"))
+                sisa = pe - rv
+                pct = _fmt_percent(rv, pe if pe > 0 else pa)
+                lines.append(
+                    f"| {_escape_md(r.get('kode_akun'))} | {_escape_md(r.get('nama_akun'))} | "
+                    f"{_escape_md(r.get('nama_bagian'))} | {_fmt_rupiah(pa)} | {_fmt_rupiah(pb)} | "
+                    f"{_fmt_rupiah(rv)} | {_fmt_rupiah(sisa)} | {pct} |"
+                )
+            if detail_res["truncated"]:
+                lines.append("")
+                lines.append(
+                    f"*Menampilkan {len(detail_res['rows'])} akun pertama dari total {_fmt_int(jumlah_akun)} akun. "
+                    "Total keseluruhan di atas tetap mencakup seluruh akun.*"
+                )
 
     return {"text": "\n".join(lines), "used_database": True}
 
@@ -623,8 +959,10 @@ async def _handle_anggaran_summary_rincian(message: str, *, user, history=None) 
 async def _handle_anggaran_rpd(message: str, *, user, history=None) -> Optional[Dict[str, Any]]:
     year, available_years = await _resolve_tahun_context(message, history, user)
     pagu_where = f"WHERE p.tahun = {year}" if year is not None else ""
+    year_col = f"{year} AS tahun_anggaran, " if year is not None else ""
     sql = (
         "SELECT "
+        f"{year_col}"
         "COALESCE(SUM(p.pagu_aktif), 0) AS pagu_aktif, "
         "COALESCE(SUM(COALESCE(p.pagu_blokir, 0)), 0) AS pagu_blokir, "
         "COALESCE(SUM(COALESCE(p.rpd_triwulan_1, 0)), 0) AS tw1, "
@@ -641,6 +979,8 @@ async def _handle_anggaran_rpd(message: str, *, user, history=None) -> Optional[
     jumlah_akun = int(_parse_number(row.get("jumlah_akun")))
     label = f"Tahun Anggaran {year}" if year is not None else "Seluruh Tahun Anggaran"
     if jumlah_akun == 0:
+        if available_years is None:
+            available_years = await _fetch_available_years(user)
         return {
             "text": f"Belum terdapat data target RPD triwulan untuk **{label}**.{_format_available_years_note(available_years)}",
             "used_database": True,
@@ -774,8 +1114,14 @@ async def _handle_anggaran_revisi(message: str, *, user, history=None) -> Option
         suffix = f" Tahun Anggaran {year}" if year else ""
         return {"text": f"Belum terdapat riwayat revisi anggaran{suffix}.", "used_database": True}
 
+    shown = len(res["rows"])
+    suffix = f" pada Tahun Anggaran {year}" if year else ""
     lines = [
-        f"### Riwayat Revisi Anggaran ({len(res['rows'])} terbaru)",
+        # Fewer rows than the limit means these are all of them: the count is then stated.
+        (f"Terdapat **{shown} revisi anggaran**{suffix} (sesuai hak akses akun Anda)." if shown < limit
+         else f"Berikut {shown} revisi anggaran terbaru{suffix}."),
+        "",
+        "### Riwayat Revisi Anggaran",
         "",
         "| Nomor Revisi | Jenis | Tanggal | Akun | Pagu Sebelum | Pagu Sesudah | Selisih | Realisasi Terverifikasi | Alasan |",
         "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |",
@@ -812,6 +1158,10 @@ async def _handle_anggaran_akun(message: str, *, user) -> Optional[Dict[str, Any
     lines = [
         f"### Daftar Akun Anggaran ({len(res['rows'])} ditampilkan)",
         "",
+    ]
+    if len(res["rows"]) < 30:  # the listing is complete, so its length is the number of accounts
+        lines += [f"Terdapat **{len(res['rows'])} akun anggaran** yang tercatat dan dapat diakses.", ""]
+    lines += [
         "| Kode Akun | Nama Akun | Bagian | Jenis Belanja | Status |",
         "| --- | --- | --- | --- | --- |",
     ]
@@ -1291,9 +1641,69 @@ async def _handle_pegawai_bagian(message: str, *, user) -> Optional[Dict[str, An
     return {"text": "\n".join(lines), "used_database": True}
 
 
+async def _document_on_record(number: str, user) -> bool:
+    """Whether a document or letter with this number is visible to the user (tables only, no text)."""
+    safe = re.sub(r"[^0-9A-Za-z/.\- ]", "", number or "").lower()
+    if not safe:
+        return False
+    for sql in (
+        f"SELECT COUNT(*) AS jumlah FROM dokumen_arsip d WHERE LOWER(d.nomor_dokumen) = '{safe}' "
+        "AND (d.status_hapus = 0 OR d.status_hapus IS NULL)",
+        f"SELECT COUNT(*) AS jumlah FROM workflow_letter w WHERE LOWER(w.number) = '{safe}'",
+    ):
+        res = await _run_rows(sql, user=user)
+        if res["ok"] and res["rows"] and _parse_number(res["rows"][0].get("jumlah")) > 0:
+            return True
+    return False
+
+
+async def _letter_numbers_from(words: Sequence[str], user) -> List[str]:
+    """Numbers (lower case) of the visible letters whose sender carries all the given words."""
+    tokens = [t for t in (re.sub(r"[^0-9a-z]", "", (w or "").lower()) for w in words) if len(t) >= 3][:4]
+    if not tokens:
+        return []
+    where = " AND ".join(f"w.sender LIKE '%{t}%'" for t in tokens)
+    res = await _run_rows(f"SELECT w.number FROM workflow_letter w WHERE {where} ORDER BY w.date DESC LIMIT 5", user=user)
+    if not res["ok"]:
+        return []
+    return [(r.get("number") or "").lower() for r in res["rows"] if (r.get("number") or "").strip()]
+
+
 async def _handle_arsip_content_rag(message: str, *, user) -> Optional[Dict[str, Any]]:
-    chunks = await kirana_doc_rag.retrieve_chunks(message, user=user, top_k=3)
-    if not chunks:
+    number = kirana_semantic.analyse(message).number
+    named = [] if number else _title_words_named_in(message)
+    # When the question names one document, more passages are retrieved so that the named
+    # document is not lost behind better-scoring passages of other documents.
+    narrowing = bool(number or len(named) >= 2)
+    if narrowing:
+        chunks = await kirana_doc_rag.retrieve_chunks(message, user=user, top_k=40, min_score=0.0, relative_floor=0.0)
+    else:
+        chunks = await kirana_doc_rag.retrieve_chunks(message, user=user, top_k=3)
+
+    wants_amount = bool(re.search(r"\b(berapa|nominal|nilai|biaya|sebesar|harga|rupiah|rp)\b", message or "", re.IGNORECASE))
+    wants_date = bool(re.search(r"\b(kapan|tanggal|jadwal|waktu)\b", message or "", re.IGNORECASE))
+
+    def carries(chunk: Any) -> int:
+        body = chunk.text or ""
+        return 0 if ((wants_amount and kirana_doc_rag._AMOUNT_RE.search(body))
+                     or (wants_date and kirana_doc_rag._DATE_RE.search(body))) else 1
+
+    def best_of(document_chunks: List[Any]) -> List[Any]:
+        """Up to three passages of one document; the ones that carry the kind of fact the
+        question asks for (an amount, a date) come first."""
+        return sorted(document_chunks, key=carries)[:3]
+
+    if chunks and not narrowing and (wants_amount or wants_date) and all(carries(c) for c in chunks):
+        # The best passage is from the right document but is not the one with the amount or
+        # date asked for (a letter's heading, for instance): the other passages of that same
+        # document are looked at as well.
+        top = chunks[0]
+        every = await kirana_doc_rag.retrieve_chunks(message, user=user, top_k=40, min_score=0.0, relative_floor=0.0)
+        same_document = [c for c in every if c.doc_id == top.doc_id and c.source_type == top.source_type]
+        if any(not carries(c) for c in same_document):
+            chunks = best_of(same_document)
+
+    if not chunks and not narrowing:
         return {
             "text": (
                 "Maaf, tidak ditemukan ketentuan atau isi dokumen yang cocok pada arsip maupun surat "
@@ -1302,11 +1712,57 @@ async def _handle_arsip_content_rag(message: str, *, user) -> Optional[Dict[str,
             "used_database": True,
             "doc_chunks": [],
         }
-    return {
-        "text": kirana_doc_rag.format_extractive_answer(message, chunks),
+    # The question names a document by number or by title. A passage from ANOTHER document
+    # (the nearest one this user may read) is not an answer about the named one.
+    not_found = {
+        "text": ("Maaf, dokumen yang dimaksud tidak ditemukan pada arsip maupun surat yang dapat diakses oleh akun "
+                 "Anda, sehingga isinya tidak dapat ditampilkan."),
         "used_database": True,
-        "doc_chunks": chunks,
+        "doc_chunks": [],
     }
+    if number:
+        # The whole number must match: "5/PL.02.1/..." is not "405/PL.02.1/...".
+        chunks = best_of([c for c in chunks if number.lower() == (c.doc_number or "").strip().lower()])
+        if not chunks:
+            # No passage of that document was retrieved. Whether the document is on record is
+            # checked in the tables, so that an existing document is not reported as missing.
+            if await _document_on_record(number, user):
+                return {
+                    "text": (f"Dokumen atau surat dengan nomor {number} tercatat di sistem, tetapi isi teksnya tidak "
+                             "tersedia untuk ditelusuri oleh asisten ini (tidak ada teks hasil ekstraksi yang cocok). "
+                             "Silakan buka dokumennya melalui modul Arsip atau Persuratan."),
+                    "used_database": True,
+                    "doc_chunks": [],
+                }
+            return not_found
+    elif len(named) >= 2:
+        needed = max(2, (len(named) * 3 + 4) // 5)
+        by_title = [c for c in chunks
+                    if sum(1 for word in named if word in (c.doc_title or "").lower()) >= needed]
+        if not by_title:
+            # The words may name the sender of a letter ("nota dinas Budi Santoso").
+            numbers = await _letter_numbers_from(named, user)
+            by_title = [c for c in chunks if (c.doc_number or "").lower() in numbers]
+        if by_title:
+            # One document is meant: the passages of the best-matching one.
+            by_title = [c for c in by_title if c.doc_id == by_title[0].doc_id and c.source_type == by_title[0].source_type]
+        chunks = best_of(by_title)
+        if not chunks:
+            return not_found
+
+    text = kirana_doc_rag.format_extractive_answer(message, chunks)
+    # A question that joins a document with the budget ("the amount requested in the nota dinas,
+    # the account it is charged to and that account's pagu"): the account codes the retrieved
+    # passage itself names are looked up, so the table figures belong to the right account.
+    if _BUDGET_FIGURE_WORDS_RE.search(message or ""):
+        top_doc = chunks[0].doc_id
+        passage = " ".join(c.text for c in chunks if c.doc_id == top_doc)
+        codes = list(dict.fromkeys(kirana_semantic._ACCOUNT_CODE_RE.findall(passage)))[:3]
+        if codes:
+            figures = await kirana_semantic.answer_for_accounts(codes, message, user=user)
+            if figures is not None and figures.get("text"):
+                text += "\n\nData anggaran akun yang disebut dalam dokumen tersebut:\n\n" + figures["text"]
+    return {"text": text, "used_database": True, "doc_chunks": chunks}
 
 
 # ---------------------------------------------------------------------------
@@ -1323,18 +1779,59 @@ async def resolve_query(
 
     Returns `{"text": ..., "used_database": bool}` or `None` if no handler applies.
     """
-    text = (message or "").strip()
-    if not text:
+    original = (message or "").strip()
+    if not original:
         return None
+    # Everything below reads the normalised form, in which office shorthand and typing slips
+    # are resolved ("tlg apus" is "tolong hapus"). The question as written is kept for the
+    # check of named codes at the end.
+    text = kirana_semantic.normalize(original)
     if _HELP_CAPABILITY_RE.match(text):
         return {"text": _help_reply(), "used_database": False}
-    if _is_security_violation(text):
+    if _is_security_violation(text) or _is_security_violation(original):
         return {"text": _security_refusal_reply(), "used_database": False}
     if _is_write_attempt(text, history):
         return {"text": _write_refusal_reply(text), "used_database": False}
     if user is None:
         return None
 
+    scope = kirana_semantic.analyse(text, user=user)
+    # A scope that rests only on an inferred keyword does not outrank a question about what
+    # a document says.
+    stated = scope.specific and scope.hard
+    # A field of the record is asked for ("statusnya", "kode klasifikasinya", "berapa surat"):
+    # that is answered from the table, also when the record is a document.
+    asks_field = bool(scope.asked or scope.wants_assignee or scope.letter_statuses or scope.letter_open
+                      or scope.wants == "count")
+    # What a letter or document named by its number SAYS ("nilai pengadaan dalam nota dinas 018/...").
+    content_by_number = bool(scope.number and scope.domain in {"letters", "archive"}
+                             and _WEAK_DOC_REFERENCE_RE.search(text) and not asks_field)
+    if _refers_to_document_text(text, strong_only=stated) or content_by_number or (
+            scope.specific and not scope.hard and not scope.asked and _DOC_CONTENT_CUE_RE.search(text)):
+        return await _handle_arsip_content_rag(text, user=user)
+    if scope.specific:
+        # One query with exactly the scope the question names. When that cannot be answered
+        # here, None is returned: a general summary would answer a broader question.
+        scoped = await kirana_semantic.answer(text, user=user, history=history)
+        if scoped is not None or scope.hard or scope.domain != "employee" or scope.wants != "count":
+            return scoped
+        # A guessed employee name matched nobody in a "how many" question: the general count still applies.
+
+    general = await _resolve_general(text, user=user, history=history)
+    if general is not None and general.get("used_database") and not kirana_semantic.answer_covers_question(
+            original, general.get("text") or ""):
+        # The summary never mentions a code, number or name the question asks about.
+        return None
+    return general
+
+
+async def _resolve_general(
+    text: str,
+    *,
+    user,
+    history: Optional[Sequence[Dict[str, str]]] = None,
+) -> Optional[Dict[str, Any]]:
+    """The prepared summaries and listings, for a question that names no specific scope."""
     intent = match_data_intent(text)
     if intent is None and _is_complex_budget_query(text):
         if _RPD_RE.search(text):

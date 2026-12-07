@@ -1,0 +1,370 @@
+[
+ {
+  "q": "Berapa pagu aktif akun 524111 tahun 2026?",
+  "role": "admin",
+  "normalised": "Berapa pagu aktif akun 524111 tahun 2026?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.kode_akun IN ('524111') ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "**Akun 524111 (Belanja Perjalanan Dinas Biasa)**, Tahun Anggaran 2026 (bagian: Subbagian Teknis Penyelenggaraan Pemilu):\n\n- **Pagu aktif:** Rp 150.000.000",
+  "exception": null
+ },
+ {
+  "q": "Berapa pagu awal akun Belanja Bahan?",
+  "role": "admin",
+  "normalised": "Berapa pagu awal akun Belanja Bahan?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.nama_akun LIKE '%belanja%' AND a.nama_akun LIKE '%bahan%' ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "**Akun 521211 (Belanja Bahan)**, Tahun Anggaran 2026 (bagian: Subbagian Keuangan, Umum dan Logistik (UMLOG)):\n\n- **Pagu awal:** Rp 120.000.000",
+  "exception": null
+ },
+ {
+  "q": "Berapa pagu blokir akun 532111?",
+  "role": "admin",
+  "normalised": "Berapa pagu blokir akun 532111?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.kode_akun IN ('532111') ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "**Akun 532111 (Belanja Modal Peralatan Komputer)**, Tahun Anggaran 2026 (bagian: Subbagian RENDATIN (Perencanaan, Data dan Informasi)):\n\n- **Pagu blokir:** Rp 10.000.000",
+  "exception": null
+ },
+ {
+  "q": "Berapa pagu efektif akun 521211 setelah dikurangi blokir?",
+  "role": "admin",
+  "normalised": "Berapa pagu efektif akun 521211 setelah dikurangi blokir?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.kode_akun IN ('521211') ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "**Akun 521211 (Belanja Bahan)**, Tahun Anggaran 2026 (bagian: Subbagian Keuangan, Umum dan Logistik (UMLOG)):\n\n- **Pagu blokir:** Rp 10.000.000\n- **Pagu efektif:** Rp 140.000.000",
+  "exception": null
+ },
+ {
+  "q": "Berapa RPD triwulan 3 untuk akun perjalanan dinas?",
+  "role": "admin",
+  "normalised": "Berapa RPD triwulan 3 untuk akun perjalanan dinas?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi, COALESCE(p.rpd_triwulan_1, 0) AS rpd_tw1, COALESCE(p.rpd_triwulan_2, 0) AS rpd_tw2, COALESCE(p.rpd_triwulan_3, 0) AS rpd_tw3, COALESCE(p.rpd_triwulan_4, 0) AS rpd_tw4 FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.nama_akun LIKE '%perjalanan%' AND a.nama_akun LIKE '%dinas%' ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "**Akun 524111 (Belanja Perjalanan Dinas Biasa)**, Tahun Anggaran 2026 (bagian: Subbagian Teknis Penyelenggaraan Pemilu):\n\n- **Target RPD Triwulan III:** Rp 40.000.000",
+  "exception": null
+ },
+ {
+  "q": "Berapa total realisasi yang sudah terverifikasi untuk seluruh akun tahun 2026?",
+  "role": "admin",
+  "normalised": "Berapa total realisasi yang sudah terverifikasi untuk seluruh akun tahun 2026?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": false,
+  "sql_queries_run": [
+   "SELECT 2026 AS tahun_anggaran, COALESCE((SELECT SUM(p.pagu_aktif) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_aktif, COALESCE((SELECT SUM(COALESCE(p.pagu_blokir, 0)) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_blokir, COALESCE((SELECT SUM(p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_efektif, COALESCE((SELECT SUM(r.jumlah_realisasi) FROM realisasi_anggaran r WHERE r.status = 'verified' AND r.tahun = 2026), 0) AS total_realisasi_verified, (SELECT COUNT(*) FROM pagu_anggaran p WHERE p.tahun = 2026) AS jumlah_akun"
+  ],
+  "answer": "Tahun Anggaran 2026: total realisasi terverifikasi **Rp 85.000.000**.\n\n### Ringkasan Anggaran — Tahun Anggaran 2026\n\n- **Jumlah Akun Pagu:** 4 akun\n- **Total Pagu Aktif:** Rp 500.000.000\n- **Total Pagu Blokir:** Rp 40.000.000\n- **Total Pagu Efektif:** Rp 460.000.000\n- **Realisasi Terverifikasi:** Rp 85.000.000 (**18,48%**)\n- **Sisa Anggaran Efektif:** Rp 375.000.000",
+  "exception": null
+ },
+ {
+  "q": "Berapa persen serapan anggaran akun 522111?",
+  "role": "admin",
+  "normalised": "Berapa persen serapan anggaran akun 522111?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.kode_akun IN ('522111') ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "**Akun 522111 (Belanja Langganan Listrik dan Internet)**, Tahun Anggaran 2026 (bagian: Subbagian Keuangan, Umum dan Logistik (UMLOG)):\n\n- **Serapan:** 20,00% dari pagu aktif (20,00% dari pagu efektif)",
+  "exception": null
+ },
+ {
+  "q": "Berapa sisa anggaran akun Belanja Modal Peralatan Komputer?",
+  "role": "admin",
+  "normalised": "Berapa sisa anggaran akun Belanja Modal Peralatan Komputer?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.nama_akun LIKE '%belanja%' AND a.nama_akun LIKE '%modal%' AND a.nama_akun LIKE '%peralatan%' AND a.nama_akun LIKE '%komputer%' ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "**Akun 532111 (Belanja Modal Peralatan Komputer)**, Tahun Anggaran 2026 (bagian: Subbagian RENDATIN (Perencanaan, Data dan Informasi)):\n\n- **Pagu efektif:** Rp 90.000.000\n- **Sisa anggaran efektif:** Rp 90.000.000 (pagu aktif dikurangi blokir dan realisasi terverifikasi)",
+  "exception": null
+ },
+ {
+  "q": "Akun mana yang pagu aktifnya paling besar?",
+  "role": "admin",
+  "normalised": "Akun mana yang pagu aktifnya paling besar?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 ORDER BY p.pagu_aktif DESC, a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "Terdapat 2 akun dengan pagu aktif tertinggi yang sama pada Tahun Anggaran 2026:\n\n- **521211 (Belanja Bahan)**: **Rp 150.000.000**\n- **524111 (Belanja Perjalanan Dinas Biasa)**: **Rp 150.000.000**\n\n| Kode Akun | Nama Akun | Bagian | Pagu Awal | Pagu Aktif | Pagu Blokir | Realisasi Terverifikasi | Sisa Efektif | Serapan (dari pagu aktif) |\n| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |\n| 521211 | Belanja Bahan | Subbagian Keuangan, Umum dan Logistik (UMLOG) | Rp 120.000.000 | Rp 150.000.000 | Rp 10.000.000 | Rp 35.000.000 | Rp 105.000.000 | 23,33% |\n| 524111 | Belanja Perjalanan Dinas Biasa | Subbagian Teknis Penyelenggaraan Pemilu | Rp 180.000.000 | Rp 150.000.000 | Rp 20.000.000 | Rp 30.000.000 | Rp 100.000.000 | 20,00% |\n| 522111 | Belanja Langganan Listrik dan Internet | Subbagian Keuangan, Umum dan Logistik (UMLOG) | Rp 100.000.000 | Rp 100.000.000 | Rp 0 | Rp 20.000.000 | Rp 80.000.000 | 20,00% |\n| 532111 | Belanja Modal Peralatan Komputer | Subbagian RENDATIN (Perencanaan, Data dan Informasi) | Rp 100.000.000 | Rp 100.000.000 | Rp 10.000.000 | Rp 0 | Rp 90.000.000 | 0,00% |",
+  "exception": null
+ },
+ {
+  "q": "Ada berapa transaksi realisasi yang masih draft?",
+  "role": "admin",
+  "normalised": "Ada berapa transaksi realisasi yang masih draft?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, r.status, COUNT(*) AS jumlah_transaksi, COALESCE(SUM(r.jumlah_realisasi), 0) AS total_nilai FROM realisasi_anggaran r JOIN akun_anggaran a ON a.id_akun_anggaran = r.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian WHERE r.tahun = 2026 AND r.status IN ('draft') GROUP BY r.status ORDER BY r.status ASC LIMIT 10",
+   "SELECT r.nomor_dokumen, r.tanggal_transaksi, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, r.uraian_kegiatan, r.jumlah_realisasi, r.status FROM realisasi_anggaran r JOIN akun_anggaran a ON a.id_akun_anggaran = r.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian WHERE r.tahun = 2026 AND r.status IN ('draft') ORDER BY r.tanggal_transaksi DESC, r.id_realisasi DESC LIMIT 16"
+  ],
+  "answer": "Terdapat **2 transaksi** realisasi anggaran berstatus Draft pada Tahun Anggaran 2026, dengan total nilai **Rp 12.500.000**.\n\n| No. Dokumen | Tanggal | Akun | Bagian | Uraian | Jumlah | Status |\n| --- | --- | --- | --- | --- | ---: | --- |\n| TRX-2026-DRF-005 | 2026-04-10 | 524111 Belanja Perjalanan Dinas Biasa | Subbagian Teknis Penyelenggaraan Pemilu | Realisasi Belanja Perjalanan Dinas Biasa (draft) | Rp 7.500.000 | Draft |\n| TRX-2026-DRF-003 | 2026-04-08 | 521211 Belanja Bahan | Subbagian Keuangan, Umum dan Logistik (UMLOG) | Realisasi Belanja Bahan (draft) | Rp 5.000.000 | Draft |",
+  "exception": null
+ },
+ {
+  "q": "Siapa subbagian pemilik akun 522111?",
+  "role": "admin",
+  "normalised": "Siapa subbagian pemilik akun 522111?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.kode_akun IN ('522111') AND b.nama_bagian LIKE '%pemilik%' AND b.nama_bagian LIKE '%akun%' ORDER BY a.kode_akun ASC LIMIT 31",
+   "SELECT a.kode_akun, a.nama_akun FROM akun_anggaran a WHERE a.kode_akun IN ('522111') LIMIT 10"
+  ],
+  "answer": "Belum ada data pagu maupun realisasi untuk akun 522111 dan unit \"pemilik akun\" pada **Tahun Anggaran 2026** (pada data yang dapat diakses akun Anda).\n\n*Tahun anggaran yang tercatat di sistem saat ini: 2026 (Aktif), 2027 (Draft).*",
+  "exception": null
+ },
+ {
+  "q": "Akun apa saja yang dimiliki Subbagian UMLOG?",
+  "role": "admin",
+  "normalised": "Akun apa saja yang dimiliki Subbagian UMLOG?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "employee",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT p.nama, p.nip, p.jabatan, p.role, COALESCE(b.nama_bagian, '-') AS nama_bagian FROM pegawai p LEFT JOIN bagian b ON b.id_bagian = p.id_bagian WHERE b.nama_bagian LIKE '%umlog%' ORDER BY p.nama ASC LIMIT 16"
+  ],
+  "answer": "Terdapat **1 pegawai dengan bagian \"umlog\"**.\n\n| Nama | NIP | Jabatan | Peran (Role) | Bagian |\n| --- | --- | --- | --- | --- |\n| Budi Santoso | 198811202019031004 | Staf Pengelola UMLOG | Operator | Subbagian Keuangan, Umum dan Logistik (UMLOG) |",
+  "exception": null
+ },
+ {
+  "q": "Apakah pagu akun 524111 pernah direvisi? Dari berapa ke berapa?",
+  "role": "admin",
+  "normalised": "Apakah pagu akun 524111 pernah direvisi? Dari berapa ke berapa?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.kode_akun IN ('524111') ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "**Akun 524111 (Belanja Perjalanan Dinas Biasa)**, Tahun Anggaran 2026 (bagian: Subbagian Teknis Penyelenggaraan Pemilu):\n\n- **Pagu aktif:** Rp 150.000.000",
+  "exception": null
+ },
+ {
+  "q": "Berapa pagu aktif akun 525119?",
+  "role": "admin",
+  "normalised": "Berapa pagu aktif akun 525119?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.kode_akun IN ('525119') ORDER BY a.kode_akun ASC LIMIT 31",
+   "SELECT a.kode_akun, a.nama_akun FROM akun_anggaran a WHERE a.kode_akun IN ('525119') LIMIT 10",
+   "SELECT a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian FROM akun_anggaran a LEFT JOIN bagian b ON b.id_bagian = a.id_bagian ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "Tidak ditemukan data anggaran untuk akun 525119 pada **Tahun Anggaran 2026** (pada data yang dapat diakses akun Anda).\n\nAkun anggaran yang tercatat dan dapat diakses:\n\n- 521211: Belanja Bahan (Subbagian Keuangan, Umum dan Logistik (UMLOG))\n- 522111: Belanja Langganan Listrik dan Internet (Subbagian Keuangan, Umum dan Logistik (UMLOG))\n- 524111: Belanja Perjalanan Dinas Biasa (Subbagian Teknis Penyelenggaraan Pemilu)\n- 532111: Belanja Modal Peralatan Komputer (Subbagian RENDATIN (Perencanaan, Data dan Informasi))",
+  "exception": null
+ },
+ {
+  "q": "Berapa pagu aktif tahun anggaran 2027?",
+  "role": "admin",
+  "normalised": "Berapa pagu aktif tahun anggaran 2027?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": false,
+  "sql_queries_run": [
+   "SELECT 2027 AS tahun_anggaran, COALESCE((SELECT SUM(p.pagu_aktif) FROM pagu_anggaran p WHERE p.tahun = 2027), 0) AS total_pagu_aktif, COALESCE((SELECT SUM(COALESCE(p.pagu_blokir, 0)) FROM pagu_anggaran p WHERE p.tahun = 2027), 0) AS total_pagu_blokir, COALESCE((SELECT SUM(p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) FROM pagu_anggaran p WHERE p.tahun = 2027), 0) AS total_pagu_efektif, COALESCE((SELECT SUM(r.jumlah_realisasi) FROM realisasi_anggaran r WHERE r.status = 'verified' AND r.tahun = 2027), 0) AS total_realisasi_verified, (SELECT COUNT(*) FROM pagu_anggaran p WHERE p.tahun = 2027) AS jumlah_akun",
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10"
+  ],
+  "answer": "Belum terdapat data pagu maupun realisasi anggaran terverifikasi untuk **Tahun Anggaran 2027** (sesuai hak akses akun Anda).\n\n- **Total Pagu Aktif:** Rp 0\n- **Total Pagu Blokir:** Rp 0\n- **Total Pagu Efektif:** Rp 0\n- **Realisasi Terverifikasi:** Rp 0 (0,00%)\n- **Sisa Anggaran Efektif:** Rp 0\n\n*Tahun anggaran yang tercatat di sistem saat ini: 2026 (Aktif), 2027 (Draft).*",
+  "exception": null
+ },
+ {
+  "q": "Bandingkan realisasi terverifikasi akun 521211 dan 524111",
+  "role": "admin",
+  "normalised": "Bandingkan realisasi terverifikasi akun 521211 dan 524111",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.kode_akun IN ('521211', '524111') ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "Terdapat **2 akun** untuk akun 521211, 524111 pada Tahun Anggaran 2026: total pagu aktif **Rp 300.000.000**, total realisasi terverifikasi **Rp 65.000.000**, total sisa anggaran efektif **Rp 205.000.000**.\n\n| Kode Akun | Nama Akun | Bagian | Pagu Awal | Pagu Aktif | Pagu Blokir | Realisasi Terverifikasi | Sisa Efektif | Serapan (dari pagu aktif) |\n| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |\n| 521211 | Belanja Bahan | Subbagian Keuangan, Umum dan Logistik (UMLOG) | Rp 120.000.000 | Rp 150.000.000 | Rp 10.000.000 | Rp 35.000.000 | Rp 105.000.000 | 23,33% |\n| 524111 | Belanja Perjalanan Dinas Biasa | Subbagian Teknis Penyelenggaraan Pemilu | Rp 180.000.000 | Rp 150.000.000 | Rp 20.000.000 | Rp 30.000.000 | Rp 100.000.000 | 20,00% |",
+  "exception": null
+ },
+ {
+  "q": "brp pagu aktif akun 521211 thn 2026?",
+  "role": "admin",
+  "normalised": "berapa pagu aktif akun 521211 tahun 2026?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.kode_akun IN ('521211') ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "**Akun 521211 (Belanja Bahan)**, Tahun Anggaran 2026 (bagian: Subbagian Keuangan, Umum dan Logistik (UMLOG)):\n\n- **Pagu aktif:** Rp 150.000.000",
+  "exception": null
+ },
+ {
+  "q": "trx yg blm diverifikasi ada brp aja?",
+  "role": "admin",
+  "normalised": "transaksi yang belum diverifikasi ada berapa saja?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, r.status, COUNT(*) AS jumlah_transaksi, COALESCE(SUM(r.jumlah_realisasi), 0) AS total_nilai FROM realisasi_anggaran r JOIN akun_anggaran a ON a.id_akun_anggaran = r.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian WHERE r.tahun = 2026 AND r.status IN ('submitted') GROUP BY r.status ORDER BY r.status ASC LIMIT 10",
+   "SELECT r.nomor_dokumen, r.tanggal_transaksi, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, r.uraian_kegiatan, r.jumlah_realisasi, r.status FROM realisasi_anggaran r JOIN akun_anggaran a ON a.id_akun_anggaran = r.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian WHERE r.tahun = 2026 AND r.status IN ('submitted') ORDER BY r.tanggal_transaksi DESC, r.id_realisasi DESC LIMIT 16"
+  ],
+  "answer": "Terdapat **2 transaksi** realisasi anggaran berstatus Diajukan (submitted) pada Tahun Anggaran 2026, dengan total nilai **Rp 20.000.000**.\n\n| No. Dokumen | Tanggal | Akun | Bagian | Uraian | Jumlah | Status |\n| --- | --- | --- | --- | --- | ---: | --- |\n| TRX-2026-SUB-008 | 2026-04-13 | 532111 Belanja Modal Peralatan Komputer | Subbagian RENDATIN (Perencanaan, Data dan Informasi) | Realisasi Belanja Modal Peralatan Komputer (submitted) | Rp 12.000.000 | Diajukan (submitted) |\n| TRX-2026-SUB-002 | 2026-04-07 | 521211 Belanja Bahan | Subbagian Keuangan, Umum dan Logistik (UMLOG) | Realisasi Belanja Bahan (submitted) | Rp 8.000.000 | Diajukan (submitted) |",
+  "exception": null
+ },
+ {
+  "q": "realisasi yg ditolak brp totalnya",
+  "role": "admin",
+  "normalised": "realisasi yang ditolak berapa totalnya",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, r.status, COUNT(*) AS jumlah_transaksi, COALESCE(SUM(r.jumlah_realisasi), 0) AS total_nilai FROM realisasi_anggaran r JOIN akun_anggaran a ON a.id_akun_anggaran = r.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian WHERE r.tahun = 2026 AND r.status IN ('rejected') GROUP BY r.status ORDER BY r.status ASC LIMIT 10",
+   "SELECT r.nomor_dokumen, r.tanggal_transaksi, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, r.uraian_kegiatan, r.jumlah_realisasi, r.status FROM realisasi_anggaran r JOIN akun_anggaran a ON a.id_akun_anggaran = r.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian WHERE r.tahun = 2026 AND r.status IN ('rejected') ORDER BY r.tanggal_transaksi DESC, r.id_realisasi DESC LIMIT 16"
+  ],
+  "answer": "Terdapat **1 transaksi** realisasi anggaran berstatus Ditolak/Dikembalikan (rejected) pada Tahun Anggaran 2026, dengan total nilai **Rp 4.000.000**.\n\n| No. Dokumen | Tanggal | Akun | Bagian | Uraian | Jumlah | Status |\n| --- | --- | --- | --- | --- | ---: | --- |\n| TRX-2026-REJ-006 | 2026-04-11 | 524111 Belanja Perjalanan Dinas Biasa | Subbagian Teknis Penyelenggaraan Pemilu | Realisasi Belanja Perjalanan Dinas Biasa (rejected) | Rp 4.000.000 | Ditolak/Dikembalikan (rejected) |",
+  "exception": null
+ },
+ {
+  "q": "jml pagu blokir smua akun brp ya",
+  "role": "admin",
+  "normalised": "jumlah pagu blokir semua akun berapa ya",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": false,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, COALESCE((SELECT SUM(p.pagu_aktif) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_aktif, COALESCE((SELECT SUM(COALESCE(p.pagu_blokir, 0)) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_blokir, COALESCE((SELECT SUM(p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_efektif, COALESCE((SELECT SUM(r.jumlah_realisasi) FROM realisasi_anggaran r WHERE r.status = 'verified' AND r.tahun = 2026), 0) AS total_realisasi_verified, (SELECT COUNT(*) FROM pagu_anggaran p WHERE p.tahun = 2026) AS jumlah_akun"
+  ],
+  "answer": "Tahun Anggaran 2026 (Tahun Aktif): total pagu blokir **Rp 40.000.000**.\n\n### Ringkasan Anggaran — Tahun Anggaran 2026 (Tahun Aktif)\n\n- **Jumlah Akun Pagu:** 4 akun\n- **Total Pagu Aktif:** Rp 500.000.000\n- **Total Pagu Blokir:** Rp 40.000.000\n- **Total Pagu Efektif:** Rp 460.000.000\n- **Realisasi Terverifikasi:** Rp 85.000.000 (**18,48%**)\n- **Sisa Anggaran Efektif:** Rp 375.000.000",
+  "exception": null
+ },
+ {
+  "q": "akun 532111 udh ada realisasi yg verified blm?",
+  "role": "admin",
+  "normalised": "akun 532111 sudah ada realisasi yang verified belum?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.kode_akun IN ('532111') ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "**Akun 532111 (Belanja Modal Peralatan Komputer)**, Tahun Anggaran 2026 (bagian: Subbagian RENDATIN (Perencanaan, Data dan Informasi)):\n\n- **Realisasi terverifikasi:** Rp 0",
+  "exception": null
+ },
+ {
+  "q": "tampilin rpd tw1 smua akun dong",
+  "role": "admin",
+  "normalised": "tampilkan rpd tw1 semua akun dong",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": false,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, COALESCE(SUM(p.pagu_aktif), 0) AS pagu_aktif, COALESCE(SUM(COALESCE(p.pagu_blokir, 0)), 0) AS pagu_blokir, COALESCE(SUM(COALESCE(p.rpd_triwulan_1, 0)), 0) AS tw1, COALESCE(SUM(COALESCE(p.rpd_triwulan_2, 0)), 0) AS tw2, COALESCE(SUM(COALESCE(p.rpd_triwulan_3, 0)), 0) AS tw3, COALESCE(SUM(COALESCE(p.rpd_triwulan_4, 0)), 0) AS tw4, COUNT(*) AS jumlah_akun FROM pagu_anggaran p WHERE p.tahun = 2026"
+  ],
+  "answer": "### Target RPD Triwulan — Tahun Anggaran 2026\n\n- **Total Pagu Aktif:** Rp 500.000.000\n- **Total Pagu Blokir:** Rp 40.000.000\n- **Total Pagu Efektif:** Rp 460.000.000\n- **Total Target RPD (TW I–IV):** Rp 460.000.000\n\n| Triwulan | Target RPD | Proporsi terhadap Pagu Efektif |\n| --- | ---: | ---: |\n| Triwulan I | Rp 90.000.000 | 19,57% |\n| Triwulan II | Rp 130.000.000 | 28,26% |\n| Triwulan III | Rp 135.000.000 | 29,35% |\n| Triwulan IV | Rp 105.000.000 | 22,83% |",
+  "exception": null
+ },
+ {
+  "q": "brp pagu aktif akun 524111?",
+  "role": "staff_teknis",
+  "normalised": "berapa pagu aktif akun 524111?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.kode_akun IN ('524111') ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "**Akun 524111 (Belanja Perjalanan Dinas Biasa)**, Tahun Anggaran 2026 (bagian: Subbagian Teknis Penyelenggaraan Pemilu):\n\n- **Pagu aktif:** Rp 150.000.000",
+  "exception": null
+ },
+ {
+  "q": "Berapa pagu aktif akun 521211?",
+  "role": "staff_teknis",
+  "normalised": "Berapa pagu aktif akun 521211?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND a.kode_akun IN ('521211') ORDER BY a.kode_akun ASC LIMIT 31",
+   "SELECT a.kode_akun, a.nama_akun FROM akun_anggaran a WHERE a.kode_akun IN ('521211') LIMIT 10",
+   "SELECT a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian FROM akun_anggaran a LEFT JOIN bagian b ON b.id_bagian = a.id_bagian ORDER BY a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "Tidak ditemukan data anggaran untuk akun 521211 pada **Tahun Anggaran 2026** (pada data yang dapat diakses akun Anda).\n\nAkun anggaran yang tercatat dan dapat diakses:\n\n- 524111: Belanja Perjalanan Dinas Biasa (Subbagian Teknis Penyelenggaraan Pemilu)",
+  "exception": null
+ },
+ {
+  "q": "Berapa total realisasi terverifikasi seluruh akun?",
+  "role": "staff_teknis",
+  "normalised": "Berapa total realisasi terverifikasi seluruh akun?",
+  "answered_directly_before_the_model": false,
+  "scope_domain": "budget",
+  "names_specific_scope": false,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, COALESCE((SELECT SUM(p.pagu_aktif) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_aktif, COALESCE((SELECT SUM(COALESCE(p.pagu_blokir, 0)) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_blokir, COALESCE((SELECT SUM(p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_efektif, COALESCE((SELECT SUM(r.jumlah_realisasi) FROM realisasi_anggaran r WHERE r.status = 'verified' AND r.tahun = 2026), 0) AS total_realisasi_verified, (SELECT COUNT(*) FROM pagu_anggaran p WHERE p.tahun = 2026) AS jumlah_akun"
+  ],
+  "answer": "Tahun Anggaran 2026 (Tahun Aktif): total realisasi terverifikasi **Rp 30.000.000**.\n\n### Ringkasan Anggaran — Tahun Anggaran 2026 (Tahun Aktif)\n\n- **Jumlah Akun Pagu:** 1 akun\n- **Total Pagu Aktif:** Rp 150.000.000\n- **Total Pagu Blokir:** Rp 20.000.000\n- **Total Pagu Efektif:** Rp 130.000.000\n- **Realisasi Terverifikasi:** Rp 30.000.000 (**23,08%**)\n- **Sisa Anggaran Efektif:** Rp 100.000.000",
+  "exception": null
+ },
+ {
+  "q": "Akun mana yang serapannya paling rendah?",
+  "role": "staff_teknis",
+  "normalised": "Akun mana yang serapannya paling rendah?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "budget",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT tahun, status FROM tahun_anggaran ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, tahun DESC LIMIT 10",
+   "SELECT 2026 AS tahun_anggaran, a.kode_akun, a.nama_akun, COALESCE(b.nama_bagian, '-') AS nama_bagian, p.pagu_awal, p.pagu_aktif, COALESCE(p.pagu_blokir, 0) AS pagu_blokir, (p.pagu_aktif - COALESCE(p.pagu_blokir, 0)) AS pagu_efektif, COALESCE(rv.total_realisasi, 0) AS realisasi_terverifikasi FROM pagu_anggaran p JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran LEFT JOIN bagian b ON b.id_bagian = a.id_bagian LEFT JOIN (SELECT id_pagu, SUM(jumlah_realisasi) AS total_realisasi FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026 GROUP BY id_pagu) rv ON rv.id_pagu = p.id_pagu WHERE p.tahun = 2026 AND p.pagu_aktif > 0 ORDER BY COALESCE(rv.total_realisasi, 0) * 100.0 / p.pagu_aktif ASC, a.kode_akun ASC LIMIT 31"
+  ],
+  "answer": "Akun dengan persentase serapan terendah pada Tahun Anggaran 2026 adalah **524111 (Belanja Perjalanan Dinas Biasa)**: realisasi terverifikasi Rp 30.000.000 dari pagu aktif Rp 150.000.000, yaitu **20,00%** dari pagu aktif (23,08% dari pagu efektif).\n\n| Kode Akun | Nama Akun | Bagian | Pagu Awal | Pagu Aktif | Pagu Blokir | Realisasi Terverifikasi | Sisa Efektif | Serapan (dari pagu aktif) |\n| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |\n| 524111 | Belanja Perjalanan Dinas Biasa | Subbagian Teknis Penyelenggaraan Pemilu | Rp 180.000.000 | Rp 150.000.000 | Rp 20.000.000 | Rp 30.000.000 | Rp 100.000.000 | 20,00% |",
+  "exception": null
+ }
+]

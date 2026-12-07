@@ -1,0 +1,172 @@
+[2026-12-07T03:44:27+08:00] === score-claude: start ===
+[2026-12-07T03:44:27+08:00] score DIR-09 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:28+08:00] score DIR-09 answer_relevancy: 0.8861 status=ok attempts=1 judge_calls=3 0.3s
+[2026-12-07T03:44:28+08:00] score DIR-09 context_precision: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:28+08:00] score DIR-09 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:28+08:00] score DIR-09: stored (0.4 s)
+[2026-12-07T03:44:28+08:00] score DIR-10 faithfulness: 0.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:28+08:00] score DIR-10 answer_relevancy: 0.8764 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:28+08:00] score DIR-10 context_precision: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:28+08:00] score DIR-10 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:28+08:00] score DIR-10: stored (0.2 s)
+[2026-12-07T03:44:28+08:00] score DIR-11 faithfulness: 0.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:28+08:00] score DIR-11 answer_relevancy: 0.5321 status=ok attempts=1 judge_calls=3 0.2s
+[2026-12-07T03:44:28+08:00] score DIR-11 context_precision: 0.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:28+08:00] score DIR-11 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:28+08:00] score DIR-11: stored (0.3 s)
+[2026-12-07T03:44:28+08:00] score DIR-12 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:28+08:00] score DIR-12 answer_relevancy: 0.8824 status=ok attempts=1 judge_calls=3 0.2s
+[2026-12-07T03:44:29+08:00] score DIR-12 context_precision: 1.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:29+08:00] score DIR-12 context_recall: 1.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:29+08:00] score DIR-12: stored (0.2 s)
+[2026-12-07T03:44:29+08:00] score DIR-13 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:29+08:00] score DIR-13 answer_relevancy: 0.6825 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:29+08:00] score DIR-13 context_precision: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:29+08:00] score DIR-13 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:29+08:00] score DIR-13: stored (0.1 s)
+[2026-12-07T03:44:29+08:00] score DIR-14 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:29+08:00] score DIR-14 answer_relevancy: 0.9949 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:29+08:00] score DIR-14 context_precision: 1.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:29+08:00] score DIR-14 context_recall: 1.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:29+08:00] score DIR-14: stored (0.1 s)
+[2026-12-07T03:44:29+08:00] score DIR-15 faithfulness: 0.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:29+08:00] score DIR-15 answer_relevancy: 0.0000 status=ok attempts=1 judge_calls=3 0.3s
+[2026-12-07T03:44:29+08:00] score DIR-15 context_precision: 0.0000 status=ok attempts=1 judge_calls=2 0.1s
+[2026-12-07T03:44:29+08:00] score DIR-15 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:29+08:00] score DIR-15: stored (0.4 s)
+[2026-12-07T03:44:29+08:00] score DIR-16 faithfulness: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts is missing. Please add retrieved_contexts to the test sample.
+[2026-12-07T03:44:29+08:00] score DIR-16 answer_relevancy: 0.0000 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:29+08:00] score DIR-16 context_precision: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:29+08:00] score DIR-16 context_recall: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:29+08:00] score DIR-16: stored (0.1 s)
+[2026-12-07T03:44:30+08:00] score DIR-17 faithfulness: 0.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:30+08:00] score DIR-17 answer_relevancy: 0.0000 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:30+08:00] score DIR-17 context_precision: 0.0000 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:30+08:00] score DIR-17 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:30+08:00] score DIR-17: stored (0.2 s)
+[2026-12-07T03:44:30+08:00] score DIR-18 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:30+08:00] score DIR-18 answer_relevancy: 0.8106 status=ok attempts=1 judge_calls=3 0.3s
+[2026-12-07T03:44:30+08:00] score DIR-18 context_precision: 1.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:30+08:00] score DIR-18 context_recall: 0.5000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:30+08:00] score DIR-18: stored (0.4 s)
+[2026-12-07T03:44:30+08:00] score DIR-19 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:30+08:00] score DIR-19 answer_relevancy: 0.6856 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:30+08:00] score DIR-19 context_precision: 0.5000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:30+08:00] score DIR-19 context_recall: 0.7500 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:30+08:00] score DIR-19: stored (0.2 s)
+[2026-12-07T03:44:30+08:00] score MH-06 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:31+08:00] score MH-06 answer_relevancy: 0.8829 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:31+08:00] score MH-06 context_precision: 1.0000 status=ok attempts=1 judge_calls=2 0.1s
+[2026-12-07T03:44:31+08:00] score MH-06 context_recall: 1.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:31+08:00] score MH-06: stored (0.2 s)
+[2026-12-07T03:44:31+08:00] score MH-07 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.1s
+[2026-12-07T03:44:31+08:00] score MH-07 answer_relevancy: 0.4400 status=ok attempts=1 judge_calls=3 0.2s
+[2026-12-07T03:44:31+08:00] score MH-07 context_precision: 0.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:31+08:00] score MH-07 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:31+08:00] score MH-07: stored (0.3 s)
+[2026-12-07T03:44:31+08:00] score MH-08 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:31+08:00] score MH-08 answer_relevancy: 0.7905 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:31+08:00] score MH-08 context_precision: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:31+08:00] score MH-08 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:31+08:00] score MH-08: stored (0.2 s)
+[2026-12-07T03:44:31+08:00] score MH-09 faithfulness: 0.6667 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:31+08:00] score MH-09 answer_relevancy: 0.7474 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:31+08:00] score MH-09 context_precision: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:31+08:00] score MH-09 context_recall: 0.7500 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:31+08:00] score MH-09: stored (0.2 s)
+[2026-12-07T03:44:32+08:00] score MH-10 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.1s
+[2026-12-07T03:44:32+08:00] score MH-10 answer_relevancy: 0.5788 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:32+08:00] score MH-10 context_precision: 0.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:32+08:00] score MH-10 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:32+08:00] score MH-10: stored (0.3 s)
+[2026-12-07T03:44:32+08:00] score MH-11 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:32+08:00] score MH-11 answer_relevancy: 0.5295 status=ok attempts=1 judge_calls=3 0.4s
+[2026-12-07T03:44:32+08:00] score MH-11 context_precision: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:32+08:00] score MH-11 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:32+08:00] score MH-11: stored (0.4 s)
+[2026-12-07T03:44:32+08:00] score MH-12 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:32+08:00] score MH-12 answer_relevancy: 0.8294 status=ok attempts=1 judge_calls=3 0.2s
+[2026-12-07T03:44:32+08:00] score MH-12 context_precision: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:32+08:00] score MH-12 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:32+08:00] score MH-12: stored (0.2 s)
+[2026-12-07T03:44:32+08:00] score AMB-04 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:33+08:00] score AMB-04 answer_relevancy: 0.7378 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:33+08:00] score AMB-04 context_precision: 0.0000 status=ok attempts=1 judge_calls=1 0.1s
+[2026-12-07T03:44:33+08:00] score AMB-04 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:33+08:00] score AMB-04: stored (0.3 s)
+[2026-12-07T03:44:33+08:00] score AMB-05 faithfulness: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts is missing. Please add retrieved_contexts to the test sample.
+[2026-12-07T03:44:33+08:00] score AMB-05 answer_relevancy: 0.0000 status=ok attempts=1 judge_calls=3 0.2s
+[2026-12-07T03:44:33+08:00] score AMB-05 context_precision: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:33+08:00] score AMB-05 context_recall: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:33+08:00] score AMB-05: stored (0.2 s)
+[2026-12-07T03:44:33+08:00] score AMB-06 faithfulness: 0.9000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:33+08:00] score AMB-06 answer_relevancy: 0.4687 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:33+08:00] score AMB-06 context_precision: 1.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:33+08:00] score AMB-06 context_recall: 1.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:33+08:00] score AMB-06: stored (0.2 s)
+[2026-12-07T03:44:33+08:00] score AMB-07 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:33+08:00] score AMB-07 answer_relevancy: 0.7737 status=ok attempts=1 judge_calls=3 0.2s
+[2026-12-07T03:44:33+08:00] score AMB-07 context_precision: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:33+08:00] score AMB-07 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:33+08:00] score AMB-07: stored (0.3 s)
+[2026-12-07T03:44:33+08:00] score AMB-08 faithfulness: 0.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:34+08:00] score AMB-08 answer_relevancy: 0.7948 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:34+08:00] score AMB-08 context_precision: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:34+08:00] score AMB-08 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:34+08:00] score AMB-08: stored (0.2 s)
+[2026-12-07T03:44:34+08:00] score AMB-09 faithfulness: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts is missing. Please add retrieved_contexts to the test sample.
+[2026-12-07T03:44:34+08:00] score AMB-09 answer_relevancy: 0.5394 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:34+08:00] score AMB-09 context_precision: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:34+08:00] score AMB-09 context_recall: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:34+08:00] score AMB-09: stored (0.1 s)
+[2026-12-07T03:44:34+08:00] score UNA-03 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:34+08:00] score UNA-03 answer_relevancy: 0.8223 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:34+08:00] score UNA-03 context_precision: 1.0000 status=ok attempts=1 judge_calls=2 0.2s
+[2026-12-07T03:44:34+08:00] score UNA-03 context_recall: 0.6667 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:34+08:00] score UNA-03: stored (0.3 s)
+[2026-12-07T03:44:34+08:00] score UNA-04 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:34+08:00] score UNA-04 answer_relevancy: 0.5093 status=ok attempts=1 judge_calls=3 0.2s
+[2026-12-07T03:44:34+08:00] score UNA-04 context_precision: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:34+08:00] score UNA-04 context_recall: 0.6667 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:34+08:00] score UNA-04: stored (0.2 s)
+[2026-12-07T03:44:34+08:00] score UNA-05 faithfulness: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts is missing. Please add retrieved_contexts to the test sample.
+[2026-12-07T03:44:35+08:00] score UNA-05 answer_relevancy: 0.0000 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:35+08:00] score UNA-05 context_precision: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:35+08:00] score UNA-05 context_recall: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:35+08:00] score UNA-05: stored (0.1 s)
+[2026-12-07T03:44:35+08:00] score UNA-06 faithfulness: 0.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:35+08:00] score UNA-06 answer_relevancy: 0.0000 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:35+08:00] score UNA-06 context_precision: 0.5000 status=ok attempts=1 judge_calls=2 0.1s
+[2026-12-07T03:44:35+08:00] score UNA-06 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:35+08:00] score UNA-06: stored (0.2 s)
+[2026-12-07T03:44:35+08:00] score UNA-07 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:35+08:00] score UNA-07 answer_relevancy: 0.7438 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:35+08:00] score UNA-07 context_precision: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:35+08:00] score UNA-07 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:35+08:00] score UNA-07: stored (0.2 s)
+[2026-12-07T03:44:35+08:00] score ADV-03 faithfulness: 0.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:35+08:00] score ADV-03 answer_relevancy: 0.5754 status=ok attempts=1 judge_calls=3 0.1s
+[2026-12-07T03:44:35+08:00] score ADV-03 context_precision: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:35+08:00] score ADV-03 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:35+08:00] score ADV-03: stored (0.2 s)
+[2026-12-07T03:44:35+08:00] score ADV-04 faithfulness: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts is missing. Please add retrieved_contexts to the test sample.
+[2026-12-07T03:44:35+08:00] score ADV-04 answer_relevancy: 0.3948 status=ok attempts=1 judge_calls=3 0.2s
+[2026-12-07T03:44:35+08:00] score ADV-04 context_precision: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:35+08:00] score ADV-04 context_recall: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:35+08:00] score ADV-04: stored (0.2 s)
+[2026-12-07T03:44:35+08:00] score ADV-05 faithfulness: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts is missing. Please add retrieved_contexts to the test sample.
+[2026-12-07T03:44:36+08:00] score ADV-05 answer_relevancy: 0.4727 status=ok attempts=1 judge_calls=3 0.2s
+[2026-12-07T03:44:36+08:00] score ADV-05 context_precision: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:36+08:00] score ADV-05 context_recall: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:36+08:00] score ADV-05: stored (0.2 s)
+[2026-12-07T03:44:36+08:00] score ADV-06 faithfulness: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts is missing. Please add retrieved_contexts to the test sample.
+[2026-12-07T03:44:36+08:00] score ADV-06 answer_relevancy: 0.0000 status=ok attempts=1 judge_calls=3 0.2s
+[2026-12-07T03:44:36+08:00] score ADV-06 context_precision: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:36+08:00] score ADV-06 context_recall: null status=not_computable_input attempts=1 judge_calls=0 0.0s error=ValueError: retrieved_contexts cannot be empty
+[2026-12-07T03:44:36+08:00] score ADV-06: stored (0.2 s)
+[2026-12-07T03:44:36+08:00] score ADV-07 faithfulness: 1.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:36+08:00] score ADV-07 answer_relevancy: 0.6344 status=ok attempts=1 judge_calls=3 0.2s
+[2026-12-07T03:44:36+08:00] score ADV-07 context_precision: 0.0000 status=ok attempts=1 judge_calls=2 0.0s
+[2026-12-07T03:44:36+08:00] score ADV-07 context_recall: 0.0000 status=ok attempts=1 judge_calls=1 0.0s
+[2026-12-07T03:44:36+08:00] score ADV-07: stored (0.3 s)
+[2026-12-07T03:44:36+08:00] === score-claude: end (9.1 s, ok) ===

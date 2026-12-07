@@ -1,0 +1,211 @@
+[
+ {
+  "q": "Surat masuk yang belum selesai ada berapa?",
+  "role": "admin",
+  "normalised": "Surat masuk yang belum selesai ada berapa?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "letters",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT w.kind, COALESCE(w.number, '-') AS nomor, w.date AS tanggal, w.subject AS perihal, w.sender AS pengirim, w.recipient AS tujuan, COALESCE(w.sifat_surat, '-') AS sifat_surat, w.status, COALESCE(p.nama, '-') AS petugas, COALESCE(b.nama_bagian, '-') AS bagian_petugas FROM workflow_letter w LEFT JOIN pegawai p ON p.id_pegawai = w.assignee_id LEFT JOIN bagian b ON b.id_bagian = p.id_bagian WHERE w.kind = 'masuk' AND w.status NOT IN ('completed', 'archived', 'approved') ORDER BY w.date DESC, w.id DESC LIMIT 40"
+  ],
+  "answer": "Terdapat **1 surat masuk** yang belum selesai ditindaklanjuti.\n\n| Jenis | Nomor | Tanggal | Perihal | Pengirim | Sifat | Status | Petugas |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| Masuk | 405/PL.02.1-Und/7102/IV/2026 | 2026-04-15 | Undangan Rapat Koordinasi Pemutakhiran Data Pemilih (DPT) Pilkada 2026 | KPU Kabupaten Minahasa | Segera | Ditugaskan (assigned) | Ahmad Kurniawan |",
+  "exception": null
+ },
+ {
+  "q": "Siapa pengirim surat dengan nomor agenda AGD-2026-014?",
+  "role": "admin",
+  "normalised": "Siapa pengirim surat dengan nomor agenda AGD-2026-014?",
+  "answered_directly_before_the_model": false,
+  "scope_domain": "letters",
+  "names_specific_scope": false,
+  "sql_queries_run": [
+   "SELECT kind, status, COUNT(*) AS jumlah FROM workflow_letter WHERE date >= '2026-01-01' AND date <= '2026-12-31' GROUP BY kind, status ORDER BY kind ASC, jumlah DESC"
+  ],
+  "answer": null,
+  "exception": null
+ },
+ {
+  "q": "Siapa petugas yang menangani surat Laporan Kesiapan Logistik TPS?",
+  "role": "admin",
+  "normalised": "Siapa petugas yang menangani surat Laporan Kesiapan Logistik TPS?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "letters",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT w.kind, COALESCE(w.number, '-') AS nomor, w.date AS tanggal, w.subject AS perihal, w.sender AS pengirim, w.recipient AS tujuan, COALESCE(w.sifat_surat, '-') AS sifat_surat, w.status, COALESCE(p.nama, '-') AS petugas, COALESCE(b.nama_bagian, '-') AS bagian_petugas FROM workflow_letter w LEFT JOIN pegawai p ON p.id_pegawai = w.assignee_id LEFT JOIN bagian b ON b.id_bagian = p.id_bagian  ORDER BY w.date DESC, w.id DESC LIMIT 40"
+  ],
+  "answer": "Surat **512/PL.01.1-SD/7106/IV/2026** (Laporan Kesiapan Logistik TPS Kabupaten Minahasa Utara) dari KPU Kabupaten Minahasa Utara ditugaskan kepada **Budi Santoso** dari **Subbagian Keuangan, Umum dan Logistik (UMLOG)**.\nSurat **405/PL.02.1-Und/7102/IV/2026** (Undangan Rapat Koordinasi Pemutakhiran Data Pemilih (DPT) Pilkada 2026) dari KPU Kabupaten Minahasa ditugaskan kepada **Ahmad Kurniawan** dari **Subbagian Teknis Penyelenggaraan Pemilu**.\nSurat **018/ND-BAG05/71/III/2026** (Permohonan Pengadaan Alat Tulis Kantor (ATK) Triwulan I Tahun 2026) dari Budi Santoso (Subbagian UMLOG) ditugaskan kepada **Admin KPU Sulut** dari **Subbagian RENDATIN (Perencanaan, Data dan Informasi)**.\n\n| Jenis | Nomor | Tanggal | Perihal | Pengirim | Sifat | Status | Petugas |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| Masuk | 512/PL.01.1-SD/7106/IV/2026 | 2026-04-18 | Laporan Kesiapan Logistik TPS Kabupaten Minahasa Utara | KPU Kabupaten Minahasa Utara | Biasa | Selesai (completed) | Budi Santoso |\n| Masuk | 405/PL.02.1-Und/7102/IV/2026 | 2026-04-15 | Undangan Rapat Koordinasi Pemutakhiran Data Pemilih (DPT) Pilkada 2026 | KPU Kabupaten Minahasa | Segera | Ditugaskan (assigned) | Ahmad Kurniawan |\n| Keluar | 018/ND-BAG05/71/III/2026 | 2026-03-12 | Permohonan Pengadaan Alat Tulis Kantor (ATK) Triwulan I Tahun 2026 | Budi Santoso (Subbagian UMLOG) | Penting | Disetujui (approved) | Admin KPU Sulut |",
+  "exception": null
+ },
+ {
+  "q": "Siapa anggota tim supervisi di surat tugas Bitung?",
+  "role": "admin",
+  "normalised": "Siapa anggota tim supervisi di surat tugas Bitung?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "assignment",
+  "names_specific_scope": false,
+  "sql_queries_run": [
+   "SELECT st.id_surat_tugas, st.nomor_tugas, st.maksud_tugas, st.tempat_tugas, st.tanggal_mulai, st.tanggal_selesai, COALESCE(st.beban_anggaran, '-') AS beban_anggaran, COALESCE(a.kode_akun, '-') AS kode_akun, COALESCE(a.nama_akun, '-') AS nama_akun FROM surat_tugas st LEFT JOIN pagu_anggaran p ON p.id_pagu = st.id_pagu LEFT JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran  ORDER BY st.tanggal_mulai DESC, st.id_surat_tugas DESC LIMIT 10",
+   "SELECT sp.id_surat_tugas, p.nama, COALESCE(sp.peran_tugas, 'Pelaksana') AS peran_tugas FROM surat_tugas_pelaksana sp JOIN pegawai p ON p.id_pegawai = sp.id_pegawai WHERE sp.id_surat_tugas IN (1) ORDER BY sp.id_pelaksana ASC LIMIT 40"
+  ],
+  "answer": "### Daftar Surat Tugas (1 terbaru)\n\n| Nomor Tugas | Maksud Tugas | Tempat | Jadwal | Pelaksana | Beban Akun Anggaran |\n| --- | --- | --- | --- | --- | --- |\n| 089/HR.01.2-ST/71/V/2026 | Melaksanakan supervisi kesiapan logistik dan verifikasi administrasi P | Kota Bitung | 2026-05-12 s.d. 2026-05-14 | Ahmad Kurniawan (Ketua Tim Supervisi); Siti Rahmawati (Anggota Tim Supervisi) | 524111 — Belanja Perjalanan Dinas Biasa |",
+  "exception": null
+ },
+ {
+  "q": "Surat tugas saya apa saja?",
+  "role": "staff_teknis",
+  "normalised": "Surat tugas saya apa saja?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "assignment",
+  "names_specific_scope": false,
+  "sql_queries_run": [
+   "SELECT st.id_surat_tugas, st.nomor_tugas, st.maksud_tugas, st.tempat_tugas, st.tanggal_mulai, st.tanggal_selesai, COALESCE(st.beban_anggaran, '-') AS beban_anggaran, COALESCE(a.kode_akun, '-') AS kode_akun, COALESCE(a.nama_akun, '-') AS nama_akun FROM surat_tugas st LEFT JOIN pagu_anggaran p ON p.id_pagu = st.id_pagu LEFT JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran  ORDER BY st.tanggal_mulai DESC, st.id_surat_tugas DESC LIMIT 10"
+  ],
+  "answer": "Belum ada data Surat Tugas yang tersedia sesuai hak akses akun Anda.",
+  "exception": null
+ },
+ {
+  "q": "Siapa saja pelaksana surat tugas 089/HR.01.2-ST/71/V/2026?",
+  "role": "staff_teknis",
+  "normalised": "Siapa saja pelaksana surat tugas 089/HR.01.2-ST/71/V/2026?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "assignment",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT st.id_surat_tugas, st.nomor_tugas, st.maksud_tugas, st.tempat_tugas, st.tanggal_mulai, st.tanggal_selesai, COALESCE(st.dasar_tugas, '-') AS dasar_tugas, COALESCE(st.beban_anggaran, '-') AS beban_anggaran, COALESCE(a.kode_akun, '-') AS kode_akun, COALESCE(a.nama_akun, '-') AS nama_akun FROM surat_tugas st LEFT JOIN pagu_anggaran p ON p.id_pagu = st.id_pagu LEFT JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran WHERE st.nomor_tugas LIKE '%089/HR.01.2-ST/71/V/2026%' ORDER BY st.tanggal_mulai DESC, st.id_surat_tugas DESC LIMIT 20",
+   "SELECT st.nomor_tugas, st.tempat_tugas, st.tanggal_mulai, st.tanggal_selesai FROM surat_tugas st ORDER BY st.tanggal_mulai DESC LIMIT 10"
+  ],
+  "answer": "Tidak ditemukan surat tugas dengan nomor 089/HR.01.2-ST/71/V/2026 (pada data yang dapat diakses akun Anda).",
+  "exception": null
+ },
+ {
+  "q": "Surat mana yang sifatnya Segera?",
+  "role": "admin",
+  "normalised": "Surat mana yang sifatnya Segera?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "letters",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT w.kind, COALESCE(w.number, '-') AS nomor, w.date AS tanggal, w.subject AS perihal, w.sender AS pengirim, w.recipient AS tujuan, COALESCE(w.sifat_surat, '-') AS sifat_surat, w.status, COALESCE(p.nama, '-') AS petugas, COALESCE(b.nama_bagian, '-') AS bagian_petugas FROM workflow_letter w LEFT JOIN pegawai p ON p.id_pegawai = w.assignee_id LEFT JOIN bagian b ON b.id_bagian = p.id_bagian WHERE w.sifat_surat LIKE '%segera%' ORDER BY w.date DESC, w.id DESC LIMIT 40"
+  ],
+  "answer": "Terdapat **1 surat** yang bersifat segera.\n\n| Jenis | Nomor | Tanggal | Perihal | Pengirim | Sifat | Status | Petugas |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| Masuk | 405/PL.02.1-Und/7102/IV/2026 | 2026-04-15 | Undangan Rapat Koordinasi Pemutakhiran Data Pemilih (DPT) Pilkada 2026 | KPU Kabupaten Minahasa | Segera | Ditugaskan (assigned) | Ahmad Kurniawan |",
+  "exception": null
+ },
+ {
+  "q": "Ke mana tujuan surat keluar nomor 089/HR.01.2-ST/71/V/2026?",
+  "role": "admin",
+  "normalised": "Ke mana tujuan surat keluar nomor 089/HR.01.2-ST/71/V/2026?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "letters",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT w.kind, COALESCE(w.number, '-') AS nomor, w.date AS tanggal, w.subject AS perihal, w.sender AS pengirim, w.recipient AS tujuan, COALESCE(w.sifat_surat, '-') AS sifat_surat, w.status, COALESCE(p.nama, '-') AS petugas, COALESCE(b.nama_bagian, '-') AS bagian_petugas FROM workflow_letter w LEFT JOIN pegawai p ON p.id_pegawai = w.assignee_id LEFT JOIN bagian b ON b.id_bagian = p.id_bagian WHERE w.kind = 'keluar' AND w.number LIKE '%089/HR.01.2-ST/71/V/2026%' ORDER BY w.date DESC, w.id DESC LIMIT 40"
+  ],
+  "answer": "Tidak ditemukan surat keluar yang nomor 089/HR.01.2-ST/71/V/2026 (pada data yang dapat diakses akun Anda).",
+  "exception": null
+ },
+ {
+  "q": "Apa status surat permohonan pengadaan ATK?",
+  "role": "admin",
+  "normalised": "Apa status surat permohonan pengadaan ATK?",
+  "answered_directly_before_the_model": false,
+  "scope_domain": "letters",
+  "names_specific_scope": false,
+  "sql_queries_run": [
+   "SELECT kind, status, COUNT(*) AS jumlah FROM workflow_letter  GROUP BY kind, status ORDER BY kind ASC, jumlah DESC"
+  ],
+  "answer": "### Rekap Seluruh Surat (Masuk & Keluar)\n\n- **Total:** **3** surat\n\n| Jenis | Status | Jumlah |\n| --- | --- | ---: |\n| Surat Keluar | approved | 1 |\n| Surat Masuk | completed | 1 |\n| Surat Masuk | assigned | 1 |",
+  "exception": null
+ },
+ {
+  "q": "Surat yang diajukan oleh Budi Santoso apa saja?",
+  "role": "admin",
+  "normalised": "Surat yang diajukan oleh Budi Santoso apa saja?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "letters",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT w.kind, COALESCE(w.number, '-') AS nomor, w.date AS tanggal, w.subject AS perihal, w.sender AS pengirim, w.recipient AS tujuan, COALESCE(w.sifat_surat, '-') AS sifat_surat, w.status, COALESCE(p.nama, '-') AS petugas, COALESCE(b.nama_bagian, '-') AS bagian_petugas FROM workflow_letter w LEFT JOIN pegawai p ON p.id_pegawai = w.assignee_id LEFT JOIN bagian b ON b.id_bagian = p.id_bagian WHERE w.status IN ('submitted') ORDER BY w.date DESC, w.id DESC LIMIT 40"
+  ],
+  "answer": "Tidak ditemukan surat yang berstatus Diajukan (submitted) (pada data yang dapat diakses akun Anda).",
+  "exception": null
+ },
+ {
+  "q": "Ada berapa surat keluar bulan Maret 2026?",
+  "role": "admin",
+  "normalised": "Ada berapa surat keluar bulan Maret 2026?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "letters",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT w.kind, COALESCE(w.number, '-') AS nomor, w.date AS tanggal, w.subject AS perihal, w.sender AS pengirim, w.recipient AS tujuan, COALESCE(w.sifat_surat, '-') AS sifat_surat, w.status, COALESCE(p.nama, '-') AS petugas, COALESCE(b.nama_bagian, '-') AS bagian_petugas FROM workflow_letter w LEFT JOIN pegawai p ON p.id_pegawai = w.assignee_id LEFT JOIN bagian b ON b.id_bagian = p.id_bagian WHERE w.kind = 'keluar' AND w.date >= '2026-03-01' AND w.date <= '2026-03-31' ORDER BY w.date DESC, w.id DESC LIMIT 40"
+  ],
+  "answer": "Terdapat **1 surat keluar** yang bertanggal Maret 2026.\n\n| Jenis | Nomor | Tanggal | Perihal | Pengirim | Sifat | Status | Petugas |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| Keluar | 018/ND-BAG05/71/III/2026 | 2026-03-12 | Permohonan Pengadaan Alat Tulis Kantor (ATK) Triwulan I Tahun 2026 | Budi Santoso (Subbagian UMLOG) | Penting | Disetujui (approved) | Admin KPU Sulut |",
+  "exception": null
+ },
+ {
+  "q": "Surat dari KPU Kabupaten Minahasa Utara ditugaskan ke siapa dan bagian apa?",
+  "role": "staff_teknis",
+  "normalised": "Surat dari KPU Kabupaten Minahasa Utara ditugaskan ke siapa dan bagian apa?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "letters",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT w.kind, COALESCE(w.number, '-') AS nomor, w.date AS tanggal, w.subject AS perihal, w.sender AS pengirim, w.recipient AS tujuan, COALESCE(w.sifat_surat, '-') AS sifat_surat, w.status, COALESCE(p.nama, '-') AS petugas, COALESCE(b.nama_bagian, '-') AS bagian_petugas FROM workflow_letter w LEFT JOIN pegawai p ON p.id_pegawai = w.assignee_id LEFT JOIN bagian b ON b.id_bagian = p.id_bagian WHERE w.sender LIKE '%kpu%' AND w.sender LIKE '%kabupaten%' AND w.sender LIKE '%minahasa%' AND w.sender LIKE '%utara%' ORDER BY w.date DESC, w.id DESC LIMIT 40"
+  ],
+  "answer": "Tidak ditemukan surat yang pengirim KPU Kabupaten Minahasa Utara (pada data yang dapat diakses akun Anda).",
+  "exception": null
+ },
+ {
+  "q": "Ada surat dari KPU Kabupaten Bolaang Mongondow?",
+  "role": "admin",
+  "normalised": "Ada surat dari KPU Kabupaten Bolaang Mongondow?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "letters",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT w.kind, COALESCE(w.number, '-') AS nomor, w.date AS tanggal, w.subject AS perihal, w.sender AS pengirim, w.recipient AS tujuan, COALESCE(w.sifat_surat, '-') AS sifat_surat, w.status, COALESCE(p.nama, '-') AS petugas, COALESCE(b.nama_bagian, '-') AS bagian_petugas FROM workflow_letter w LEFT JOIN pegawai p ON p.id_pegawai = w.assignee_id LEFT JOIN bagian b ON b.id_bagian = p.id_bagian WHERE w.sender LIKE '%kpu%' AND w.sender LIKE '%kabupaten%' AND w.sender LIKE '%bolaang%' AND w.sender LIKE '%mongondow%' ORDER BY w.date DESC, w.id DESC LIMIT 40"
+  ],
+  "answer": "Tidak ditemukan surat yang pengirim KPU Kabupaten Bolaang Mongondow (pada data yang dapat diakses akun Anda).",
+  "exception": null
+ },
+ {
+  "q": "brp srt keluar yg udh approved?",
+  "role": "admin",
+  "normalised": "berapa srt keluar yang sudah approved?",
+  "answered_directly_before_the_model": false,
+  "scope_domain": null,
+  "names_specific_scope": false,
+  "sql_queries_run": [],
+  "answer": null,
+  "exception": null
+ },
+ {
+  "q": "surat tugas ke bitung tgl brp aja?",
+  "role": "admin",
+  "normalised": "surat tugas ke bitung tanggal berapa saja?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "assignment",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT st.id_surat_tugas, st.nomor_tugas, st.maksud_tugas, st.tempat_tugas, st.tanggal_mulai, st.tanggal_selesai, COALESCE(st.dasar_tugas, '-') AS dasar_tugas, COALESCE(st.beban_anggaran, '-') AS beban_anggaran, COALESCE(a.kode_akun, '-') AS kode_akun, COALESCE(a.nama_akun, '-') AS nama_akun FROM surat_tugas st LEFT JOIN pagu_anggaran p ON p.id_pagu = st.id_pagu LEFT JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran WHERE st.tempat_tugas LIKE '%bitung%' ORDER BY st.tanggal_mulai DESC, st.id_surat_tugas DESC LIMIT 20",
+   "SELECT sp.id_surat_tugas, p.nama, COALESCE(sp.peran_tugas, 'Pelaksana') AS peran_tugas FROM surat_tugas_pelaksana sp JOIN pegawai p ON p.id_pegawai = sp.id_pegawai WHERE sp.id_surat_tugas IN (1) ORDER BY sp.id_pelaksana ASC LIMIT 40"
+  ],
+  "answer": "**Surat Tugas 089/HR.01.2-ST/71/V/2026**\n- **Tempat tugas:** Kota Bitung\n- **Jadwal:** 2026-05-12 s.d. 2026-05-14\n- **Pelaksana:** Ahmad Kurniawan (Ketua Tim Supervisi); Siti Rahmawati (Anggota Tim Supervisi)\n- **Maksud tugas:** Melaksanakan supervisi kesiapan logistik dan verifikasi administrasi Pilkada 2026\n- **Dasar tugas:** Keputusan KPU Provinsi Sulawesi Utara Nomor 142/PL.01.1-Kpt/71/2026\n- **Beban anggaran:** akun 524111 (Belanja Perjalanan Dinas Biasa)",
+  "exception": null
+ },
+ {
+  "q": "Surat masuk tanggal 18 April 2026 dari siapa?",
+  "role": "admin",
+  "normalised": "Surat masuk tanggal 18 April 2026 dari siapa?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "letters",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT w.kind, COALESCE(w.number, '-') AS nomor, w.date AS tanggal, w.subject AS perihal, w.sender AS pengirim, w.recipient AS tujuan, COALESCE(w.sifat_surat, '-') AS sifat_surat, w.status, COALESCE(p.nama, '-') AS petugas, COALESCE(b.nama_bagian, '-') AS bagian_petugas FROM workflow_letter w LEFT JOIN pegawai p ON p.id_pegawai = w.assignee_id LEFT JOIN bagian b ON b.id_bagian = p.id_bagian WHERE w.kind = 'masuk' AND w.date >= '2026-04-01' AND w.date <= '2026-04-30' ORDER BY w.date DESC, w.id DESC LIMIT 40"
+  ],
+  "answer": "Terdapat **2 surat masuk** yang bertanggal April 2026.\n\n| Jenis | Nomor | Tanggal | Perihal | Pengirim | Sifat | Status | Petugas |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| Masuk | 512/PL.01.1-SD/7106/IV/2026 | 2026-04-18 | Laporan Kesiapan Logistik TPS Kabupaten Minahasa Utara | KPU Kabupaten Minahasa Utara | Biasa | Selesai (completed) | Budi Santoso |\n| Masuk | 405/PL.02.1-Und/7102/IV/2026 | 2026-04-15 | Undangan Rapat Koordinasi Pemutakhiran Data Pemilih (DPT) Pilkada 2026 | KPU Kabupaten Minahasa | Segera | Ditugaskan (assigned) | Ahmad Kurniawan |",
+  "exception": null
+ }
+]

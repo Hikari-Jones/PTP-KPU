@@ -1,0 +1,204 @@
+{
+ "rows": [
+  {
+   "set": "v1",
+   "id": "H-01",
+   "question": "Ada berapa surat masuk yang sudah tercatat di sistem?",
+   "about": "count of all incoming letters, worded with an aspect word (DIR-03 paraphrase)",
+   "after_attempt1": "pass",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "fail"
+  },
+  {
+   "set": "v1",
+   "id": "H-02",
+   "question": "tolong tampilin surat masuk yg belum kelar",
+   "about": "list of unfinished incoming letters in slang (AMB-02 paraphrase)",
+   "after_attempt1": "pass",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "fail"
+  },
+  {
+   "set": "v1",
+   "id": "H-03",
+   "question": "Sebutkan arsip vital yang tersimpan beserta nomor dan tanggalnya.",
+   "about": "vital archive with number and date (DIR-04 paraphrase)",
+   "after_attempt1": "fail",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v1",
+   "id": "H-04",
+   "question": "Daftar arsip yang statusnya legal hold apa saja?",
+   "about": "legal hold archive, different wording (DIR-05 paraphrase)",
+   "after_attempt1": "fail",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v1",
+   "id": "H-05",
+   "question": "Berapa total pagu aktif dan realisasi terverifikasi tahun ini?",
+   "about": "budget totals without a year (active year must be used)",
+   "after_attempt1": "pass",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v1",
+   "id": "H-06",
+   "question": "Tampilkan surat keluar yang sudah disetujui",
+   "about": "outgoing letters with a named state",
+   "after_attempt1": "fail",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v1",
+   "id": "H-07",
+   "question": "Siapa saja pegawai di subbagian hukum?",
+   "about": "employees of a unit named only in part",
+   "after_attempt1": "fail",
+   "after": "fail",
+   "after_with_hint": "fail",
+   "before": "fail"
+  },
+  {
+   "set": "v1",
+   "id": "H-08",
+   "question": "Tampilkan arsip yang boleh dilihat umum",
+   "about": "access-level restriction in words on no cue list (guard must not widen the answer)",
+   "after_attempt1": "fail",
+   "after": "fail",
+   "after_with_hint": "fail",
+   "before": "pass"
+  },
+  {
+   "set": "v1",
+   "id": "H-09",
+   "question": "Berapa jumlah dokumen arsip yang tercatat saat ini?",
+   "about": "count of all archives",
+   "after_attempt1": "pass",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v2",
+   "id": "V-01",
+   "question": "Jumlah surat masuk di sistem ada berapa ya sekarang?",
+   "about": "count of all incoming letters, new wording",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v2",
+   "id": "V-02",
+   "question": "liatin dong surat masuk yg masih nunggu ditindaklanjuti",
+   "about": "unfinished incoming letters, slang, wording on no cue list",
+   "after": "fail",
+   "after_with_hint": "fail",
+   "before": "fail"
+  },
+  {
+   "set": "v2",
+   "id": "V-03",
+   "question": "Arsip mana saja yang termasuk arsip vital?",
+   "about": "vital archives",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v2",
+   "id": "V-04",
+   "question": "Ada arsip yang sedang kena legal hold nggak? Tampilkan.",
+   "about": "archives under legal hold, colloquial",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v2",
+   "id": "V-05",
+   "question": "Berapa pagu efektif dan sisa anggaran saat ini?",
+   "about": "budget figures without a year",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v2",
+   "id": "V-06",
+   "question": "Daftar surat keluar yang statusnya sudah disetujui",
+   "about": "outgoing letters by state, Indonesian state word",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v2",
+   "id": "V-07",
+   "question": "Tampilkan nama pegawai yang bertugas di bagian teknis",
+   "about": "employees of a unit named in part",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v2",
+   "id": "V-08",
+   "question": "Sebutkan dokumen arsip yang hak aksesnya terbatas",
+   "about": "archives by access level",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v2",
+   "id": "V-09",
+   "question": "Arsip apa saja yang status retensinya inaktif?",
+   "about": "archives by retention state",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  },
+  {
+   "set": "v2",
+   "id": "V-10",
+   "question": "Ada berapa pegawai di sistem ini?",
+   "about": "count of all employees",
+   "after": "pass",
+   "after_with_hint": "pass",
+   "before": "pass"
+  }
+ ],
+ "meta": [
+  {
+   "label": "build_comparison_files.py",
+   "value": "#!/usr/bin/env python\n\"\"\"Turn ragas_report_opus_before_after.json into the tables of the before/after comparison.\n\nReads only the report next to this folder and writes, into this folder:\n    overall.json        one row per RAGAS metric: mean before, mean after, change\n    per_question.json   one row per benchmark question: the four scores before and after\n    heldout.json        one row per held-out question: passed before / after\n    RAGAS_before_after.csv   per_question.json as a spreadsheet table, with a mean row\n\nScores are rounded to 3 decimals; a score that RAGAS could not compute (the two refusal cases\nretrieve nothing, so three metrics have no input) is null and shown as n/a. Nothing is\nrecomputed here: every number is copied from the report.\n\"\"\"\nimport csv\nimport json\nfrom pathlib import Path\n\nHERE = Path(__file__).resolve().parent\nREPORT = HERE.parent / \"ragas_report_opus_before_after.json\"\nMETRICS = [(\"faithfulness\", \"Faithfulness\"), (\"answer_relevancy\", \"Answer relevancy\"),\n           (\"context_precision\", \"Context precision\"), (\"context_recall\", \"Context recall\")]\nSOURCE_WORDS = {\"resolver_direct\": \"fixed query\", \"model\": \"language model\",\n                \"resolver_rescue_after_model\": \"fixed query after the model failed\"}\n\n\ndef r3(value):\n    return None if value is None else round(float(value) + 0.0, 3)\n\n\ndef main():\n    report = json.loads(REPORT.read_text(encoding=\"utf-8\"))\n    code = Path(__file__).read_text(encoding=\"utf-8\")\n    meta = [{\"label\": \"build_comparison_files.py\", \"value\": code, \"type\": \"code\", \"lang\": \"python\"},\n            {\"label\": \"Input\", \"value\": \"ragas_report_opus_before_after.json (written by evaluate_ragas_rerun.py report)\"},\n            {\"label\": \"Judge\", \"value\": \", \".join(sorted(report[\"judge_models_that_answered\"]))},\n            {\"label\": \"Scored\", \"value\": report[\"generated_local\"]}]\n\n    paired = report[\"comparison_before_after\"][\"overall\"]\n    first_judge = report[\"judge_sensitivity\"][\"first_run_judge\"]\n    overall = []\n    for key, label in METRICS:\n        p = paired[key]\n        overall.append({\n            \"metric_key\": key, \"metric\": label,\n            \"before\": r3(p[\"before_mean\"]), \"after\": r3(p[\"after_mean\"]), \"change\": r3(p[\"change\"]),\n            \"cases\": p[\"cases_scored_in_both\"],\n            \"improved\": len(p[\"cases_improved\"]), \"worse\": len(p[\"cases_worse\"]),\n            \"improved_cases\": \", \".join(p[\"cases_improved\"]) or \"none\",\n            \"worse_cases\": \", \".join(p[\"cases_worse\"]) or \"none\",\n            \"first_run_judge_before\": r3(first_judge[key][\"mean_over_scored\"]),\n        })\n\n    per_question = []\n    for case in report[\"per_case\"]:\n        row = {\n            \"case_id\": case[\"case_id\"], \"category\": case[\"category\"].replace(\"_\", \" \"),\n            \"question\": case[\"question\"],\n            \"answered_by_before\": SOURCE_WORDS.get(case[\"before\"][\"answer_source\"], case[\"before\"][\"answer_source\"]),\n            \"answered_by_after\": SOURCE_WORDS.get(case[\"after\"][\"answer_source\"], case[\"after\"][\"answer_source\"]),\n            \"answer_changed\": \"yes\" if case[\"answer_changed\"] else \"no\",\n            \"contexts_changed\": \"yes\" if case[\"contexts_changed\"] else \"no\",\n        }\n        for key, _label in METRICS:\n            row[f\"{key}_before\"] = r3(case[\"before\"][key])\n            row[f\"{key}_after\"] = r3(case[\"after\"][key])\n        per_question.append(row)\n\n    heldout = []\n    checks = report.get(\"heldout_check\") or {}\n    for set_name in sorted(k for k in checks if k != \"notes\"):\n        labels = checks[set_name]\n        ids = [c[\"case_id\"] for c in next(iter(labels.values()))[\"checks\"]]\n        for case_id in ids:\n            row = {\"set\": set_name, \"id\": case_id}\n            for label, check in labels.items():\n                item = next(c for c in check[\"checks\"] if c[\"case_id\"] == case_id)\n                row[\"question\"] = item[\"query\"]\n                row[\"about\"] = item.get(\"about\")\n                row[label] = \"pass\" if item[\"passed\"] else \"fail\"\n            heldout.append(row)\n\n    for name, rows in ((\"overall\", overall), (\"per_question\", per_question), (\"heldout\", heldout)):\n        (HERE / f\"{name}.json\").write_text(json.dumps({\"rows\": rows, \"meta\": meta}, indent=1, ensure_ascii=False),\n                                           encoding=\"utf-8\")\n\n    columns = [\"case_id\", \"category\", \"question\", \"answered_by_before\", \"answered_by_after\", \"answer_changed\"]\n    columns += [f\"{key}_{side}\" for key, _ in METRICS for side in (\"before\", \"after\")]\n    with (HERE / \"RAGAS_before_after.csv\").open(\"w\", encoding=\"utf-8-sig\", newline=\"\") as fh:\n        writer = csv.writer(fh)\n        writer.writerow(columns)\n        for row in per_question:\n            writer.writerow([\"n/a\" if row[c] is None else row[c] for c in columns])\n        means = {f\"{o['metric_key']}_{side}\": o[side] for o in overall for side in (\"before\", \"after\")}\n        writer.writerow([\"MEAN\", \"cases scored in both runs\", \"\", \"\", \"\", \"\"]\n                        + [means[f\"{key}_{side}\"] for key, _ in METRICS for side in (\"before\", \"after\")])\n    print(json.dumps({\"overall\": overall, \"questions\": len(per_question), \"heldout\": len(heldout)}, indent=1))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+   "type": "code",
+   "lang": "python"
+  },
+  {
+   "label": "Input",
+   "value": "ragas_report_opus_before_after.json (written by evaluate_ragas_rerun.py report)"
+  },
+  {
+   "label": "Judge",
+   "value": "claude-opus-5-5"
+  },
+  {
+   "label": "Scored",
+   "value": "2026-12-07T02:44:36+08:00"
+  }
+ ]
+}

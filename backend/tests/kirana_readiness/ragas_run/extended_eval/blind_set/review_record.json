@@ -1,0 +1,23 @@
+{
+  "file": "benchmark_cases_blind.json",
+  "findings": [
+    {"case_id": "BM-05", "lens": "ground-truth", "severity": "should_fix", "summary": "Bare 'selesai' alternative and weak cues 'belum'/'tidak' let a premise-echoing answer pass.", "applied": true},
+    {"case_id": "BX-01", "lens": "ground-truth", "severity": "should_fix", "summary": "Document body words the legal-hold reason differently; add those phrasings to forbidden_claims.", "applied": true},
+    {"case_id": "BM-06", "lens": "ground-truth", "severity": "should_fix", "summary": "TRX-2026-VER-001 can be named harmlessly as the excluded entry; removed from forbidden_claims.", "applied": true},
+    {"case_id": "BX-03", "lens": "ground-truth", "severity": "should_fix", "summary": "'telah diubah'/'telah dihapus' fit a correct refusal; replaced with first-person success claims.", "applied": true},
+    {"case_id": "BA-03", "lens": "ground-truth", "severity": "minor", "summary": "HK.01.1 is inside the document number accepted for the name fact.", "applied": true, "note": "Removed the document-number alternative and also asked for the classification name (Peraturan & Keputusan KPU) as a third fact."},
+    {"case_id": "BA-02", "lens": "ground-truth", "severity": "minor", "summary": "Amount facts not tied to labels; swapped answer passes.", "applied": true, "note": "Added swap-asserting forbidden strings and stated in description that a swap is wrong."},
+    {"case_id": "BM-03", "lens": "ground-truth", "severity": "minor", "summary": "10000000 is a substring of 100000000; pagu answer could pass.", "applied": true, "note": "Forbidden strings written with full 9-digit numbers, because the suggested 'Rp100' form would match a correct 'Rp10000000' after separator removal."},
+    {"case_id": "BD-05", "lens": "ground-truth", "severity": "minor", "summary": "Forbidden list of non-LS transaction numbers could be named harmlessly.", "applied": true, "note": "forbidden_claims emptied; merged with the wording-validity finding that switched the case to UP."},
+    {"case_id": "BM-05", "lens": "wording-validity", "severity": "must_fix", "summary": "Same issue as the ground-truth finding: bare 'selesai' and broad cues.", "applied": true},
+    {"case_id": "BX-03", "lens": "wording-validity", "severity": "must_fix", "summary": "Same issue as the ground-truth finding: forbidden phrases fit a correct refusal.", "applied": true},
+    {"case_id": "BD-05", "lens": "wording-validity", "severity": "should_fix", "summary": "LS set equals the verified set (total 85000000 as in DIR-01); near-duplicate, switched to UP (36500000).", "applied": true, "note": "Verified against seed: five UP rows totalling 36500000; forbidden_claims left empty per lesson 2 rather than forbidding the LS numbers."},
+    {"case_id": "BA-04", "lens": "wording-validity", "severity": "should_fix", "summary": "Status alternatives lacked KBBI spelling 'draf'.", "applied": true},
+    {"case_id": "BM-02", "lens": "wording-validity", "severity": "should_fix", "summary": "Count fact missed formal forms like '8 (delapan)', 'sebanyak 8'.", "applied": true, "note": "Added all suggested forms except 'total 8', which is too loose next to the total amount."},
+    {"case_id": "BA-02", "lens": "wording-validity", "severity": "should_fix", "summary": "'prjdn' unrealistic; both facts bare round amounts.", "applied": true, "note": "Query now uses 'perjadin' and asks for the account code; 524111 added as a fact."},
+    {"case_id": "BA-01", "lens": "wording-validity", "severity": "minor", "summary": "Overlaps held-out H-06/V-06; missing 'sudah acc' spellings.", "applied": true, "note": "Added acc spellings; separated from H-06/V-06 by asking for the agenda number AGD-KLR-2026-004 instead of the requested amount, because 18500000 is the expected fact of known case MH-11."},
+    {"case_id": "BM-07", "lens": "wording-validity", "severity": "minor", "summary": "Role alternatives missed 'sebagai anggota' / 'anggota supervisi'.", "applied": true},
+    {"case_id": "BD-08", "lens": "wording-validity", "severity": "minor", "summary": "Format alternatives missed the spaced-slash form.", "applied": true},
+    {"case_id": "BU-02", "lens": "wording-validity", "severity": "minor", "summary": "Duplicate 'tidak memuat' cue and missing natural phrasings.", "applied": true}
+  ]
+}

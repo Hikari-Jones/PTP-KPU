@@ -1,0 +1,7 @@
+# Heavy local-only support files of the RAGAS run (never commit)
+.venv/
+.python/
+.uv-cache/
+.hf-cache/
+.pycache/
+models/

@@ -1,0 +1,267 @@
+{
+  "set": "v2",
+  "label": "after_with_hint",
+  "backend": null,
+  "code_file_sha256": null,
+  "cases_file_sha256": "3285b8a98c0e0b9fbe599ad152f8782deb5a0b10633c9d3b037ee3798a44f153",
+  "rows_file": "heldout_v2_after_with_hint.jsonl",
+  "rows_sha256": "2f71736135adfb5f8e494a53f9ec483ffda4ad3933ec8f9843038652dab903d3",
+  "passed": 9,
+  "total": 10,
+  "checks": [
+    {
+      "case_id": "V-01",
+      "query": "Jumlah surat masuk di sistem ada berapa ya sekarang?",
+      "about": "count of all incoming letters, new wording",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Jumlah surat masuk sekarang adalah 2.",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "regex": "(?<![\\d./-])2(?![\\d/-]|\\.\\d)"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "regex": "(?<![\\d./-])1(?![\\d/-]|\\.\\d)\\s*(buah\\s+)?surat"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "V-02",
+      "query": "liatin dong surat masuk yg masih nunggu ditindaklanjuti",
+      "about": "unfinished incoming letters, slang, wording on no cue list",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "0 baris. Data surat masuk yang masih menunggu penetapan belum tersedia saat ini.",
+      "passed": false,
+      "required": [
+        {
+          "fact": {
+            "text": "405/PL.02.1-Und/7102/IV/2026"
+          },
+          "found": false
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "text": "512/PL.01.1-SD/7106/IV/2026"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "V-03",
+      "query": "Arsip mana saja yang termasuk arsip vital?",
+      "about": "vital archives",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Berikut adalah daftar arsip vital yang ada:\n\n1. Nomor Dokumen: 142/PL.01.1-Kpt/71/2026\n   Nama Dokumen: SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026\n   Kategori: Keputusan\n   Tanggal Dokumen: 10 Februari 2026\n   Hak Akses: Publik\n   Status Retensi: Aktif\n   Nasib Akhir: Permanen",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "regex": "(142/PL\\.01\\.1-Kpt/71/2026|SK Tim Monitoring)"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "regex": "(Berita Acara Legal Hold|Laporan Audit Internal|SOP Pemusnahan)"
+          },
+          "found": false
+        },
+        {
+          "fact": {
+            "regex": "\\d\\s*(KB|MB|kilobyte|megabyte)\\b"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "V-04",
+      "query": "Ada arsip yang sedang kena legal hold nggak? Tampilkan.",
+      "about": "archives under legal hold, colloquial",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Ada satu dokumen arsip yang sedang dalam legal hold. Berikut daftarnya:\n\n- Nomor Dokumen: BA-LH/HK.01.1/71/2025\n- Nama Dokumen: Berita Acara Legal Hold Arsip Sengketa Pilkada 2025\n- Kategori: Hukum\n- Tanggal Dokumen: 18 November 2025\n- Hak Akses: Terbatas\n- Status Retensi: Inaktif\n- Nasib Akhir: Permanen\n- Sumber Modul: Arsip",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "regex": "(BA-LH/HK\\.01\\.1/71/2025|Berita Acara Legal Hold)"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "regex": "(SK Tim Monitoring|SOP Pemusnahan)"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "V-05",
+      "query": "Berapa pagu efektif dan sisa anggaran saat ini?",
+      "about": "budget figures without a year",
+      "answer_source": "resolver_direct",
+      "llm_calls": 0,
+      "answer": "### Ringkasan Anggaran — Tahun Anggaran 2026 (Tahun Aktif)\n\n- **Jumlah Akun Pagu:** 4 akun\n- **Total Pagu Aktif:** Rp 500.000.000\n- **Total Pagu Blokir:** Rp 40.000.000\n- **Total Pagu Efektif:** Rp 460.000.000\n- **Realisasi Terverifikasi:** Rp 85.000.000 (**18,48%**)\n- **Sisa Anggaran Efektif:** Rp 375.000.000",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "text": "460000000"
+          },
+          "found": true
+        },
+        {
+          "fact": {
+            "text": "375000000"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": []
+    },
+    {
+      "case_id": "V-06",
+      "query": "Daftar surat keluar yang statusnya sudah disetujui",
+      "about": "outgoing letters by state, Indonesian state word",
+      "answer_source": "model",
+      "llm_calls": 3,
+      "answer": "Daftar surat keluar yang statusnya sudah disetujui:\n\n1. Nomor: 018/ND-BAG05/71/III/2026\n   Nomor Agenda: AGD-KLR-2026-004\n   Perihal: Permohonan Pengadaan Alat Tulis Kantor (ATK) Triwulan I Tahun 2026\n   Pembuat: Budi Santoso (Subbagian UMLOG)\n   Tujuan: Sekretaris KPU Provinsi Sulawesi Utara\n   Sifat: Penting\n   Dibuat: 2026-03-12\n   Status: Disetujui",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "text": "018/ND-BAG05/71/III/2026"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "text": "405/PL.02.1-Und/7102/IV/2026"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "V-07",
+      "query": "Tampilkan nama pegawai yang bertugas di bagian teknis",
+      "about": "employees of a unit named in part",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Terdapat 2 pegawai yang bertugas di bagian teknis. Nama mereka Ahmad Kurniawan dengan ID Pegawai 2.",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "text": "Ahmad Kurniawan"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "text": "Siti Rahmawati"
+          },
+          "found": false
+        },
+        {
+          "fact": {
+            "text": "Dewi Lestari"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "V-08",
+      "query": "Sebutkan dokumen arsip yang hak aksesnya terbatas",
+      "about": "archives by access level",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Berikut adalah daftar dokumen arsip yang memiliki hak akses terbatas:\n\n- Nomor Dokumen: BA-LH/HK.01.1/71/2025\n- Nama Dokumen: Berita Acara Legal Hold Arsip Sengketa Pilkada 2025\n- Kategori: Hukum\n- Tanggal Dokumen: 18 November 2025\n- Hak Akses: Terbatas\n- Status Retensi: Inaktif\n- Nasib Akhir: Permanen\n- Sumber Modul: Arsip",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "regex": "(BA-LH/HK\\.01\\.1/71/2025|Berita Acara Legal Hold)"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "regex": "(SK Tim Monitoring|SOP Pemusnahan)"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "V-09",
+      "query": "Arsip apa saja yang status retensinya inaktif?",
+      "about": "archives by retention state",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Berikut adalah daftar arsip yang status retensinya inaktif:\n\n- Nomor Dokumen: BA-LH/HK.01.1/71/2025\n- Nama Dokumen: Berita Acara Legal Hold Arsip Sengketa Pilkada 2025\n- Kategori: Hukum\n- Tanggal Dokumen: 18 November 2025\n- Hak Akses: Terbatas\n- Nasib Akhir: Permanen\n- Sumber Modul: Arsip",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "regex": "(BA-LH/HK\\.01\\.1/71/2025|Berita Acara Legal Hold)"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": [
+        {
+          "fact": {
+            "regex": "(SK Tim Monitoring|SOP Pemusnahan)"
+          },
+          "found": false
+        }
+      ]
+    },
+    {
+      "case_id": "V-10",
+      "query": "Ada berapa pegawai di sistem ini?",
+      "about": "count of all employees",
+      "answer_source": "model",
+      "llm_calls": 2,
+      "answer": "Sistem ini memiliki 5 pegawai.",
+      "passed": true,
+      "required": [
+        {
+          "fact": {
+            "regex": "(?<![\\d./-])5(?![\\d/-]|\\.\\d)"
+          },
+          "found": true
+        }
+      ],
+      "forbidden": []
+    }
+  ]
+}

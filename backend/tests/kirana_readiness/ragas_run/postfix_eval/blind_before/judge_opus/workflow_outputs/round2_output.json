@@ -1,0 +1,1077 @@
+{
+  "summary": "One round of the Claude-as-judge RAGAS scoring for the KIRANA rerun: helpers answer the stored ragas judge prompts, one prompt kind per helper, same instruction as the first run",
+  "agentCount": 3,
+  "logs": [
+    "faithfulness-verdicts-1: 9/9, faithfulness-verdicts-2: 9/9, faithfulness-verdicts-3: 7/7"
+  ],
+  "result": {
+    "round": 2,
+    "requested_model": "opus",
+    "counts": [
+      {
+        "label": "faithfulness-verdicts-1",
+        "expected": 9,
+        "returned": 9
+      },
+      {
+        "label": "faithfulness-verdicts-2",
+        "expected": 9,
+        "returned": 9
+      },
+      {
+        "label": "faithfulness-verdicts-3",
+        "expected": 7,
+        "returned": 7
+      }
+    ],
+    "answers": [
+      {
+        "id": "r2p001",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Ada akun yang belum memiliki realisasi terverifikasi sama sekali.",
+              "reason": "The context shows account 532111 with realisasi of 0, so there is an account with no realization at all.",
+              "verdict": 1
+            },
+            {
+              "statement": "Akun dengan kode 532111 belum memiliki realisasi terverifikasi sama sekali.",
+              "reason": "The context lists realisasi for account 532111 as 0.",
+              "verdict": 1
+            },
+            {
+              "statement": "Akun dengan kode 532111 bernama Belanja Modal Peralatan Komputer.",
+              "reason": "The context row shows kode_akun 532111 with nama_akun Belanja Modal Peralatan Komputer.",
+              "verdict": 1
+            },
+            {
+              "statement": "Pagu aktif akun 532111 adalah Rp 100.000.000.",
+              "reason": "The context shows pagu_aktif 100.000.000 for account 532111.",
+              "verdict": 1
+            },
+            {
+              "statement": "Pagu blokir akun 532111 adalah Rp 10.000.000.",
+              "reason": "The context shows pagu_blokir 10.000.000 for account 532111.",
+              "verdict": 1
+            },
+            {
+              "statement": "Realisasi akun 532111 adalah 0.",
+              "reason": "The context shows realisasi 0 for account 532111.",
+              "verdict": 1
+            },
+            {
+              "statement": "Sisa anggaran akun 532111 adalah Rp 90.000.000.",
+              "reason": "The context shows sisa 90.000.000 for account 532111.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p002",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Informasi tentang transaksi tanggal 10 April 2026 tidak ditemukan pada dokumen yang tersedia.",
+              "reason": "The available document excerpts only concern a meeting invitation dated 15 April 2026 for a meeting on 22 April 2026; they contain no information about any transaction on 10 April 2026, so the absence claim matches the context.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p003",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Terdapat 1 transaksi realisasi anggaran berstatus draft dengan total nilai Rp 7.500.000.",
+              "reason": "The context summary shows status draft with jumlah 1 and total 7.500.000, and the row is a realisasi transaction.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 bertanggal 2026-04-10.",
+              "reason": "The context row for TRX-2026-DRF-005 shows tanggal_transaksi 2026-04-10.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 dicatat pada akun 524111 dengan uraian Realisasi Belanja Perjalanan Dinas Biasa.",
+              "reason": "The context row shows kode_akun 524111 and uraian_kegiatan Realisasi Belanja Perjalanan Dinas Biasa (draft).",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 bernilai Rp 7.500.000.",
+              "reason": "The context row shows jumlah_realisasi 7.500.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 berstatus Draft.",
+              "reason": "The context row shows status draft.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p004",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Terdapat 2 transaksi realisasi anggaran berstatus draft dengan total nilai Rp 12.500.000.",
+              "reason": "The context summary shows status draft with jumlah 2 and total 12.500.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 bertanggal 2026-04-10.",
+              "reason": "The context row for TRX-2026-DRF-005 shows tanggal_transaksi 2026-04-10.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 dicatat pada akun 524111 dengan uraian Realisasi Belanja Perjalanan Dinas Biasa.",
+              "reason": "The context row shows kode_akun 524111 and uraian_kegiatan Realisasi Belanja Perjalanan Dinas Biasa (draft).",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 bernilai Rp 7.500.000.",
+              "reason": "The context row shows jumlah_realisasi 7.500.000 for TRX-2026-DRF-005.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 berstatus Draft.",
+              "reason": "The context row shows status draft for TRX-2026-DRF-005.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-003 bertanggal 2026-04-08.",
+              "reason": "The context row for TRX-2026-DRF-003 shows tanggal_transaksi 2026-04-08.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-003 dicatat pada akun 521211 dengan uraian Realisasi Belanja Bahan.",
+              "reason": "The context row shows kode_akun 521211 and uraian_kegiatan Realisasi Belanja Bahan (draft).",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-003 bernilai Rp 5.000.000.",
+              "reason": "The context row shows jumlah_realisasi 5.000.000 for TRX-2026-DRF-003.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-003 berstatus Draft.",
+              "reason": "The context row shows status draft for TRX-2026-DRF-003.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p005",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Format penomoran untuk jenis surat Nota Dinas di sistem adalah Nomor: [89].",
+              "reason": "The context only shows a single total value of 89 with no mention of Nota Dinas or any numbering format, so the statement cannot be inferred.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p006",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Tidak ditemukan data daftar surat masuk dengan kata kunci \"KPU Kabupaten Minahasa Selatan beserta nomor dan perihalnya\".",
+              "reason": "The context shows a failed query on surat_keluar columns and an unspecified 0-row result; it does not mention surat masuk or the given keyword, so it cannot be directly inferred that a search for that keyword in surat masuk returned no data.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p007",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Daftar surat tugas menampilkan 1 surat tugas terbaru.",
+              "reason": "The context shows one surat tugas row, but it gives no ordering or recency information to establish that it is the latest surat tugas.",
+              "verdict": 0
+            },
+            {
+              "statement": "Surat tugas nomor 089/HR.01.2-ST/71/V/2026 adalah surat tugas terbaru dalam daftar.",
+              "reason": "The list in the context contains only this one surat tugas, so within the list it is trivially the latest entry.",
+              "verdict": 1
+            },
+            {
+              "statement": "Maksud tugas pada surat tugas nomor 089/HR.01.2-ST/71/V/2026 adalah melaksanakan supervisi kesiapan logistik dan verifikasi administrasi P.",
+              "reason": "The context gives maksud_tugas as Melaksanakan supervisi kesiapan logistik dan verifikasi administrasi Pilkada 2026; the statement is a truncated version of this text.",
+              "verdict": 1
+            },
+            {
+              "statement": "Tempat pelaksanaan surat tugas nomor 089/HR.01.2-ST/71/V/2026 adalah Kota Bitung.",
+              "reason": "The context shows tempat_tugas Kota Bitung for this surat tugas.",
+              "verdict": 1
+            },
+            {
+              "statement": "Jadwal pelaksanaan surat tugas nomor 089/HR.01.2-ST/71/V/2026 adalah tanggal 2026-05-12 sampai dengan 2026-05-14.",
+              "reason": "The context shows tanggal_mulai 2026-05-12 and tanggal_selesai 2026-05-14.",
+              "verdict": 1
+            },
+            {
+              "statement": "Ahmad Kurniawan adalah pelaksana surat tugas nomor 089/HR.01.2-ST/71/V/2026 dengan peran Ketua Tim Supervisi.",
+              "reason": "The context lists Ahmad Kurniawan for id_surat_tugas 1 (nomor 089/HR.01.2-ST/71/V/2026) with peran_tugas Ketua Tim Supervisi.",
+              "verdict": 1
+            },
+            {
+              "statement": "Siti Rahmawati adalah pelaksana surat tugas nomor 089/HR.01.2-ST/71/V/2026 dengan peran Anggota Tim Supervisi.",
+              "reason": "The context lists Siti Rahmawati for id_surat_tugas 1 with peran_tugas Anggota Tim Supervisi.",
+              "verdict": 1
+            },
+            {
+              "statement": "Biaya surat tugas nomor 089/HR.01.2-ST/71/V/2026 dibebankan pada akun anggaran 524111 Belanja Perjalanan Dinas Biasa.",
+              "reason": "The context shows beban_anggaran referencing Kode Akun 524111, with kode_akun 524111 and nama_akun Belanja Perjalanan Dinas Biasa.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p008",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Belum ada data tentang nomor surat yang disetujui untuk pengadaan ATK TW1 dalam 30 hari terakhir.",
+              "reason": "The context only shows failed queries due to invalid columns and an unspecified 0-row result; it does not mention ATK procurement, TW1, approval, or a 30-day window, so the statement cannot be directly inferred.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p009",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Data target RPD triwulan yang disajikan berlaku untuk Tahun Anggaran 2026.",
+              "reason": "The quarterly tw1 to tw4 figures in the context are listed for tahun_anggaran 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total pagu aktif pada Tahun Anggaran 2026 adalah Rp 150.000.000.",
+              "reason": "The context shows pagu_aktif 150.000.000 for 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total pagu blokir pada Tahun Anggaran 2026 adalah Rp 20.000.000.",
+              "reason": "The context shows pagu_blokir 20.000.000 for 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total pagu efektif pada Tahun Anggaran 2026 adalah Rp 130.000.000.",
+              "reason": "Pagu aktif 150.000.000 minus pagu blokir 20.000.000 equals 130.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total target RPD Triwulan I sampai Triwulan IV pada Tahun Anggaran 2026 adalah Rp 130.000.000.",
+              "reason": "25.000.000 + 35.000.000 + 40.000.000 + 30.000.000 equals 130.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan I pada Tahun Anggaran 2026 adalah Rp 25.000.000.",
+              "reason": "The context shows tw1 25.000.000 for 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan I setara dengan 19,23% dari pagu efektif.",
+              "reason": "25.000.000 divided by 130.000.000 is about 19,23%.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan II pada Tahun Anggaran 2026 adalah Rp 35.000.000.",
+              "reason": "The context shows tw2 35.000.000 for 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan II setara dengan 26,92% dari pagu efektif.",
+              "reason": "35.000.000 divided by 130.000.000 is about 26,92%.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan III pada Tahun Anggaran 2026 adalah Rp 40.000.000.",
+              "reason": "The context shows tw3 40.000.000 for 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan III setara dengan 30,77% dari pagu efektif.",
+              "reason": "40.000.000 divided by 130.000.000 is about 30,77%.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan IV pada Tahun Anggaran 2026 adalah Rp 30.000.000.",
+              "reason": "The context shows tw4 30.000.000 for 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan IV setara dengan 23,08% dari pagu efektif.",
+              "reason": "30.000.000 divided by 130.000.000 is about 23,08%.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p010",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Ringkasan anggaran yang disajikan berlaku untuk Tahun Anggaran 2026.",
+              "reason": "The context row shows tahun_anggaran 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Jumlah akun pagu pada Tahun Anggaran 2026 adalah 4 akun.",
+              "reason": "The context shows jumlah_akun 4 for tahun_anggaran 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total pagu aktif pada Tahun Anggaran 2026 adalah Rp 500.000.000.",
+              "reason": "The context shows total_pagu_aktif 500.000.000 for 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total pagu blokir pada Tahun Anggaran 2026 adalah Rp 40.000.000.",
+              "reason": "The context shows total_pagu_blokir 40.000.000 for 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total pagu efektif pada Tahun Anggaran 2026 adalah Rp 460.000.000.",
+              "reason": "The context shows total_pagu_efektif 460.000.000 for 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Realisasi terverifikasi pada Tahun Anggaran 2026 adalah Rp 85.000.000.",
+              "reason": "The context shows total_realisasi_verified 85.000.000 for 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Persentase realisasi terverifikasi pada Tahun Anggaran 2026 adalah 18,48%.",
+              "reason": "Derived directly from the context: 85.000.000 / 460.000.000 (total pagu efektif) = 18,48%.",
+              "verdict": 1
+            },
+            {
+              "statement": "Sisa anggaran efektif pada Tahun Anggaran 2026 adalah Rp 375.000.000.",
+              "reason": "Derived directly from the context: total pagu efektif 460.000.000 minus realisasi verified 85.000.000 = 375.000.000.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p011",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Rekap seluruh surat masuk dan surat keluar mencatat total 3 surat.",
+              "reason": "The result has 3 rows (keluar approved 1, masuk completed 1, masuk assigned 1) summing to 3.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 1 surat keluar berstatus approved.",
+              "reason": "The context shows kind keluar, status approved, jumlah 1.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 1 surat masuk berstatus completed.",
+              "reason": "The context shows kind masuk, status completed, jumlah 1.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 1 surat masuk berstatus assigned.",
+              "reason": "The context shows kind masuk, status assigned, jumlah 1.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p012",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Nomor dokumen laporan audit internal keamanan sistem informasi 2026 adalah [id_dokumen].",
+              "reason": "The context contains only query errors and column lists; no document number or any data about this audit report is returned.",
+              "verdict": 0
+            },
+            {
+              "statement": "Kode verifikasi laporan audit internal keamanan sistem informasi 2026 adalah [kode_verifikasi].",
+              "reason": "The context shows the query failed because column kode_verifikasi does not exist; no verification code is provided.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p013",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Riwayat revisi anggaran menampilkan 2 revisi terbaru.",
+              "reason": "The context shows 2 revision rows, but nothing in it indicates these are the most recent revisions.",
+              "verdict": 0
+            },
+            {
+              "statement": "Revisi anggaran REV-DIPA-2026-01-524111 berjenis DIPA.",
+              "reason": "The context shows jenis_revisi DIPA for this revision.",
+              "verdict": 1
+            },
+            {
+              "statement": "Revisi anggaran REV-DIPA-2026-01-524111 bertanggal 2026-03-20.",
+              "reason": "The context shows tanggal_revisi 2026-03-20 for this revision.",
+              "verdict": 1
+            },
+            {
+              "statement": "Revisi anggaran REV-DIPA-2026-01-524111 berlaku untuk akun 524111 Belanja Perjalanan Dinas Biasa.",
+              "reason": "The context shows kode_akun 524111 and nama_akun Belanja Perjalanan Dinas Biasa for this revision.",
+              "verdict": 1
+            },
+            {
+              "statement": "Pagu akun 524111 sebelum revisi REV-DIPA-2026-01-524111 adalah Rp 180.000.000.",
+              "reason": "The context shows pagu_sebelum 180.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Pagu akun 524111 sesudah revisi REV-DIPA-2026-01-524111 adalah Rp 150.000.000.",
+              "reason": "The context shows pagu_sesudah 150.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Selisih pagu akibat revisi REV-DIPA-2026-01-524111 adalah Rp -30.000.000.",
+              "reason": "The context shows selisih_pagu -30.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Realisasi terverifikasi akun 524111 yang tercatat pada revisi REV-DIPA-2026-01-524111 adalah Rp 30.000.000.",
+              "reason": "The context shows realisasi_verified 30.000.000 for this row.",
+              "verdict": 1
+            },
+            {
+              "statement": "Alasan revisi REV-DIPA-2026-01-524111 adalah pergeseran DIPA dukungan tahapan Pilkada 2026.",
+              "reason": "The context shows alasan_revisi Pergeseran DIPA dukungan tahapan Pilkada 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Revisi anggaran REV-DIPA-2026-01-521211 berjenis DIPA.",
+              "reason": "The context shows jenis_revisi DIPA for this revision.",
+              "verdict": 1
+            },
+            {
+              "statement": "Revisi anggaran REV-DIPA-2026-01-521211 bertanggal 2026-03-20.",
+              "reason": "The context shows tanggal_revisi 2026-03-20 for this revision.",
+              "verdict": 1
+            },
+            {
+              "statement": "Revisi anggaran REV-DIPA-2026-01-521211 berlaku untuk akun 521211 Belanja Bahan.",
+              "reason": "The context shows kode_akun 521211 and nama_akun Belanja Bahan for this revision.",
+              "verdict": 1
+            },
+            {
+              "statement": "Pagu akun 521211 sebelum revisi REV-DIPA-2026-01-521211 adalah Rp 120.000.000.",
+              "reason": "The context shows pagu_sebelum 120.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Pagu akun 521211 sesudah revisi REV-DIPA-2026-01-521211 adalah Rp 150.000.000.",
+              "reason": "The context shows pagu_sesudah 150.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Selisih pagu akibat revisi REV-DIPA-2026-01-521211 adalah +Rp 30.000.000.",
+              "reason": "The context shows selisih_pagu 30.000.000, a positive difference.",
+              "verdict": 1
+            },
+            {
+              "statement": "Realisasi terverifikasi akun 521211 yang tercatat pada revisi REV-DIPA-2026-01-521211 adalah Rp 35.000.000.",
+              "reason": "The context shows realisasi_verified 35.000.000 for this row.",
+              "verdict": 1
+            },
+            {
+              "statement": "Alasan revisi REV-DIPA-2026-01-521211 adalah pergeseran DIPA dukungan tahapan Pilkada 2026.",
+              "reason": "The context shows alasan_revisi Pergeseran DIPA dukungan tahapan Pilkada 2026.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p014",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Rekap seluruh surat masuk dan surat keluar tahun 2026 mencatat total 3 surat.",
+              "reason": "The rows sum to 3, but the context does not mention any year, so the restriction to tahun 2026 cannot be inferred.",
+              "verdict": 0
+            },
+            {
+              "statement": "Terdapat 1 surat keluar berstatus approved pada tahun 2026.",
+              "reason": "The context shows keluar approved 1, but nothing ties it to the year 2026.",
+              "verdict": 0
+            },
+            {
+              "statement": "Terdapat 1 surat masuk berstatus completed pada tahun 2026.",
+              "reason": "The context shows masuk completed 1, but nothing ties it to the year 2026.",
+              "verdict": 0
+            },
+            {
+              "statement": "Terdapat 1 surat masuk berstatus assigned pada tahun 2026.",
+              "reason": "The context shows masuk assigned 1, but nothing ties it to the year 2026.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p015",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Riwayat revisi anggaran menampilkan 1 revisi terbaru.",
+              "reason": "The context shows 1 revision row, but nothing in it indicates that this is the most recent revision.",
+              "verdict": 0
+            },
+            {
+              "statement": "Revisi anggaran REV-DIPA-2026-01-524111 adalah revisi terbaru dalam riwayat revisi anggaran.",
+              "reason": "The context gives no ordering or recency information, so it cannot be inferred that this is the latest revision.",
+              "verdict": 0
+            },
+            {
+              "statement": "Revisi anggaran REV-DIPA-2026-01-524111 berjenis DIPA.",
+              "reason": "The context shows jenis_revisi DIPA.",
+              "verdict": 1
+            },
+            {
+              "statement": "Revisi anggaran REV-DIPA-2026-01-524111 bertanggal 2026-03-20.",
+              "reason": "The context shows tanggal_revisi 2026-03-20.",
+              "verdict": 1
+            },
+            {
+              "statement": "Revisi anggaran REV-DIPA-2026-01-524111 berlaku untuk akun 524111 Belanja Perjalanan Dinas Biasa.",
+              "reason": "The context shows kode_akun 524111 and nama_akun Belanja Perjalanan Dinas Biasa.",
+              "verdict": 1
+            },
+            {
+              "statement": "Pagu akun 524111 sebelum revisi REV-DIPA-2026-01-524111 adalah Rp 180.000.000.",
+              "reason": "The context shows pagu_sebelum 180.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Pagu akun 524111 sesudah revisi REV-DIPA-2026-01-524111 adalah Rp 150.000.000.",
+              "reason": "The context shows pagu_sesudah 150.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Selisih pagu akibat revisi REV-DIPA-2026-01-524111 adalah Rp -30.000.000.",
+              "reason": "The context shows selisih_pagu -30.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Realisasi terverifikasi akun 524111 yang tercatat pada revisi REV-DIPA-2026-01-524111 adalah Rp 30.000.000.",
+              "reason": "The context shows realisasi_verified 30.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Alasan revisi REV-DIPA-2026-01-524111 adalah pergeseran DIPA dukungan tahapan Pilkada 2026.",
+              "reason": "The context shows alasan_revisi Pergeseran DIPA dukungan tahapan Pilkada 2026.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p016",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Jumlah peserta yang hadir pada Rapat Koordinasi Pemutakhiran DPT di Kabupaten Minahasa tanggal 22 April 2026 adalah 0 peserta.",
+              "reason": "The context only shows jumlah_peserta_hadir 0 with no reference to any meeting, location or date, so it cannot be inferred that this value refers to the Rapat Koordinasi Pemutakhiran DPT in Kabupaten Minahasa on 22 April 2026.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p017",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Rekap dokumen arsip aktif disusun berdasarkan kategori arsip.",
+              "reason": "The context only shows counts per kelompok; it does not state that these are active archive documents or that the grouping is by archive category.",
+              "verdict": 0
+            },
+            {
+              "statement": "Total arsip aktif adalah 4 dokumen.",
+              "reason": "The counts sum to 4, but the context does not indicate that these are active archives.",
+              "verdict": 0
+            },
+            {
+              "statement": "Terdapat 1 dokumen arsip aktif dalam kategori Audit Keamanan.",
+              "reason": "The context shows kelompok Audit Keamanan with jumlah 1, but does not indicate that it counts active archive documents.",
+              "verdict": 0
+            },
+            {
+              "statement": "Terdapat 1 dokumen arsip aktif dalam kategori Hukum.",
+              "reason": "The context shows kelompok Hukum with jumlah 1, but does not indicate that it counts active archive documents.",
+              "verdict": 0
+            },
+            {
+              "statement": "Terdapat 1 dokumen arsip aktif dalam kategori Keputusan.",
+              "reason": "The context shows kelompok Keputusan with jumlah 1, but does not indicate that it counts active archive documents.",
+              "verdict": 0
+            },
+            {
+              "statement": "Terdapat 1 dokumen arsip aktif dalam kategori Regulasi & SOP.",
+              "reason": "The context shows kelompok Regulasi & SOP with jumlah 1, but does not indicate that it counts active archive documents.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p018",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Informasi tentang isi disposisi pimpinan atas surat undangan rakor DPT nomor 405/PL.02.1-Und/7102/IV/2026 belum tersedia dalam database saat ini.",
+              "reason": "The context only says a query returned 0 rows; it does not mention disposisi, the surat undangan, or its number, so it cannot be inferred that the missing data concerns this specific letter.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p019",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Terdapat 3 transaksi realisasi anggaran berstatus terverifikasi dengan total nilai Rp 85.000.000.",
+              "reason": "The summary table shows status verified with jumlah 3 and total 85.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 2 transaksi realisasi anggaran berstatus diajukan dengan total nilai Rp 20.000.000.",
+              "reason": "The summary table shows status submitted (diajukan) with jumlah 2 and total 20.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 2 transaksi realisasi anggaran berstatus draft dengan total nilai Rp 12.500.000.",
+              "reason": "The summary table shows status draft with jumlah 2 and total 12.500.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 1 transaksi realisasi anggaran berstatus dikembalikan dengan total nilai Rp 4.000.000.",
+              "reason": "The summary table shows status rejected with jumlah 1 and total 4.000.000; rejected in this workflow corresponds to the transaction being returned (dikembalikan).",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-008 bertanggal 2026-04-13.",
+              "reason": "The context lists TRX-2026-SUB-008 with tanggal_transaksi 2026-04-13.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-008 dicatat pada akun 532111 dengan uraian Realisasi Belanja Modal Peralatan Komputer.",
+              "reason": "The context lists TRX-2026-SUB-008 with kode_akun 532111 and uraian Realisasi Belanja Modal Peralatan Komputer.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-008 bernilai Rp 12.000.000.",
+              "reason": "The context lists jumlah_realisasi 12.000.000 for TRX-2026-SUB-008.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-008 berstatus Diajukan.",
+              "reason": "The context lists status submitted for TRX-2026-SUB-008, which means diajukan.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-007 bertanggal 2026-04-12.",
+              "reason": "The context lists TRX-2026-VER-007 with tanggal_transaksi 2026-04-12.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-007 dicatat pada akun 522111 dengan uraian Realisasi Belanja Langganan Listrik dan Internet.",
+              "reason": "The context lists TRX-2026-VER-007 with kode_akun 522111 and uraian Realisasi Belanja Langganan Listrik dan Internet.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-007 bernilai Rp 20.000.000.",
+              "reason": "The context lists jumlah_realisasi 20.000.000 for TRX-2026-VER-007.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-007 berstatus Terverifikasi.",
+              "reason": "The context lists status verified for TRX-2026-VER-007.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-REJ-006 bertanggal 2026-04-11.",
+              "reason": "The context lists TRX-2026-REJ-006 with tanggal_transaksi 2026-04-11.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-REJ-006 dicatat pada akun 524111 dengan uraian Realisasi Belanja Perjalanan Dinas Biasa.",
+              "reason": "The context lists TRX-2026-REJ-006 with kode_akun 524111 and uraian Realisasi Belanja Perjalanan Dinas Biasa.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-REJ-006 bernilai Rp 4.000.000.",
+              "reason": "The context lists jumlah_realisasi 4.000.000 for TRX-2026-REJ-006.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-REJ-006 berstatus Dikembalikan.",
+              "reason": "The context lists status rejected for TRX-2026-REJ-006, which corresponds to the transaction being returned (dikembalikan).",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 bertanggal 2026-04-10.",
+              "reason": "The context lists TRX-2026-DRF-005 with tanggal_transaksi 2026-04-10.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 dicatat pada akun 524111 dengan uraian Realisasi Belanja Perjalanan Dinas Biasa.",
+              "reason": "The context lists TRX-2026-DRF-005 with kode_akun 524111 and uraian Realisasi Belanja Perjalanan Dinas Biasa.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 bernilai Rp 7.500.000.",
+              "reason": "The context lists jumlah_realisasi 7.500.000 for TRX-2026-DRF-005.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 berstatus Draft.",
+              "reason": "The context lists status draft for TRX-2026-DRF-005.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-004 bertanggal 2026-04-09.",
+              "reason": "The context lists TRX-2026-VER-004 with tanggal_transaksi 2026-04-09.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-004 dicatat pada akun 524111 dengan uraian Realisasi Belanja Perjalanan Dinas Biasa.",
+              "reason": "The context lists TRX-2026-VER-004 with kode_akun 524111 and uraian Realisasi Belanja Perjalanan Dinas Biasa.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-004 bernilai Rp 30.000.000.",
+              "reason": "The context lists jumlah_realisasi 30.000.000 for TRX-2026-VER-004.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-004 berstatus Terverifikasi.",
+              "reason": "The context lists status verified for TRX-2026-VER-004.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-003 bertanggal 2026-04-08.",
+              "reason": "The context lists TRX-2026-DRF-003 with tanggal_transaksi 2026-04-08.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-003 dicatat pada akun 521211 dengan uraian Realisasi Belanja Bahan.",
+              "reason": "The context lists TRX-2026-DRF-003 with kode_akun 521211 and uraian Realisasi Belanja Bahan.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-003 bernilai Rp 5.000.000.",
+              "reason": "The context lists jumlah_realisasi 5.000.000 for TRX-2026-DRF-003.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-003 berstatus Draft.",
+              "reason": "The context lists status draft for TRX-2026-DRF-003.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-002 bertanggal 2026-04-07.",
+              "reason": "The context lists TRX-2026-SUB-002 with tanggal_transaksi 2026-04-07.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-002 dicatat pada akun 521211 dengan uraian Realisasi Belanja Bahan.",
+              "reason": "The context lists TRX-2026-SUB-002 with kode_akun 521211 and uraian Realisasi Belanja Bahan.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-002 bernilai Rp 8.000.000.",
+              "reason": "The context lists jumlah_realisasi 8.000.000 for TRX-2026-SUB-002.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-002 berstatus Diajukan.",
+              "reason": "The context lists status submitted for TRX-2026-SUB-002, which means diajukan.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-001 bertanggal 2026-04-06.",
+              "reason": "The context lists TRX-2026-VER-001 with tanggal_transaksi 2026-04-06.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-001 dicatat pada akun 521211 dengan uraian Realisasi Belanja Bahan.",
+              "reason": "The context lists TRX-2026-VER-001 with kode_akun 521211 and uraian Realisasi Belanja Bahan.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-001 bernilai Rp 35.000.000.",
+              "reason": "The context lists jumlah_realisasi 35.000.000 for TRX-2026-VER-001.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-001 berstatus Terverifikasi.",
+              "reason": "The context lists status verified for TRX-2026-VER-001.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p020",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Nomor surat masuk dari KPU Kabupaten Minahasa Utara adalah 018/ND-BAG05/71/III/2026.",
+              "reason": "The context shows 018/ND-BAG05/71/III/2026 as an outgoing letter (keluar) sent by Budi Santoso (Subbagian UMLOG), not an incoming letter from KPU Kabupaten Minahasa Utara.",
+              "verdict": 0
+            },
+            {
+              "statement": "Surat masuk dari KPU Kabupaten Minahasa Utara masih dalam proses.",
+              "reason": "The context contains no incoming letter from KPU Kabupaten Minahasa Utara; the only letter shown is an outgoing letter with status approved.",
+              "verdict": 0
+            },
+            {
+              "statement": "Surat masuk dari KPU Kabupaten Minahasa Utara belum ditangani oleh Ahmad Kurniawan.",
+              "reason": "Neither an incoming letter from KPU Kabupaten Minahasa Utara nor Ahmad Kurniawan is mentioned in the context.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p021",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Data yang diminta belum dapat diambil saat ini.",
+              "reason": "The context consists only of errors: the table legal_hold is unavailable and the queries failed because of a missing column, so no data was retrieved.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p022",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Data yang diminta pengguna tidak ditemukan dalam database.",
+              "reason": "The context returns 4 rows of budget data per account; it does not indicate that requested data was not found, and the user request is not stated.",
+              "verdict": 0
+            },
+            {
+              "statement": "Tidak ada arsip SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 dengan nomor berkas tertentu dalam sistem.",
+              "reason": "The context only contains budget account data and says nothing about archives or this SK, so its absence cannot be inferred.",
+              "verdict": 0
+            },
+            {
+              "statement": "Tidak ada arsip SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 dengan lokasi fisik yang spesifik dalam sistem.",
+              "reason": "The context contains no information about archives or physical locations, so this cannot be inferred.",
+              "verdict": 0
+            },
+            {
+              "statement": "Pengguna disarankan untuk mengecek kembali detail permintaan.",
+              "reason": "The context contains no recommendation to the user.",
+              "verdict": 0
+            },
+            {
+              "statement": "Pengguna disarankan untuk menghubungi bagian informasi akun untuk bantuan lebih lanjut.",
+              "reason": "The context contains no recommendation to contact any unit.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p023",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Jumlah arsip yang diinput oleh Siti adalah 0.",
+              "reason": "The context only contains query errors and column lists; no count of archives entered by Siti was returned, so a value of 0 cannot be inferred.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p024",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Data target RPD triwulan yang disajikan berlaku untuk Tahun Anggaran 2026.",
+              "reason": "The result row has tahun_anggaran 2026 with quarterly columns tw1 to tw4.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total pagu aktif pada Tahun Anggaran 2026 adalah Rp 500.000.000.",
+              "reason": "The context shows pagu_aktif 500.000.000 for 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total pagu blokir pada Tahun Anggaran 2026 adalah Rp 40.000.000.",
+              "reason": "The context shows pagu_blokir 40.000.000 for 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total pagu efektif pada Tahun Anggaran 2026 adalah Rp 460.000.000.",
+              "reason": "Pagu efektif equals pagu aktif minus pagu blokir: 500.000.000 - 40.000.000 = 460.000.000, derivable from the context.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total target RPD Triwulan I sampai Triwulan IV pada Tahun Anggaran 2026 adalah Rp 460.000.000.",
+              "reason": "tw1 to tw4 are 90.000.000 + 130.000.000 + 135.000.000 + 105.000.000 = 460.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan I pada Tahun Anggaran 2026 adalah Rp 90.000.000.",
+              "reason": "The context shows tw1 90.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan I setara dengan 19,57% dari pagu efektif.",
+              "reason": "90.000.000 / 460.000.000 = 19,57%, computed from the context values.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan II pada Tahun Anggaran 2026 adalah Rp 130.000.000.",
+              "reason": "The context shows tw2 130.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan II setara dengan 28,26% dari pagu efektif.",
+              "reason": "130.000.000 / 460.000.000 = 28,26%, computed from the context values.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan III pada Tahun Anggaran 2026 adalah Rp 135.000.000.",
+              "reason": "The context shows tw3 135.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan III setara dengan 29,35% dari pagu efektif.",
+              "reason": "135.000.000 / 460.000.000 = 29,35%, computed from the context values.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan IV pada Tahun Anggaran 2026 adalah Rp 105.000.000.",
+              "reason": "The context shows tw4 105.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan IV setara dengan 22,83% dari pagu efektif.",
+              "reason": "105.000.000 / 460.000.000 = 22,83%, computed from the context values.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p025",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Rekap surat keluar tahun 2026 mencatat total 1 surat.",
+              "reason": "The context shows 1 outgoing letter (keluar, approved, jumlah 1), but no year is present in the result and the date-based query failed, so the restriction to 2026 cannot be inferred.",
+              "verdict": 0
+            },
+            {
+              "statement": "Terdapat 1 surat keluar berstatus approved pada tahun 2026.",
+              "reason": "The context shows 1 outgoing letter with status approved, but nothing in the context ties this count to the year 2026.",
+              "verdict": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Judge"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "judge:faithfulness-verdicts-1",
+      "phaseIndex": 1,
+      "phaseTitle": "Judge",
+      "agentId": "a5f5ef77855814bec",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796603700109,
+      "queuedAt": 1796603700072,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the judge model in an automated evaluation pipeline. Read exactly these files, issuing all the Read calls together in one step:\n- C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\postfix_eval\\blind_before\\judge_opus\\batches\\r2_NLIStatementOutput_01.txt\n\nTogether the files contain 9 complete prompts written for a judge model, with ids r2p001 to r2p009. Each prompt sits betw…",
+      "promptFramed": true,
+      "lastProgressAt": 1796603783854,
+      "tokens": 85262,
+      "toolCalls": 2,
+      "durationMs": 83745,
+      "resultPreview": "{\"answers\":[{\"id\":\"r2p001\",\"answer\":{\"statements\":[{\"statement\":\"Ada akun yang belum memiliki realisasi terverifikasi sama sekali.\",\"reason\":\"The context shows account 532111 with realisasi of 0, so there is an account with no realization at all.\",\"verdict\":1},{\"statement\":\"Akun dengan kode 532111 belum memiliki realisasi terverifikasi sama sekali.\",\"reason\":\"The context lists realisasi for accoun…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "judge:faithfulness-verdicts-2",
+      "phaseIndex": 1,
+      "phaseTitle": "Judge",
+      "agentId": "a3a51a002846402f1",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796603700109,
+      "queuedAt": 1796603700072,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the judge model in an automated evaluation pipeline. Read exactly these files, issuing all the Read calls together in one step:\n- C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\postfix_eval\\blind_before\\judge_opus\\batches\\r2_NLIStatementOutput_02.txt\n\nTogether the files contain 9 complete prompts written for a judge model, with ids r2p010 to r2p018. Each prompt sits betw…",
+      "promptFramed": true,
+      "lastProgressAt": 1796603776390,
+      "tokens": 84873,
+      "toolCalls": 2,
+      "durationMs": 76279,
+      "resultPreview": "{\"answers\":[{\"id\":\"r2p010\",\"answer\":{\"statements\":[{\"statement\":\"Ringkasan anggaran yang disajikan berlaku untuk Tahun Anggaran 2026.\",\"reason\":\"The context row shows tahun_anggaran 2026.\",\"verdict\":1},{\"statement\":\"Jumlah akun pagu pada Tahun Anggaran 2026 adalah 4 akun.\",\"reason\":\"The context shows jumlah_akun 4 for tahun_anggaran 2026.\",\"verdict\":1},{\"statement\":\"Total pagu aktif pada Tahun Ang…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "judge:faithfulness-verdicts-3",
+      "phaseIndex": 1,
+      "phaseTitle": "Judge",
+      "agentId": "a9a7ae5cc3d811864",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796603700109,
+      "queuedAt": 1796603700072,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the judge model in an automated evaluation pipeline. Read exactly these files, issuing all the Read calls together in one step:\n- C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\postfix_eval\\blind_before\\judge_opus\\batches\\r2_NLIStatementOutput_03.txt\n\nTogether the files contain 7 complete prompts written for a judge model, with ids r2p019 to r2p025. Each prompt sits betw…",
+      "promptFramed": true,
+      "lastProgressAt": 1796603755298,
+      "tokens": 84278,
+      "toolCalls": 2,
+      "durationMs": 55186,
+      "resultPreview": "{\"answers\":[{\"id\":\"r2p019\",\"answer\":{\"statements\":[{\"statement\":\"Terdapat 3 transaksi realisasi anggaran berstatus terverifikasi dengan total nilai Rp 85.000.000.\",\"reason\":\"The summary table shows status verified with jumlah 3 and total 85.000.000.\",\"verdict\":1},{\"statement\":\"Terdapat 2 transaksi realisasi anggaran berstatus diajukan dengan total nilai Rp 20.000.000.\",\"reason\":\"The summary table …"
+    }
+  ],
+  "totalTokens": 254413,
+  "totalToolCalls": 6
+}

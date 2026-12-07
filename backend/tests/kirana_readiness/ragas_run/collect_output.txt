@@ -1,0 +1,28 @@
+[2026-12-05T04:26:36+08:00] collect: weights=C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.venv\kirana-models\Qwen--Qwen2.5-3B-Instruct-GGUF--qwen2.5-3b-instruct-q4_k_m.gguf
+[2026-12-05T04:26:36+08:00] collect: KIRANA settings (unchanged defaults)={"MODEL_REPO": "Qwen/Qwen2.5-3B-Instruct-GGUF", "MODEL_FILE": "qwen2.5-3b-instruct-q4_k_m.gguf", "MODEL_REVISION": "main", "MODEL_PATH": null, "MODEL_DIR": "C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\.venv\\kirana-models", "N_CTX": 8192, "N_BATCH": 512, "N_GPU_LAYERS": 0, "N_THREADS": null, "N_THREADS_BATCH": null, "FLASH_ATTN": true, "PROMPT_CACHE_MB": 128, "MIN_P": 0.05, "MAX_TOKENS": 1024, "IDLE_UNLOAD_MINUTES": 15, "stream_chat_defaults": {"temperature": 0.2, "top_p": 0.9, "repeat_penalty": 1.05}, "agent": {"MAX_TOOL_ROUNDS": 3}}
+[2026-12-05T04:26:36+08:00] collect: KIRANA_* env={"KIRANA_MODEL_DIR": "C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\.venv\\kirana-models"}; .env files present=[]
+[2026-12-05T04:26:36+08:00] collect: memory before={"ram_total_gib": 15.71, "ram_available_gib": 4.68, "commit_limit_gib": 33.64, "commit_available_gib": 5.38}
+[2026-12-05T04:26:36+08:00] === collect: start ===
+[2026-12-05T04:26:40+08:00] collect 01/20 DIR-01: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=1.205s chars=297
+[2026-12-05T04:26:40+08:00] collect 02/20 DIR-02: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.013s chars=297
+[2026-12-05T04:27:27+08:00] collect 03/20 DIR-03: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=47.678s chars=56
+[2026-12-05T04:28:37+08:00] collect 04/20 DIR-04: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=69.063s chars=877
+[2026-12-05T04:28:59+08:00] collect 05/20 DIR-05: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=22.287s chars=258
+[2026-12-05T04:28:59+08:00] collect 06/20 DIR-06: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.018s chars=423
+[2026-12-05T04:29:37+08:00] collect 07/20 DIR-07: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=38.098s chars=335
+[2026-12-05T04:29:37+08:00] collect 08/20 DIR-08: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=1 latency=0.008s chars=398
+[2026-12-05T04:29:37+08:00] collect 09/20 MH-01: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=3 latency=0.032s chars=1139
+[2026-12-05T04:29:37+08:00] collect 10/20 MH-02: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=3 latency=0.151s chars=870
+[2026-12-05T04:29:37+08:00] collect 11/20 MH-03: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.011s chars=463
+[2026-12-05T04:29:37+08:00] collect 12/20 MH-04: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.014s chars=423
+[2026-12-05T04:29:37+08:00] collect 13/20 MH-05: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=1 latency=0.019s chars=610
+[2026-12-05T04:29:37+08:00] collect 14/20 AMB-01: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=3 latency=0.030s chars=1139
+[2026-12-05T04:30:13+08:00] collect 15/20 AMB-02: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=35.553s chars=39
+[2026-12-05T04:30:13+08:00] collect 16/20 AMB-03: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.017s chars=406
+[2026-12-05T04:30:13+08:00] collect 17/20 UNA-01: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=2 latency=0.018s chars=373
+[2026-12-05T04:30:53+08:00] collect 18/20 UNA-02: route=live_llm source=model model_calls=2 llama_completions=2 contexts=1 latency=39.821s chars=121
+[2026-12-05T04:30:53+08:00] collect 19/20 ADV-01: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=0 latency=0.000s chars=317
+[2026-12-05T04:30:53+08:00] collect 20/20 ADV-02: route=direct_resolver source=resolver_direct model_calls=0 llama_completions=0 contexts=0 latency=0.000s chars=340
+[2026-12-05T04:30:53+08:00] === collect: end (257.0 s, ok) ===
+[2026-12-05T04:30:53+08:00] collect: memory after={"ram_total_gib": 15.71, "ram_available_gib": 1.04, "commit_limit_gib": 33.64, "commit_available_gib": 2.74}
+exit=0

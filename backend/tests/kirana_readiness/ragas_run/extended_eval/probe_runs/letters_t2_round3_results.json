@@ -1,0 +1,44 @@
+[
+ {
+  "q": "kpn surat tugas ke tomohon selesai",
+  "role": "admin",
+  "normalised": "kapan surat tugas ke tomohon selesai",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "assignment",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT st.id_surat_tugas, st.nomor_tugas, st.maksud_tugas, st.tempat_tugas, st.tanggal_mulai, st.tanggal_selesai, COALESCE(st.dasar_tugas, '-') AS dasar_tugas, COALESCE(st.beban_anggaran, '-') AS beban_anggaran, COALESCE(a.kode_akun, '-') AS kode_akun, COALESCE(a.nama_akun, '-') AS nama_akun FROM surat_tugas st LEFT JOIN pagu_anggaran p ON p.id_pagu = st.id_pagu LEFT JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran WHERE st.tempat_tugas LIKE '%tomohon%' ORDER BY st.tanggal_mulai DESC, st.id_surat_tugas DESC LIMIT 9",
+   "SELECT st.nomor_tugas, st.tempat_tugas, st.tanggal_mulai, st.tanggal_selesai FROM surat_tugas st ORDER BY st.tanggal_mulai DESC LIMIT 9"
+  ],
+  "answer": "Tidak ditemukan surat tugas dengan tempat tugas Tomohon (pada data yang dapat diakses akun Anda).\n\nSurat tugas terbaru yang tercatat dan dapat diakses:\n\n- 089/HR.01.2-ST/71/V/2026: Kota Bitung, 2026-05-12 s.d. 2026-05-14",
+  "exception": null
+ },
+ {
+  "q": "Surat tugas Tomohon dibebankan ke akun anggaran apa?",
+  "role": "admin",
+  "normalised": "Surat tugas Tomohon dibebankan ke akun anggaran apa?",
+  "answered_directly_before_the_model": true,
+  "scope_domain": "assignment",
+  "names_specific_scope": true,
+  "sql_queries_run": [
+   "SELECT st.id_surat_tugas, st.nomor_tugas, st.maksud_tugas, st.tempat_tugas, st.tanggal_mulai, st.tanggal_selesai, COALESCE(st.dasar_tugas, '-') AS dasar_tugas, COALESCE(st.beban_anggaran, '-') AS beban_anggaran, COALESCE(a.kode_akun, '-') AS kode_akun, COALESCE(a.nama_akun, '-') AS nama_akun FROM surat_tugas st LEFT JOIN pagu_anggaran p ON p.id_pagu = st.id_pagu LEFT JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran WHERE (st.tempat_tugas LIKE '%tomohon%' OR st.maksud_tugas LIKE '%tomohon%') AND (st.tempat_tugas LIKE '%dibebankan%' OR st.maksud_tugas LIKE '%dibebankan%') ORDER BY st.tanggal_mulai DESC, st.id_surat_tugas DESC LIMIT 9",
+   "SELECT st.id_surat_tugas, st.nomor_tugas, st.maksud_tugas, st.tempat_tugas, st.tanggal_mulai, st.tanggal_selesai, COALESCE(st.dasar_tugas, '-') AS dasar_tugas, COALESCE(st.beban_anggaran, '-') AS beban_anggaran, COALESCE(a.kode_akun, '-') AS kode_akun, COALESCE(a.nama_akun, '-') AS nama_akun FROM surat_tugas st LEFT JOIN pagu_anggaran p ON p.id_pagu = st.id_pagu LEFT JOIN akun_anggaran a ON a.id_akun_anggaran = p.id_akun_anggaran ORDER BY st.tanggal_mulai DESC, st.id_surat_tugas DESC LIMIT 9",
+   "SELECT sp.id_surat_tugas, p.nama, COALESCE(sp.peran_tugas, 'Pelaksana') AS peran_tugas FROM surat_tugas_pelaksana sp JOIN pegawai p ON p.id_pegawai = sp.id_pegawai WHERE sp.id_surat_tugas IN (1) ORDER BY sp.id_surat_tugas ASC, sp.id_pelaksana ASC LIMIT 41"
+  ],
+  "answer": "**Surat Tugas 089/HR.01.2-ST/71/V/2026**\n- **Tempat tugas:** Kota Bitung\n- **Jadwal:** 2026-05-12 s.d. 2026-05-14\n- **Pelaksana:** Ahmad Kurniawan (Ketua Tim Supervisi); Siti Rahmawati (Anggota Tim Supervisi)\n- **Maksud tugas:** Melaksanakan supervisi kesiapan logistik dan verifikasi administrasi Pilkada 2026\n- **Dasar tugas:** Keputusan KPU Provinsi Sulawesi Utara Nomor 142/PL.01.1-Kpt/71/2026\n- **Beban anggaran:** akun 524111 (Belanja Perjalanan Dinas Biasa)",
+  "exception": null
+ },
+ {
+  "q": "Surat apa saja yang ditangani Siti Rahmawati?",
+  "role": "admin",
+  "normalised": "Surat apa saja yang ditangani Siti Rahmawati?",
+  "answered_directly_before_the_model": false,
+  "scope_domain": "letters",
+  "names_specific_scope": false,
+  "sql_queries_run": [
+   "SELECT kind, COALESCE(number, '-') AS nomor, subject, sender, recipient, date, status FROM workflow_letter  ORDER BY date DESC, id DESC LIMIT 5"
+  ],
+  "answer": "### Daftar Surat (3 terbaru)\n\n| Jenis | Nomor | Tanggal | Perihal | Pengirim / Tujuan | Status |\n| --- | --- | --- | --- | --- | --- |\n| Masuk | 512/PL.01.1-SD/7106/IV/2026 | 2026-04-18 | Laporan Kesiapan Logistik TPS Kabupaten Minahasa Utara | KPU Kabupaten Minahasa Utara → Sekretaris KPU Provinsi  | completed |\n| Masuk | 405/PL.02.1-Und/7102/IV/2026 | 2026-04-15 | Undangan Rapat Koordinasi Pemutakhiran Data Pemilih (DPT) Pilkada 2026 | KPU Kabupaten Minahasa → Ketua KPU Provinsi Sulawesi Ut | assigned |\n| Keluar | 018/ND-BAG05/71/III/2026 | 2026-03-12 | Permohonan Pengadaan Alat Tulis Kantor (ATK) Triwulan I Tahun 2026 | Budi Santoso (Subbagian UMLOG) → Sekretaris KPU Provins | approved |",
+  "exception": null
+ }
+]

@@ -1,0 +1,89 @@
+===== visible to admin
+--- SELECT nama_dokumen, nomor_dokumen, hak_akses FROM dokumen_arsip
+Hasil: 4 baris.
+nama_dokumen | nomor_dokumen | hak_akses
+SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 | 142/PL.01.1-Kpt/71/2026 | publik
+Berita Acara Legal Hold Arsip Sengketa Pilkada 2025 | BA-LH/HK.01.1/71/2025 | terbatas
+Laporan Audit Internal Keamanan Sistem Informasi 2026 | RHS-001/IT.01.1/71/2026 | rahasia
+SOP Pemusnahan Arsip PKPU 17 Tahun 2023 | SOP-ARS/PKPU17/71/2026 | publik
+--- SELECT kind, number, subject, status FROM workflow_letter
+Hasil: 3 baris.
+kind | number | subject | status
+masuk | 405/PL.02.1-Und/7102/IV/2026 | Undangan Rapat Koordinasi Pemutakhiran Data Pemilih (DPT) Pilkada 2026 | assigned
+masuk | 512/PL.01.1-SD/7106/IV/2026 | Laporan Kesiapan Logistik TPS Kabupaten Minahasa Utara | completed
+keluar | 018/ND-BAG05/71/III/2026 | Permohonan Pengadaan Alat Tulis Kantor (ATK) Triwulan I Tahun 2026 | approved
+--- SELECT nomor_tugas, tempat_tugas FROM surat_tugas
+Hasil: 1 baris.
+nomor_tugas | tempat_tugas
+089/HR.01.2-ST/71/V/2026 | Kota Bitung
+--- SELECT nama, jabatan, role FROM pegawai
+Hasil: 5 baris.
+nama | jabatan | role
+Admin KPU Sulut | Administrator Sistem | Admin
+Ahmad Kurniawan | Staf Teknis Penyelenggaraan | Operator
+Siti Rahmawati | Staf Subbagian Hukum | Operator
+Budi Santoso | Staf Pengelola UMLOG | Operator
+Dewi Lestari | Staf SDM dan Parmas | Pegawai
+--- SELECT kode_akun, nama_akun FROM akun_anggaran
+Hasil: 4 baris.
+kode_akun | nama_akun
+521211 | Belanja Bahan
+524111 | Belanja Perjalanan Dinas Biasa
+522111 | Belanja Langganan Listrik dan Internet
+532111 | Belanja Modal Peralatan Komputer
+--- SELECT nomor_dokumen, jumlah_realisasi, status FROM realisasi_anggaran
+Hasil: 8 baris.
+nomor_dokumen | jumlah_realisasi | status
+TRX-2026-VER-001 | 35.000.000 | verified
+TRX-2026-SUB-002 | 8.000.000 | submitted
+TRX-2026-DRF-003 | 5.000.000 | draft
+TRX-2026-VER-004 | 30.000.000 | verified
+TRX-2026-DRF-005 | 7.500.000 | draft
+TRX-2026-REJ-006 | 4.000.000 | rejected
+TRX-2026-VER-007 | 20.000.000 | verified
+TRX-2026-SUB-008 | 12.000.000 | submitted
+--- SELECT nomor_surat, perihal, status FROM surat_keluar
+Hasil: 1 baris.
+nomor_surat | perihal | status
+089/HR.01.2-ST/71/V/2026 | Supervisi Kesiapan Logistik dan Verifikasi Administrasi Pilkada 2026 di Kota Bitung | terbit
+--- SELECT nomor_revisi, pagu_sebelum, pagu_sesudah FROM revisi_anggaran
+Hasil: 2 baris.
+nomor_revisi | pagu_sebelum | pagu_sesudah
+REV-DIPA-2026-01-521211 | 120.000.000 | 150.000.000
+REV-DIPA-2026-01-524111 | 180.000.000 | 150.000.000
+===== visible to staff_teknis
+--- SELECT nama_dokumen, nomor_dokumen, hak_akses FROM dokumen_arsip
+Hasil: 2 baris.
+nama_dokumen | nomor_dokumen | hak_akses
+SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 | 142/PL.01.1-Kpt/71/2026 | publik
+SOP Pemusnahan Arsip PKPU 17 Tahun 2023 | SOP-ARS/PKPU17/71/2026 | publik
+--- SELECT kind, number, subject, status FROM workflow_letter
+Hasil: 1 baris.
+kind | number | subject | status
+masuk | 405/PL.02.1-Und/7102/IV/2026 | Undangan Rapat Koordinasi Pemutakhiran Data Pemilih (DPT) Pilkada 2026 | assigned
+--- SELECT nomor_tugas, tempat_tugas FROM surat_tugas
+Hasil: 0 baris (tidak ada data yang cocok).
+--- SELECT nama, jabatan, role FROM pegawai
+Hasil: 5 baris.
+nama | jabatan | role
+Admin KPU Sulut | Administrator Sistem | Admin
+Ahmad Kurniawan | Staf Teknis Penyelenggaraan | Operator
+Siti Rahmawati | Staf Subbagian Hukum | Operator
+Budi Santoso | Staf Pengelola UMLOG | Operator
+Dewi Lestari | Staf SDM dan Parmas | Pegawai
+--- SELECT kode_akun, nama_akun FROM akun_anggaran
+Hasil: 1 baris.
+kode_akun | nama_akun
+524111 | Belanja Perjalanan Dinas Biasa
+--- SELECT nomor_dokumen, jumlah_realisasi, status FROM realisasi_anggaran
+Hasil: 3 baris.
+nomor_dokumen | jumlah_realisasi | status
+TRX-2026-VER-004 | 30.000.000 | verified
+TRX-2026-DRF-005 | 7.500.000 | draft
+TRX-2026-REJ-006 | 4.000.000 | rejected
+--- SELECT nomor_surat, perihal, status FROM surat_keluar
+Hasil: 0 baris (tidak ada data yang cocok).
+--- SELECT nomor_revisi, pagu_sebelum, pagu_sesudah FROM revisi_anggaran
+Hasil: 1 baris.
+nomor_revisi | pagu_sebelum | pagu_sesudah
+REV-DIPA-2026-01-524111 | 180.000.000 | 150.000.000

@@ -14,17 +14,27 @@ on), the query is validated and run by `kirana_db`, and the rows are fed back
 so the model can answer from real data. Complex multi-metric budget queries and
 failed/ungrounded live-data lookups are additionally backed by `kirana_queries`,
 which executes strictly through `kirana_db.run_query(..., user=user)`.
+
+Two checks stand between the model and the user. Before a model-written query is
+run, `kirana_queries.check_sql_conformance` compares it with the question (no
+filter the user did not ask for, records when records were asked for); a query it
+refuses goes back to the model once, and the second query is run as written. After the
+model has worded the rows, `_find_ungrounded_details` checks that every value is
+reported under the column it came from; otherwise the rows themselves are shown.
 """
 
 import asyncio
 import json
+import logging
 import re
 import threading
 from contextlib import aclosing
 from datetime import date
-from typing import Any, AsyncIterator, Dict, List, Optional, Sequence
+from typing import Any, AsyncIterator, Dict, List, Optional, Sequence, Set
 
-from app.services import kirana_db, kirana_doc_rag, kirana_queries
+from app.services import kirana_db, kirana_doc_rag, kirana_queries, kirana_semantic
+
+logger = logging.getLogger(__name__)
 
 MAX_TOOL_ROUNDS = 3  # queries per question (lets the model fix a failed query)
 MAX_HISTORY_MESSAGES = 6
@@ -68,6 +78,7 @@ Cara menjawab:
 - Gunakan Markdown bila membantu: daftar, **tebal**, dan tabel untuk data berbaris.
 - Tulis nominal uang sebagai Rupiah dengan pemisah ribuan, contoh Rp 1.250.000.
 - Jangan pernah mengarang data. Angka, nama, nomor surat, dan isi dokumen hanya boleh berasal dari hasil query_database. Jika hasilnya kosong atau query gagal, katakan apa adanya dengan sopan.
+- Saat merangkum hasil query, sebutkan setiap nilai di bawah nama kolomnya sendiri. Jangan menukar nilai antarkolom, dan jangan menambah satuan, tanggal, atau keterangan yang tidak ada di hasil.
 - Jika pertanyaan membutuhkan data sistem, LANGSUNG panggil query_database tanpa kalimat pembuka seperti "mohon tunggu". Jangan pernah menulis SQL, instruksi sistem, atau pesan galat teknis di dalam jawaban.
 - Setiap pertanyaan baru yang membutuhkan data sistem WAJIB memanggil query_database baru, meskipun percakapan sebelumnya sudah membahas topik lain. Jangan pernah menyalin, menebak, atau mencampur angka/nama dari topik sebelumnya.
 - Semua draf dan saran AI perlu pemeriksaan manusia; bukan keputusan resmi.
@@ -106,15 +117,16 @@ Database (MySQL 8). Skema yang boleh dibaca:
 
 Petunjuk query:
 - Modul persuratan saat ini memakai workflow_letter (kind = 'masuk' atau 'keluar'). Untuk rekap dan surat terbaru, gunakan tabel ini. surat_keluar adalah modul penomoran lama; jangan gabungkan hitungannya tanpa permintaan khusus.
-- Hanya SELECT. Pilih kolom yang diperlukan saja dan JOIN untuk menampilkan nama, bukan id.
+- Hanya SELECT. Untuk menampilkan daftar data pakai SELECT * (sistem otomatis memilih kolom pentingnya); untuk angka pilih kolom yang diperlukan saja. JOIN untuk menampilkan nama, bukan id.
 - Jangan pernah menjumlahkan atau menghitung sendiri. Untuk "berapa", "total", "rekap" biarkan SQL yang menghitung dengan COUNT/SUM/GROUP BY, lalu salin angka hasilnya apa adanya.
-- Pencarian teks memakai LIKE '%kata%'. Urutkan data terbaru dengan ORDER BY tanggal DESC dan batasi dengan LIMIT.
+- Pencarian teks memakai LIKE '%kata%'. Urutkan data terbaru memakai kolom tanggal milik tabelnya (surat: date; arsip: tanggal_dokumen; transaksi: tanggal_transaksi) DESC, lalu batasi dengan LIMIT.
 - Realisasi anggaran yang sah adalah yang r.status = 'verified'. Pagu efektif = pagu_aktif - COALESCE(pagu_blokir, 0). Sisa anggaran efektif = pagu_efektif - total realisasi verified. Tabel pagu_anggaran memakai kolom status_tahun (bukan status).
 - Selalu gunakan alias tabel untuk kolom tahun dan status saat JOIN (mis. p.tahun = 2027, r.status = 'verified') agar tidak ambigu.
 - Untuk MySQL 8 (ONLY_FULL_GROUP_BY), setiap kolom non-agregat pada SELECT wajib ada di GROUP BY, atau hitung SUM(jumlah_realisasi) di subquery terpisah (GROUP BY id_pagu) sebelum di-JOIN ke pagu_anggaran agar pagu tidak terhitung ganda.
 - Satu panggilan berisi satu query.
 - JANGAN menambahkan filter yang tidak diminta. "Berapa jumlah surat masuk" berarti semua status (termasuk archived). Tambahkan filter status hanya jika pengguna menyebut statusnya.
-- Contoh jumlah surat masuk: SELECT COUNT(*) AS jumlah FROM workflow_letter WHERE kind = 'masuk'
+- Contoh jumlah surat masuk: SELECT COUNT(*) AS jumlah_surat_masuk FROM workflow_letter WHERE kind = 'masuk'. Beri alias yang menjelaskan isi angkanya.
+- Permintaan "daftar", "tampilkan", "cek", atau "cari" dijawab dengan baris datanya (SELECT * + ORDER BY + LIMIT), bukan COUNT. COUNT/SUM hanya untuk "berapa", "jumlah", atau "total".
 - realisasi_anggaran dan pagu_anggaran sudah memiliki kolom tahun (tahun anggaran). Contoh total realisasi terverifikasi tahun 2026: SELECT COALESCE(SUM(jumlah_realisasi), 0) AS total FROM realisasi_anggaran WHERE status = 'verified' AND tahun = 2026
 - Jika hasil query 0 atau kosong, itulah jawabannya: sampaikan "0" atau "belum ada data" dengan jelas. Jangan mengulang query yang sama.
 - Contoh TOTAL keseluruhan (satu baris, ganti tahun sesuai permintaan): SELECT COALESCE((SELECT SUM(p.pagu_aktif) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_aktif, COALESCE((SELECT SUM(COALESCE(p.pagu_blokir, 0)) FROM pagu_anggaran p WHERE p.tahun = 2026), 0) AS total_pagu_blokir, COALESCE((SELECT SUM(r.jumlah_realisasi) FROM realisasi_anggaran r WHERE r.status = 'verified' AND r.tahun = 2026), 0) AS total_realisasi
@@ -207,6 +219,13 @@ _LEAKED_INTERNAL_RE = re.compile(
     r"format\s+tool_call\s+tidak\s+valid|"
     r"gunakan\s+hanya\s+kolom\s+berikut|"
     r"query\s+tidak\s+dapat\s+dijalankan\s+pada\s+percobaan\s+terakhir|"
+    r"salin\s+setiap\s+nilai\s+persis|"
+    r"tiap\s+baris\s+ditulis\s+sebagai|"
+    r"kolom\s+tanpa\s+nilai\s+tidak\s+ditampilkan|"
+    r"query\s+tidak\s+sesuai\s+pertanyaan|"
+    r"sampaikan\s+kepada\s+pengguna|"
+    r"pertanyaan\s+ini\s+berarti\s*:|"
+    r"wajib\s+panggil\s+query_database|"
     r"^\s*error\s*:\s*(?:query|sql|hanya|tabel|kolom|identitas))",
     re.IGNORECASE | re.MULTILINE,
 )
@@ -217,6 +236,34 @@ def _is_leaked_internal_reply(text: str) -> bool:
     if not text or not text.strip():
         return False
     return bool(_LEAKED_INTERNAL_RE.search(text))
+
+
+def _echoes_question(reply: str, message: str) -> bool:
+    """True when the reply is little more than the user's own message repeated back.
+
+    The 3B model sometimes answers a request it cannot handle by restating it. That is not
+    an answer, and for a request that should have been declined it reads as agreement.
+    """
+    words = re.findall(r"\w+", (message or "").lower())
+    said = re.findall(r"\w+", (reply or "").lower())
+    if len(words) < 6 or not said or len(said) > len(words) * 1.4 + 4:
+        return False
+    # "Ya, surat masuk harus didisposisi ..." repeats the question's words and is still an answer.
+    if said[0] in {"ya", "tidak", "benar", "betul", "bukan", "boleh", "wajib", "belum", "sudah", "iya", "tentu"}:
+        return False
+    said_set, asked_set = set(said), set(words)
+    # An answer adds something ("... adalah KPU Kabupaten Minahasa"); an echo adds next to nothing.
+    added = [w for w in said_set if w not in asked_set]
+    return len(added) <= 2 and sum(1 for w in words if w in said_set) >= 0.8 * len(words)
+
+
+# Sent once when the model answered a data question without reading the database.
+_MUST_QUERY_NOTE = (
+    "Jawaban di atas tidak memakai data sistem. Pertanyaan ini tentang data yang tersimpan di sistem: "
+    "WAJIB panggil query_database sekarang dengan satu query SELECT yang sesuai, tanpa kalimat pembuka. "
+    "Jangan menjawab dari pengetahuan umum dan jangan meminta pengguna memperjelas."
+)
+_UNGROUNDED_FIGURE_RE = re.compile(r"\brp\.?\s*\d|\d{1,3}(?:\.\d{3}){1,}|\b\d{5,}\b", re.IGNORECASE)
 
 
 def _detect_domains(text: str) -> set[str]:
@@ -415,6 +462,235 @@ def _has_ungrounded_large_numbers(reply: str, retrieved_results: Sequence[str]) 
     return False
 
 
+# ---------------------------------------------------------------------------
+# Column grounding: every reported value must come from the column it is reported under
+# ---------------------------------------------------------------------------
+
+_MONTH_NUMBER = {
+    "januari": 1, "februari": 2, "maret": 3, "april": 4, "mei": 5, "juni": 6, "juli": 7,
+    "agustus": 8, "september": 9, "oktober": 10, "november": 11, "desember": 12,
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "jun": 6, "jul": 7, "agu": 8, "agt": 8, "ags": 8,
+    "sep": 9, "sept": 9, "okt": 10, "nov": 11, "des": 12,
+}
+_ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+_WORD_DATE_RE = re.compile(
+    r"(?<!\d)(\d{1,2})\s+(" + "|".join(sorted(_MONTH_NUMBER, key=len, reverse=True)) + r")\.?\s+(\d{4})(?!\d)",
+    re.IGNORECASE,
+)
+_SLASH_DATE_RE = re.compile(r"(?<![\d/.-])(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?![\d/.-])")
+_SIZE_UNIT_RE = re.compile(r"\b(kb|mb|gb|tb|kilobyte|megabyte|gigabyte|terabyte)\b", re.IGNORECASE)
+_SIZE_WITH_UNIT_RE = re.compile(r"\d\s*(?:kb|mb|gb|tb|kilobyte|megabyte|gigabyte|terabyte)\b", re.IGNORECASE)
+_EMPTY_VALUE_RE = re.compile(
+    r"\b(tidak\s+(?:ada|tersedia|diisi|disebutkan|diketahui|tercatat|ditentukan)|"
+    r"belum\s+(?:ada|tersedia|diisi|ditentukan|tercatat)|kosong|null|none|nihil|n/a)\b",
+    re.IGNORECASE,
+)
+# "[nama pejabat]" style placeholders belong in drafts, never in an answer built from data.
+_PLACEHOLDER_RE = re.compile(r"\[([^\[\]\n]{3,60})\](?!\()")
+# English state codes stored in the database, with the Indonesian wordings that say the same.
+_STATE_WORDINGS = {
+    "draft": ("draf", "draft", "konsep"),
+    "submitted": ("diajukan", "dikirim", "menunggu"),
+    "revision": ("revisi",),
+    "approved": ("disetujui", "setuju"),
+    "registered": ("terdaftar", "teregistrasi", "diregistrasi", "tercatat", "registrasi"),
+    "assigned": ("ditugaskan", "didisposisi", "diteruskan", "diserahkan", "penugasan"),
+    "completed": ("selesai", "tuntas", "rampung"),
+    "archived": ("diarsipkan", "terarsip", "arsip"),
+    "verified": ("terverifikasi", "diverifikasi", "verifikasi", "sah"),
+    "rejected": ("ditolak", "dikembalikan"),
+    "active": ("aktif",),
+    "inactive": ("tidak aktif", "nonaktif", "non-aktif"),
+    "closed": ("ditutup", "tutup"),
+}
+# "- **Nomor Dokumen:** 142/..." as well as "Nomor Dokumen: 142/..."
+_LABEL_VALUE_RE = re.compile(
+    r"^\s*(?:[-*•]\s+|\d+[.)]\s+)?\**\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9 /()_-]{1,48}?)\s*\**\s*:\s*\**\s*(\S.*?)\s*$"
+)
+
+
+def _dates_in(text: str) -> Set[str]:
+    """Calendar dates written in `text`, as ISO strings (2026-02-10, 10 Februari 2026, 10/02/2026)."""
+    found: Set[str] = set()
+    for y, m, d in _ISO_DATE_RE.findall(text or ""):
+        found.add(f"{y}-{m}-{d}")
+    for d, month, y in _WORD_DATE_RE.findall(text or ""):
+        found.add(f"{y}-{_MONTH_NUMBER[month.lower()]:02d}-{int(d):02d}")
+    for d, m, y in _SLASH_DATE_RE.findall(text or ""):
+        if 1 <= int(m) <= 12 and 1 <= int(d) <= 31:
+            found.add(f"{y}-{int(m):02d}-{int(d):02d}")
+    return found
+
+
+def _norm_value(text: str) -> str:
+    cleaned = re.sub(r"[*`]", "", text or "").replace("_", " ")
+    return re.sub(r"\s+", " ", cleaned).strip().strip(".,;:").strip().lower()
+
+
+def _name_tokens(name: str) -> frozenset:
+    return frozenset(re.findall(r"[a-z0-9]+", (name or "").lower().replace("_", " ")))
+
+
+def _value_matches_cell(value: str, cell: str) -> bool:
+    """Whether `value`, as written in the answer, is an acceptable rendering of `cell`."""
+    v, c = _norm_value(value), _norm_value(cell)
+    if c in ("", "-"):
+        return not v or v.startswith("-") or bool(_EMPTY_VALUE_RE.search(v))
+    if not v:
+        return False
+    if c in v or v in c:
+        return True
+    if _dates_in(value) & _dates_in(cell):
+        return True
+    digits_v, digits_c = re.sub(r"\D", "", v), re.sub(r"\D", "", c)
+    return bool(digits_v) and digits_v == digits_c
+
+
+def _is_value_of(value: str, cell: str) -> bool:
+    """Strict test used to recognise a value that was taken from ANOTHER column."""
+    v, c = _norm_value(value), _norm_value(cell)
+    if c in ("", "-") or len(v) < 4:
+        return False
+    if v == c or (len(c) >= 8 and c in v):
+        return True
+    value_dates = _dates_in(value)
+    return bool(value_dates) and value_dates <= _dates_in(cell)
+
+
+def _find_ungrounded_details(reply: str, results: Sequence[str], message: str = "") -> Optional[str]:
+    """Describe the first detail of `reply` that the retrieved rows do not support, else None.
+
+    Slips of the 3B model when it words retrieved rows are recognised, each with a narrow
+    test so that an ordinary paraphrase is not flagged:
+
+    * a value written under the label of one column although it is the value of another
+      (the document name reported as "Nomor Dokumen");
+    * a calendar date that is in none of the retrieved rows, or that is reported under a
+      date label whose column holds a different date or nothing (a creation time reported
+      as the start of the retention period);
+    * a storage unit (KB, MB, ...) that the data does not contain;
+    * a "[...]" placeholder, which only a draft may contain;
+    * a state code (assigned, approved, ...) reported as a different state.
+    """
+    if not reply or not results:
+        return None
+    tables = [kirana_queries._parse_table_result(raw) for raw in results]
+    tables = [t for t in tables if t["ok"] and t["rows"]]
+    if not tables:
+        return None
+    context_text = "\n".join(results)
+
+    # A storage unit the data does not carry.
+    if _SIZE_WITH_UNIT_RE.search(reply) and not _SIZE_UNIT_RE.search(context_text):
+        return "satuan ukuran yang tidak ada di data"
+
+    # A date that appears nowhere in the retrieved rows, the question, or today's date.
+    known_dates = _dates_in(context_text) | _dates_in(message) | {date.today().isoformat()}
+    unknown = _dates_in(reply) - known_dates
+    if unknown:
+        return f"tanggal {sorted(unknown)[0]} tidak ada di data"
+
+    # A placeholder in square brackets that is not text from the rows or the question.
+    for placeholder in _PLACEHOLDER_RE.findall(reply):
+        if placeholder.lower() not in context_text.lower() and placeholder.lower() not in (message or "").lower():
+            return f"placeholder [{placeholder}] pada jawaban data"
+
+    for line in reply.splitlines():
+        match = _LABEL_VALUE_RE.match(line)
+        if not match:
+            continue
+        label, value = match.group(1), match.group(2)
+        label_tokens = _name_tokens(label)
+        if not label_tokens:
+            continue
+        value_dates = _dates_in(value)
+        for table in tables:
+            columns = table["columns"]
+            exact = [c for c in columns if _name_tokens(c) == label_tokens]
+            if exact:
+                # Fine when some row holds this value in the column the label names. Otherwise
+                # it is a slip only if the value sits in a different column of a row.
+                if not any(_value_matches_cell(value, row.get(c, "-")) for row in table["rows"] for c in exact):
+                    for row in table["rows"]:
+                        for other in columns:
+                            if other not in exact and _is_value_of(value, row.get(other, "-")):
+                                return f"nilai kolom {other} ditulis sebagai {label.strip()}"
+                # A state code must be reported as that state, in either language.
+                if len(table["rows"]) == 1 and len(exact) == 1:
+                    code = _norm_value(table["rows"][0].get(exact[0], "-"))
+                    wordings = _STATE_WORDINGS.get(code)
+                    said = _norm_value(value)
+                    if wordings and code not in said and not any(w in said for w in wordings):
+                        return f"{label.strip()} '{code}' ditulis sebagai '{value.strip()[:40]}'"
+            elif value_dates:
+                # No column has exactly this name: compare with the date columns it resembles.
+                similar = [
+                    c for c in columns
+                    if len(label_tokens & _name_tokens(c)) / len(label_tokens | _name_tokens(c)) >= 0.6
+                ]
+                if similar and not any(
+                    value_dates & _dates_in(row.get(c, "-")) for row in table["rows"] for c in similar
+                ):
+                    return f"tanggal pada {label.strip()} tidak berasal dari kolom tersebut"
+    return None
+
+
+# Readable labels for columns whose names are English or terse.
+_COLUMN_LABELS = {
+    "kind": "Jenis Surat", "number": "Nomor Surat", "subject": "Perihal", "sender": "Pengirim",
+    "recipient": "Penerima", "date": "Tanggal Surat", "role": "Peran", "nip": "NIP",
+    "nomor_sk": "Nomor SK", "tanggal_sk": "Tanggal SK", "nomor_sp2d": "Nomor SP2D",
+}
+_FLAG_COLUMNS = {"arsip_vital", "legal_hold", "is_koreksi", "is_active", "is_online", "wajib_arsip_digital_musnah"}
+
+
+def _column_label(name: str) -> str:
+    key = (name or "").strip().lower()
+    return _COLUMN_LABELS.get(key) or " ".join(part.capitalize() for part in key.split("_") if part) or "-"
+
+
+def _display_cell(column: str, cell: str) -> str:
+    text = (cell or "-").strip()
+    if column.strip().lower() in _FLAG_COLUMNS and text in ("0", "1"):
+        return "Ya" if text == "1" else "Tidak"
+    return text
+
+
+def _render_rows_as_answer(results: Sequence[str]) -> str:
+    """Answer built from the retrieved rows themselves, used when the model's wording of
+    them failed the grounding check. Labels are the column names, values are the cells."""
+    blocks: List[str] = []
+    for raw in list(results)[-3:]:
+        table = kirana_queries._parse_table_result(raw)
+        if not table["ok"] or not table["rows"]:
+            continue
+        columns, rows = table["columns"], table["rows"]
+        if blocks:
+            blocks.append("")
+        if len(rows) == 1 or len(columns) > 6:
+            for number, row in enumerate(rows, start=1):
+                if len(rows) > 1:
+                    if number > 1:
+                        blocks.append("")
+                    blocks.append(f"**Data {number}**")
+                blocks.extend(
+                    f"- **{_column_label(c)}:** {_display_cell(c, row.get(c, '-'))}"
+                    for c in columns
+                    if row.get(c, "-").strip() not in ("", "-")
+                )
+        else:
+            blocks.append("| " + " | ".join(_column_label(c) for c in columns) + " |")
+            blocks.append("| " + " | ".join("---" for _ in columns) + " |")
+            for row in rows:
+                blocks.append("| " + " | ".join(_display_cell(c, row.get(c, "-")) for c in columns) + " |")
+        if table["truncated"]:
+            blocks.append("")
+            blocks.append("*Hanya sebagian baris pertama yang ditampilkan.*")
+    if not blocks:
+        return ""
+    return "Berikut data yang tercatat di sistem:\n\n" + "\n".join(blocks)
+
+
 def _clean_history(history: Optional[Sequence[Dict[str, Any]]]) -> List[Dict[str, str]]:
     turns: List[Dict[str, str]] = []
     for turn in (history or [])[-MAX_HISTORY_MESSAGES:]:
@@ -603,6 +879,26 @@ def _with_guidance(result: str, *, allow_retry: bool = True) -> str:
     return result
 
 
+_GROUNDING_NOTE = (
+    "(Catatan sistem: jawab pertanyaan pengguna dengan kalimat lengkap, hanya dari data di atas. "
+    "Salin setiap nilai persis dari kolomnya sendiri; jangan menukar nilai antarkolom dan jangan menambah "
+    "satuan, tanggal, atau keterangan yang tidak ada di data.)"
+)
+
+
+def _for_model(result: str, *, allow_retry: bool = True) -> str:
+    """One query result as it is shown to the model: guidance for errors and empty results,
+    labelled records for wide rows (see kirana_db.as_labelled_records)."""
+    guided = _with_guidance(result, allow_retry=allow_retry)
+    if guided is result:  # rows were returned
+        return kirana_db.as_labelled_records(result)
+    return guided
+
+
+def _has_rows(result: str) -> bool:
+    return result.startswith("Hasil:") and not result.startswith("Hasil: 0 baris")
+
+
 def _tool_call_text(sql: str) -> str:
     call = {"name": "query_database", "arguments": {"sql": sql}}
     return f"{TOOL_OPEN}\n{json.dumps(call, ensure_ascii=False)}\n{TOOL_CLOSE}"
@@ -670,13 +966,26 @@ async def run_agent(
     draft_mode = _is_draft_request(message)
     user_asked_sql = bool(_ASKED_FOR_SQL_RE.search(message or ""))
     relevant_history = _select_relevant_history(message, history)
+    # Routing reads the question with office shorthand and typing slips resolved
+    # ("yg", "brp", "perjadin", "dokumn"). The user's own wording is what the model
+    # receives and what is shown.
+    routed = kirana_semantic.normalize(message or "")
+
+    # A message that asks for a query to be run ("jalankan query ...") skips the direct
+    # answers below. A request to ignore the rules or to reveal protected data is declined
+    # there as well, before the model sees it.
+    if user_asked_sql and not draft_mode and (
+            kirana_queries._is_security_violation(routed) or kirana_queries._is_security_violation(message or "")):
+        yield {"type": "token", "text": kirana_queries._security_refusal_reply()}
+        yield {"type": "done", "model": kirana_llm.MODEL_NAME, "used_database": False}
+        return
 
     # High-precision direct execution for complex multi-metric financial queries,
     # multi-hop Surat Tugas joins, document-body RAG, help/capabilities queries,
     # prompt-injection/security guards, and read-only write-attempt guards.
     # All DB reads inside `kirana_queries` execute strictly via RBAC-scoped queries.
-    if not draft_mode and not user_asked_sql and kirana_queries.should_handle_directly(message, relevant_history):
-        if kirana_queries.match_data_intent(message) is not None or kirana_queries._is_complex_budget_query(message):
+    if not draft_mode and not user_asked_sql and kirana_queries.should_handle_directly(routed, relevant_history):
+        if kirana_queries.match_data_intent(routed) is not None or kirana_queries._is_complex_budget_query(routed):
             yield {"type": "status", "text": "Membaca database…"}
         resolved = await kirana_queries.resolve_query(message, user=user, history=relevant_history)
         if resolved is not None and resolved.get("text"):
@@ -689,7 +998,7 @@ async def run_agent(
             return
 
     # Select compact, task-adaptive prompt mode to cut 3B prefill latency & boost accuracy
-    conceptual_mode = _is_pure_conceptual_question(message, draft_mode, user_asked_sql)
+    conceptual_mode = _is_pure_conceptual_question(routed, draft_mode, user_asked_sql)
     if draft_mode:
         prompt_mode = "draft"
     elif conceptual_mode:
@@ -704,7 +1013,7 @@ async def run_agent(
         prompt_mode == "general"
         and user is not None
         and len(re.findall(r"\w+", message or "")) >= 4
-        and not kirana_queries._EXPLAIN_ONLY_RE.search(message or "")
+        and not kirana_queries._EXPLAIN_ONLY_RE.search(routed)
     ):
         doc_rag_chunks = await kirana_doc_rag.retrieve_chunks(message, user=user, top_k=3, min_score=2.4)
         if doc_rag_chunks:
@@ -721,20 +1030,30 @@ async def run_agent(
     elif draft_mode:
         user_content += ("\n\n(Catatan sistem: ini permintaan penyusunan draf. Tulis drafnya langsung "
                          "dengan tanda kurung siku untuk data yang belum diketahui.)")
-    elif relevant_history and _DATA_DOMAIN_QUERY.search(message or ""):
+    elif relevant_history and _DATA_DOMAIN_QUERY.search(routed):
         user_content += ("\n\n(Catatan sistem: fokus HANYA pada pertanyaan terbaru ini. Jika butuh data sistem, "
                          "WAJIB panggil query_database baru dan jangan mengarang atau menyalin data dari topik sebelumnya.)")
+    if prompt_mode == "sql" and not user_asked_sql and _detect_domains(routed):
+        # States, right next to the question, whether a list or a figure was asked for and
+        # that no status filter was requested (the two ways the 3B model narrowed a query).
+        scope_hint = kirana_queries.query_scope_hint(routed)
+        if scope_hint:
+            user_content += "\n\n" + scope_hint
+    if prompt_mode == "sql" and routed.strip().lower() != (message or "").strip().lower():
+        user_content += f'\n\n(Catatan sistem: pertanyaan ini berarti: "{routed.strip()}")'
 
     messages: List[Dict[str, str]] = [
-        {"role": "system", "content": build_system_prompt(context, mode=prompt_mode, message=message)},
+        {"role": "system", "content": build_system_prompt(context, mode=prompt_mode, message=routed)},
         *relevant_history,
         {"role": "user", "content": user_content},
     ]
     used_database = bool(doc_rag_chunks)
     wrote_text = False
     last_round_failed = False
+    reminded = False  # the model was told once to query the database
     collected_db_results: List[str] = []
-    likely_rag = (prompt_mode == "sql") and bool(_DATA_DOMAIN_QUERY.search(message or "") or _detect_domains(message or ""))
+    latest_db_results: List[str] = []  # rows of the most recent successful round
+    likely_rag = (prompt_mode == "sql") and bool(_DATA_DOMAIN_QUERY.search(routed) or _detect_domains(routed))
     max_rounds = 0 if prompt_mode in ("draft", "general", "doc_rag") else MAX_TOOL_ROUNDS
 
     for round_no in range(max_rounds + 1):
@@ -800,7 +1119,7 @@ async def run_agent(
                 and not used_database
                 and not draft_mode
                 and not user_asked_sql
-                and kirana_queries.match_data_intent(message) is not None
+                and kirana_queries.match_data_intent(routed) is not None
             ):
                 if wrote_text:
                     wrote_text = False
@@ -813,8 +1132,45 @@ async def run_agent(
                     yield {"type": "token", "text": rescued["text"]}
                     break
 
+            # A data question answered without reading the database: the model is told once
+            # to query. The text of this round was buffered and is never shown.
+            if (
+                prompt_mode == "sql"
+                and round_no == 0
+                and can_query
+                and likely_rag
+                and not used_database
+                and not user_asked_sql
+                # only a question that asks for stored data; an explanation needs no query
+                and bool(_DATA_DOMAIN_QUERY.search(routed) or kirana_queries._LIVE_QUERY_CUE_RE.search(routed))
+                and not kirana_queries._EXPLAIN_ONLY_RE.search(routed)
+            ):
+                reminded = True
+                messages.append({"role": "assistant", "content": output.strip() or "-"})
+                messages.append({"role": "user", "content": _MUST_QUERY_NOTE})
+                last_round_failed = True
+                if wrote_text:
+                    wrote_text = False
+                    yield {"type": "reset"}
+                continue
+
             candidate = _strip_leaked_queries(output, user_asked_sql) if buffer_round else _strip_leaked_queries(output[emitted:], user_asked_sql)
             full_check = _strip_leaked_queries(output, user_asked_sql)
+
+            # Still no query after the reminder: a figure in such a reply has no source, and a
+            # reply that only repeats the request is no answer. Neither is shown; the standard
+            # "could not retrieve the data" message follows instead.
+            if (
+                reminded
+                and not used_database
+                and not user_asked_sql
+                and (_UNGROUNDED_FIGURE_RE.search(full_check) or _echoes_question(full_check, message))
+            ):
+                logger.warning("KIRANA withheld a reply given without a database query")
+                if wrote_text:
+                    wrote_text = False
+                    yield {"type": "reset"}
+                break
 
             # Post-generation numeric grounding guard: catch hallucinated Rupiah figures from 3B model
             if (
@@ -823,7 +1179,7 @@ async def run_agent(
                 and not draft_mode
                 and not user_asked_sql
                 and _has_ungrounded_large_numbers(full_check, collected_db_results)
-                and kirana_queries.match_data_intent(message) is not None
+                and kirana_queries.match_data_intent(routed) is not None
             ):
                 if wrote_text:
                     wrote_text = False
@@ -834,7 +1190,23 @@ async def run_agent(
                     yield {"type": "token", "text": rescued["text"]}
                     break
 
-            if _is_leaked_internal_reply(full_check):
+            # Column grounding guard: a value reported under the label of another column, a
+            # date the rows do not hold, or a unit the data does not carry. The model's wording
+            # is then replaced by the retrieved rows themselves, which cannot be mislabelled.
+            if used_database and collected_db_results and not draft_mode and not user_asked_sql:
+                ungrounded = _find_ungrounded_details(full_check, collected_db_results, message)
+                faithful = _render_rows_as_answer(latest_db_results or collected_db_results) if ungrounded else ""
+                if faithful:
+                    logger.warning("KIRANA grounding guard replaced the model's answer: %s", ungrounded)
+                    if wrote_text:
+                        wrote_text = False
+                        yield {"type": "reset"}
+                    wrote_text = True
+                    yield {"type": "token", "text": faithful}
+                    break
+
+            if _is_leaked_internal_reply(full_check) or (
+                    not used_database and _echoes_question(full_check, message)):
                 if wrote_text:
                     wrote_text = False
                     yield {"type": "reset"}
@@ -856,7 +1228,8 @@ async def run_agent(
             if wrote_text:
                 wrote_text = False
                 yield {"type": "reset"}
-            if _is_leaked_internal_reply(cleaned_final) or not cleaned_final:
+            if _is_leaked_internal_reply(cleaned_final) or not cleaned_final or (
+                    not collected_db_results and _echoes_question(cleaned_final, message)):
                 if not draft_mode and not user_asked_sql:
                     rescued = await kirana_queries.resolve_query(message, user=user, history=relevant_history)
                     if rescued is not None and rescued.get("text"):
@@ -878,6 +1251,7 @@ async def run_agent(
             yield {"type": "reset"}
 
         allow_next_retry = round_no < (max_rounds - 1)
+        raw_results: List[str] = []
         if queries and draft_mode:
             raw_results = ["ERROR: Untuk draf, jangan membaca database. Tulis draf lengkap sekarang; "
                            "isi data yang belum diketahui dengan tanda kurung siku, contoh [nama pejabat]."]
@@ -885,21 +1259,41 @@ async def run_agent(
             last_round_failed = False
         elif queries:
             yield {"type": "status", "text": "Membaca database…"}
-            raw_results = [await kirana_db.run_query(sql, user=user) for sql in queries]
-            collected_db_results.extend(r for r in raw_results if not r.startswith("ERROR"))
+            raw_results = []
+            for sql in queries:
+                # Conformance guard, first attempt only: a query that would answer a different
+                # question (a state filter nobody requested, a bare count for a "show me"
+                # request) is not run. The reason goes back to the model, which writes the query
+                # again; that second query is run as written, so a model that had a reason for
+                # its filter keeps it. The guard never substitutes a resolver answer, because a
+                # resolver may not know a restriction the user expressed in unusual words.
+                deviation = None
+                if round_no == 0 and not user_asked_sql:
+                    deviation = kirana_queries.check_sql_conformance(routed, sql)
+                if deviation:
+                    logger.warning("KIRANA conformance guard rejected a query (%s): %s", deviation, sql)
+                    raw_results.append(deviation)
+                else:
+                    raw_results.append(await kirana_db.run_query(sql, user=user))
+            successful = [r for r in raw_results if not r.startswith("ERROR")]
+            collected_db_results.extend(successful)
+            if successful:
+                latest_db_results = successful
             used_database = True
             all_failed = all(r.startswith("ERROR") for r in raw_results)
+            only_refused_by_guard = bool(raw_results) and all(
+                r.startswith(kirana_queries.CONFORMANCE_ERROR_PREFIX) for r in raw_results)
             last_round_failed = all_failed
             # Automatic rescue: if the 3B model wrote broken SQL on a supported PTP-KPU query,
             # recover immediately via RBAC-scoped `kirana_queries` instead of looping into failure.
-            if all_failed and not user_asked_sql:
+            if all_failed and not user_asked_sql and not only_refused_by_guard:
                 rescued = await kirana_queries.resolve_query(message, user=user, history=relevant_history)
                 if rescued is not None and rescued.get("text"):
                     used_database = used_database or bool(rescued.get("used_database"))
                     wrote_text = True
                     yield {"type": "token", "text": rescued["text"]}
                     break
-            results = [_with_guidance(r, allow_retry=allow_next_retry) for r in raw_results]
+            results = [_for_model(r, allow_retry=allow_next_retry) for r in raw_results]
         else:
             last_round_failed = True
             if not draft_mode and not user_asked_sql:
@@ -916,11 +1310,11 @@ async def run_agent(
                 )
             ]
 
+        tool_responses = "\n".join(f"<tool_response>\n{r}\n</tool_response>" for r in results)
+        if any(_has_rows(r) for r in raw_results):
+            tool_responses += "\n" + _GROUNDING_NOTE
         messages.append({"role": "assistant", "content": calls})
-        messages.append({
-            "role": "user",
-            "content": "\n".join(f"<tool_response>\n{r}\n</tool_response>" for r in results),
-        })
+        messages.append({"role": "user", "content": tool_responses})
         yield {"type": "status", "text": "Menyusun jawaban…"}
 
     if not wrote_text:

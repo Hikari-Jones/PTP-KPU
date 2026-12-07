@@ -1,0 +1,89 @@
+[2026-12-06T21:34:49+08:00] score-cloud: using the key in GEMINI_API_KEY (Windows user or machine environment); provider=google. The key is not logged.
+[2026-12-06T21:34:51+08:00] score-cloud: judge model=gemini-3.6-flash; 0 cases already scored, 20 to do
+[2026-12-06T21:35:18+08:00] score-cloud preflight (toy example): status=ok score=0.9999999999 attempts=1 served={"gemini-3.6-flash": 1} error=None
+[2026-12-06T21:35:18+08:00] === score-cloud: start ===
+[2026-12-06T21:36:13+08:00] score DIR-01 faithfulness: 0.7143 status=ok attempts=1 judge_calls=2 54.0s
+[2026-12-06T21:37:22+08:00] score DIR-01 answer_relevancy: 0.8975 status=ok attempts=1 judge_calls=3 69.1s
+[2026-12-06T21:37:37+08:00] score DIR-01 context_precision: 0.5000 status=ok attempts=1 judge_calls=2 14.7s
+[2026-12-06T21:48:15+08:00] === score-cloud: end (777.0 s, ProviderUnavailable: provider did not process the request (try 10, status 429, retry-after None): RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for model gemini-3.6-flash (limit: 20 requests per day on Free Tier). Please retry in 18h11m44s or upgrade your tier at https://ai.dev/rate-limit.', 'code': 'too_many_requests'}}) ===
+Traceback (most recent call last):
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.venv\Lib\site-packages\google\genai\_gaos\interactions.py", line 671, in create
+    return _speakeasy_parse_response(http_res)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.venv\Lib\site-packages\google\genai\_gaos\interactions.py", line 587, in _speakeasy_parse_response
+    raise errors.CreateInteractionClientError(
+google.genai._gaos.errors.createinteraction.CreateInteractionClientError: Rate limit exceeded for model gemini-3.6-flash (limit: 20 requests per day on Free Tier). Please retry in 18h11m44s or upgrade your tier at https://ai.dev/rate-limit.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\evaluate_ragas_cloud.py", line 308, in call_google
+    interaction = client.interactions.create(
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.venv\Lib\site-packages\google\genai\_gaos\google_genai.py", line 586, in create
+    response = send_once()
+               ^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.venv\Lib\site-packages\google\genai\_gaos\google_genai.py", line 641, in _send_create_once
+    return wrap_sdk_call(
+           ^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.venv\Lib\site-packages\google\genai\_gaos\lib\compat_errors.py", line 202, in wrap_sdk_call
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.venv\Lib\site-packages\google\genai\_gaos\interactions.py", line 673, in create
+    response_helpers.raise_parse_error(
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.venv\Lib\site-packages\google\genai\_gaos\utils\response_helpers.py", line 97, in raise_parse_error
+    raise parse_error from exc
+google.genai._interactions_errors.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for model gemini-3.6-flash (limit: 20 requests per day on Free Tier). Please retry in 18h11m44s or upgrade your tier at https://ai.dev/rate-limit.', 'code': 'too_many_requests'}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\evaluate_ragas_cloud.py", line 402, in _generate
+    result = caller(client, model, prompt, response_model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\evaluate_ragas_cloud.py", line 334, in call_google
+    raise _Transport(status, float(delay.group(1)) if delay else None, f"{name}: {text[:260]}") from exc
+_Transport: RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for model gemini-3.6-flash (limit: 20 requests per day on Free Tier). Please retry in 18h11m44s or upgrade your tier at https://ai.dev/rate-limit.', 'code': 'too_many_requests'}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\evaluate_ragas_cloud.py", line 768, in <module>
+    main()
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\evaluate_ragas_cloud.py", line 764, in main
+    args.func(args)
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\evaluate_ragas_cloud.py", line 577, in cmd_score
+    asyncio.run(ev._score(todo, len(cases), samples, references, judge, metrics))
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.python\cpython-3.12-windows-x86_64-none\Lib\asyncio\runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.python\cpython-3.12-windows-x86_64-none\Lib\asyncio\runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.python\cpython-3.12-windows-x86_64-none\Lib\asyncio\base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\evaluate_ragas.py", line 1129, in _score
+    outcome = await run_metric(judge, metrics[name], name, case_id,
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\evaluate_ragas.py", line 1003, in run_metric
+    result = await metric.ascore(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.venv\Lib\site-packages\ragas\metrics\collections\context_recall\metric.py", line 119, in ascore
+    result = await self.llm.agenerate(prompt_string, ContextRecallOutput)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\evaluate_ragas_cloud.py", line 387, in agenerate
+    return await asyncio.to_thread(self.generate, prompt, response_model)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.python\cpython-3.12-windows-x86_64-none\Lib\asyncio\threads.py", line 25, in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\.python\cpython-3.12-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\evaluate_ragas_cloud.py", line 384, in generate
+    return self._generate(prompt, response_model)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Nitro 5\PTP-KPU\backend\tests\kirana_readiness\ragas_run\evaluate_ragas_cloud.py", line 418, in _generate
+    raise ProviderUnavailable(
+ProviderUnavailable: provider did not process the request (try 10, status 429, retry-after None): RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded for model gemini-3.6-flash (limit: 20 requests per day on Free Tier). Please retry in 18h11m44s or upgrade your tier at https://ai.dev/rate-limit.', 'code': 'too_many_requests'}}

@@ -1,0 +1,18 @@
+[
+{"q": "Surat masuk yang belum selesai ada berapa?", "role": "admin"},
+{"q": "Siapa pengirim surat dengan nomor agenda AGD-2026-014?", "role": "admin"},
+{"q": "Siapa petugas yang menangani surat Laporan Kesiapan Logistik TPS?", "role": "admin"},
+{"q": "Siapa anggota tim supervisi di surat tugas Bitung?", "role": "admin"},
+{"q": "Surat tugas saya apa saja?", "role": "staff_teknis"},
+{"q": "Siapa saja pelaksana surat tugas 089/HR.01.2-ST/71/V/2026?", "role": "staff_teknis"},
+{"q": "Surat mana yang sifatnya Segera?", "role": "admin"},
+{"q": "Ke mana tujuan surat keluar nomor 089/HR.01.2-ST/71/V/2026?", "role": "admin"},
+{"q": "Apa status surat permohonan pengadaan ATK?", "role": "admin"},
+{"q": "Surat yang diajukan oleh Budi Santoso apa saja?", "role": "admin"},
+{"q": "Ada berapa surat keluar bulan Maret 2026?", "role": "admin"},
+{"q": "Surat dari KPU Kabupaten Minahasa Utara ditugaskan ke siapa dan bagian apa?", "role": "staff_teknis"},
+{"q": "Ada surat dari KPU Kabupaten Bolaang Mongondow?", "role": "admin"},
+{"q": "brp srt keluar yg udh approved?", "role": "admin"},
+{"q": "surat tugas ke bitung tgl brp aja?", "role": "admin"},
+{"q": "Surat masuk tanggal 18 April 2026 dari siapa?", "role": "admin"}
+]

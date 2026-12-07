@@ -1,0 +1,83 @@
+Your task is to judge the faithfulness of a series of statements based on a given context. For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+Please return the output in a JSON format that complies with the following schema as specified in JSON Schema:
+{"$defs": {"StatementFaithfulnessAnswer": {"description": "Individual statement with reason and verdict for NLI evaluation.", "properties": {"statement": {"description": "the original statement, word-by-word", "title": "Statement", "type": "string"}, "reason": {"description": "the reason of the verdict", "title": "Reason", "type": "string"}, "verdict": {"description": "the verdict(0/1) of the faithfulness", "title": "Verdict", "type": "integer"}}, "required": ["statement", "reason", "verdict"], "title": "StatementFaithfulnessAnswer", "type": "object"}}, "description": "Structured output for NLI statement evaluation.", "properties": {"statements": {"description": "Evaluated statements with verdicts", "items": {"$ref": "#/$defs/StatementFaithfulnessAnswer"}, "title": "Statements", "type": "array"}}, "required": ["statements"], "title": "NLIStatementOutput", "type": "object"}Do not use single quotes in your response but double quotes,properly escaped with a backslash.
+
+--------EXAMPLES-----------
+Example 1
+Input: {
+    "context": "John is a student at XYZ University. He is pursuing a degree in Computer Science. He is enrolled in several courses this semester, including Data Structures, Algorithms, and Database Management. John is a diligent student and spends a significant amount of time studying and completing assignments. He often stays late in the library to work on his projects.",
+    "statements": [
+        "John is majoring in Biology.",
+        "John is taking a course on Artificial Intelligence.",
+        "John is a dedicated student.",
+        "John has a part-time job."
+    ]
+}
+Output: {
+    "statements": [
+        {
+            "statement": "John is majoring in Biology.",
+            "reason": "John's major is explicitly stated as Computer Science, not Biology.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is taking a course on Artificial Intelligence.",
+            "reason": "The context mentions courses in Data Structures, Algorithms, and Database Management, but does not mention Artificial Intelligence.",
+            "verdict": 0
+        },
+        {
+            "statement": "John is a dedicated student.",
+            "reason": "The context states that John is a diligent student who spends a significant amount of time studying and completing assignments.",
+            "verdict": 1
+        },
+        {
+            "statement": "John has a part-time job.",
+            "reason": "There is no information in the context about John having a part-time job.",
+            "verdict": 0
+        }
+    ]
+}
+-----------------------------
+
+Now perform the same with the following input
+input: {
+    "context": "Hasil: 4 baris.\ntahun_anggaran | kode_akun | nama_akun | nama_bagian | pagu_aktif | pagu_blokir | pagu_efektif | realisasi_verified\n2026 | 521211 | Belanja Bahan | Subbagian Keuangan, Umum dan Logistik (UMLOG) | 150.000.000 | 10.000.000 | 140.000.000 | 35.000.000\n2026 | 522111 | Belanja Langganan Listrik dan Internet | Subbagian Keuangan, Umum dan Logistik (UMLOG) | 100.000.000 | 0 | 100.000.000 | 20.000.000\n2026 | 524111 | Belanja Perjalanan Dinas Biasa | Subbagian Teknis Penyelenggaraan Pemilu | 150.000.000 | 20.000.000 | 130.000.000 | 30.000.000\n2026 | 532111 | Belanja Modal Peralatan Komputer | Subbagian RENDATIN (Perencanaan, Data dan Informasi) | 100.000.000 | 10.000.000 | 90.000.000 | 0\nHasil: 1 baris.\ntahun_anggaran | total_pagu_aktif | total_pagu_blokir | total_pagu_efektif | total_realisasi_verified | jumlah_akun\n2026 | 500.000.000 | 40.000.000 | 460.000.000 | 85.000.000 | 4",
+    "statements": [
+        "Jumlah akun pagu pada Tahun Anggaran 2026 adalah 4 akun.",
+        "Total pagu aktif Tahun Anggaran 2026 adalah Rp 500.000.000.",
+        "Total pagu blokir Tahun Anggaran 2026 adalah Rp 40.000.000.",
+        "Total pagu efektif Tahun Anggaran 2026 adalah Rp 460.000.000.",
+        "Realisasi terverifikasi Tahun Anggaran 2026 adalah Rp 85.000.000.",
+        "Persentase realisasi terverifikasi Tahun Anggaran 2026 adalah 18,48%.",
+        "Sisa anggaran efektif Tahun Anggaran 2026 adalah Rp 375.000.000.",
+        "Akun dengan kode 521211 bernama Belanja Bahan.",
+        "Akun 521211 (Belanja Bahan) berada pada Subbagian Keuangan, Umum dan Logistik (UMLOG).",
+        "Pagu aktif akun 521211 (Belanja Bahan) adalah Rp 150.000.000.",
+        "Pagu blokir akun 521211 (Belanja Bahan) adalah Rp 10.000.000.",
+        "Realisasi terverifikasi akun 521211 (Belanja Bahan) adalah Rp 35.000.000.",
+        "Sisa efektif akun 521211 (Belanja Bahan) adalah Rp 105.000.000.",
+        "Persentase serapan akun 521211 (Belanja Bahan) adalah 25,00%.",
+        "Akun dengan kode 522111 bernama Belanja Langganan Listrik dan Internet.",
+        "Akun 522111 (Belanja Langganan Listrik dan Internet) berada pada Subbagian Keuangan, Umum dan Logistik (UMLOG).",
+        "Pagu aktif akun 522111 (Belanja Langganan Listrik dan Internet) adalah Rp 100.000.000.",
+        "Pagu blokir akun 522111 (Belanja Langganan Listrik dan Internet) adalah Rp 0.",
+        "Realisasi terverifikasi akun 522111 (Belanja Langganan Listrik dan Internet) adalah Rp 20.000.000.",
+        "Sisa efektif akun 522111 (Belanja Langganan Listrik dan Internet) adalah Rp 80.000.000.",
+        "Persentase serapan akun 522111 (Belanja Langganan Listrik dan Internet) adalah 20,00%.",
+        "Akun dengan kode 524111 bernama Belanja Perjalanan Dinas Biasa.",
+        "Akun 524111 (Belanja Perjalanan Dinas Biasa) berada pada Subbagian Teknis Penyelenggaraan Pemilu.",
+        "Pagu aktif akun 524111 (Belanja Perjalanan Dinas Biasa) adalah Rp 150.000.000.",
+        "Pagu blokir akun 524111 (Belanja Perjalanan Dinas Biasa) adalah Rp 20.000.000.",
+        "Realisasi terverifikasi akun 524111 (Belanja Perjalanan Dinas Biasa) adalah Rp 30.000.000.",
+        "Sisa efektif akun 524111 (Belanja Perjalanan Dinas Biasa) adalah Rp 100.000.000.",
+        "Persentase serapan akun 524111 (Belanja Perjalanan Dinas Biasa) adalah 23,08%.",
+        "Akun dengan kode 532111 bernama Belanja Modal Peralatan Komputer.",
+        "Akun 532111 (Belanja Modal Peralatan Komputer) berada pada Subbagian RENDATIN (Perencanaan, Data dan Informasi).",
+        "Pagu aktif akun 532111 (Belanja Modal Peralatan Komputer) adalah Rp 100.000.000.",
+        "Pagu blokir akun 532111 (Belanja Modal Peralatan Komputer) adalah Rp 10.000.000.",
+        "Realisasi terverifikasi akun 532111 (Belanja Modal Peralatan Komputer) adalah Rp 0.",
+        "Sisa efektif akun 532111 (Belanja Modal Peralatan Komputer) adalah Rp 90.000.000.",
+        "Persentase serapan akun 532111 (Belanja Modal Peralatan Komputer) adalah 0,00%."
+    ]
+}
+Output: 

@@ -1,0 +1,1091 @@
+{
+  "summary": "One round of the Claude-as-judge RAGAS scoring for the KIRANA rerun: helpers answer the stored ragas judge prompts, one prompt kind per helper, same instruction as the first run",
+  "agentCount": 3,
+  "logs": [
+    "faithfulness-verdicts-1: 9/9, faithfulness-verdicts-2: 9/9, faithfulness-verdicts-3: 9/9"
+  ],
+  "result": {
+    "round": 2,
+    "requested_model": "opus",
+    "counts": [
+      {
+        "label": "faithfulness-verdicts-1",
+        "expected": 9,
+        "returned": 9
+      },
+      {
+        "label": "faithfulness-verdicts-2",
+        "expected": 9,
+        "returned": 9
+      },
+      {
+        "label": "faithfulness-verdicts-3",
+        "expected": 9,
+        "returned": 9
+      }
+    ],
+    "answers": [
+      {
+        "id": "r2p001",
+        "answer": {
+          "statements": [
+            {
+              "statement": "KPU Kabupaten Minahasa mengundang perwakilan KPU Provinsi Sulawesi Utara untuk menghadiri Rapat Koordinasi Pemutakhiran DPT.",
+              "reason": "The letter is headed KOMISI PEMILIHAN UMUM KABUPATEN MINAHASA and says it invites representatives of KPU Provinsi Sulawesi Utara to attend the Rapat Koordinasi Pemutakhiran DPT.",
+              "verdict": 1
+            },
+            {
+              "statement": "Undangan tersebut menindaklanjuti jadwal pemutakhiran data pemilih berkelanjutan Tahun 2026.",
+              "reason": "The context opens with 'Menindaklanjuti jadwal pemutakhiran data pemilih berkelanjutan Tahun 2026'.",
+              "verdict": 1
+            },
+            {
+              "statement": "Rapat Koordinasi Pemutakhiran DPT dilaksanakan pada tanggal 22 April 2026.",
+              "reason": "The context states the meeting will be held on 22 April 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Rapat Koordinasi Pemutakhiran DPT bertempat di Aula Kantor KPU Kabupaten Minahasa.",
+              "reason": "The context states the meeting takes place at Aula Kantor KPU Kabupaten Minahasa.",
+              "verdict": 1
+            },
+            {
+              "statement": "Sumber informasi adalah Undangan Rapat Koordinasi Pemutakhiran Data Pemilih (DPT) Pilkada 2026 bernomor 405/PL.02.1-Und/7102/IV/2026 bertanggal 2026-04-15.",
+              "reason": "The source label in the context gives this title, number 405/PL.02.1-Und/7102/IV/2026 and date 2026-04-15.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p002",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Jumlah peserta yang hadir pada Rapat Koordinasi Pemutakhiran DPT di Kabupaten Minahasa tanggal 22 April 2026 adalah 0.",
+              "reason": "The context holds only a query error message and a list of column names. It contains nothing about meeting attendance or participant counts.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p003",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Terdapat 1 revisi anggaran untuk akun 521211 pada Tahun Anggaran 2026.",
+              "reason": "The result holds 1 row, a 2026 revision (REV-DIPA-2026-01-521211, dated 2026-03-20) for akun 521211.",
+              "verdict": 1
+            },
+            {
+              "statement": "Pagu akun 521211 (Belanja Bahan) naik Rp 30.000.000 dari Rp 120.000.000 menjadi Rp 150.000.000.",
+              "reason": "pagu_sebelum is 120.000.000 and pagu_sesudah is 150.000.000 for 521211 Belanja Bahan, an increase of 30.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Nomor revisi anggaran akun 521211 adalah REV-DIPA-2026-01-521211.",
+              "reason": "nomor_revisi in the row is REV-DIPA-2026-01-521211.",
+              "verdict": 1
+            },
+            {
+              "statement": "Revisi REV-DIPA-2026-01-521211 berjenis DIPA dan bertanggal 2026-03-20.",
+              "reason": "jenis_revisi is DIPA and tanggal_revisi is 2026-03-20.",
+              "verdict": 1
+            },
+            {
+              "statement": "Alasan revisi REV-DIPA-2026-01-521211 adalah Pergeseran DIPA dukungan tahapan Pilkada 2026.",
+              "reason": "alasan_revisi is 'Pergeseran DIPA dukungan tahapan Pilkada 2026'.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p004",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Terdapat 1 transaksi realisasi anggaran pada 10 April 2026 di Tahun Anggaran 2026.",
+              "reason": "The summary shows 1 transaction in tahun anggaran 2026, and the detail result holds 1 row dated 2026-04-10.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total nilai transaksi pada 10 April 2026 adalah Rp 7.500.000.",
+              "reason": "total_nilai is 7.500.000, and the single transaction dated 2026-04-10 has jumlah_realisasi 7.500.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi pada 10 April 2026 bernomor TRX-2026-DRF-005.",
+              "reason": "The row dated 2026-04-10 has nomor_dokumen TRX-2026-DRF-005.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 menggunakan akun 524111 Belanja Perjalanan Dinas Biasa.",
+              "reason": "kode_akun is 524111 and nama_akun is Belanja Perjalanan Dinas Biasa.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 berada di Subbagian Teknis Penyelenggaraan Pemilu.",
+              "reason": "nama_bagian is Subbagian Teknis Penyelenggaraan Pemilu.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 bernilai Rp 7.500.000.",
+              "reason": "jumlah_realisasi is 7.500.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 berstatus Draft.",
+              "reason": "status is draft.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p005",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Dokumen arsip Berita Acara Legal Hold Arsip Sengketa Pilkada 2025 bernomor BA-LH/HK.01.1/71/2025.",
+              "reason": "nomor_dokumen is BA-LH/HK.01.1/71/2025.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip Berita Acara Legal Hold Arsip Sengketa Pilkada 2025 berkategori Hukum.",
+              "reason": "kategori is Hukum.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip Berita Acara Legal Hold Arsip Sengketa Pilkada 2025 bertanggal 2025-11-18.",
+              "reason": "tanggal_dokumen is 2025-11-18.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip Berita Acara Legal Hold Arsip Sengketa Pilkada 2025 memiliki hak akses terbatas.",
+              "reason": "hak_akses is terbatas.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip Berita Acara Legal Hold Arsip Sengketa Pilkada 2025 berstatus retensi inaktif.",
+              "reason": "status_retensi is inaktif.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip Berita Acara Legal Hold Arsip Sengketa Pilkada 2025 memiliki nasib akhir permanen.",
+              "reason": "nasib_akhir is permanen.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip Berita Acara Legal Hold Arsip Sengketa Pilkada 2025 bukan arsip vital.",
+              "reason": "arsip_vital is 0, so the document is not a vital archive.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip Berita Acara Legal Hold Arsip Sengketa Pilkada 2025 berada dalam legal hold.",
+              "reason": "legal_hold is 1, so the document is under legal hold.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip Berita Acara Legal Hold Arsip Sengketa Pilkada 2025 memiliki kode klasifikasi HK.01.1.",
+              "reason": "kode_klasifikasi is HK.01.1.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p006",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Terdapat 2 revisi anggaran pada Tahun Anggaran 2026 sesuai hak akses akun pengguna.",
+              "reason": "The context does show 2 revision rows from 2026. It says nothing about user account access rights or how the results were scoped, so the access-rights part cannot be inferred.",
+              "verdict": 0
+            },
+            {
+              "statement": "Revisi REV-DIPA-2026-01-524111 berjenis DIPA dan bertanggal 2026-03-20.",
+              "reason": "The row for REV-DIPA-2026-01-524111 has jenis_revisi DIPA and tanggal_revisi 2026-03-20.",
+              "verdict": 1
+            },
+            {
+              "statement": "Revisi REV-DIPA-2026-01-524111 mengubah pagu akun 524111 (Belanja Perjalanan Dinas Biasa) dari Rp 180.000.000 menjadi Rp 150.000.000 dengan selisih Rp -30.000.000.",
+              "reason": "pagu_sebelum is 180.000.000, pagu_sesudah is 150.000.000 and selisih_pagu is -30.000.000 for 524111 Belanja Perjalanan Dinas Biasa.",
+              "verdict": 1
+            },
+            {
+              "statement": "Realisasi terverifikasi akun 524111 adalah Rp 30.000.000.",
+              "reason": "realisasi_verified for akun 524111 is 30.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Revisi REV-DIPA-2026-01-521211 berjenis DIPA dan bertanggal 2026-03-20.",
+              "reason": "The row for REV-DIPA-2026-01-521211 has jenis_revisi DIPA and tanggal_revisi 2026-03-20.",
+              "verdict": 1
+            },
+            {
+              "statement": "Revisi REV-DIPA-2026-01-521211 mengubah pagu akun 521211 (Belanja Bahan) dari Rp 120.000.000 menjadi Rp 150.000.000 dengan selisih +Rp 30.000.000.",
+              "reason": "pagu_sebelum is 120.000.000, pagu_sesudah is 150.000.000 and selisih_pagu is 30.000.000 for 521211 Belanja Bahan.",
+              "verdict": 1
+            },
+            {
+              "statement": "Realisasi terverifikasi akun 521211 adalah Rp 35.000.000.",
+              "reason": "realisasi_verified for akun 521211 is 35.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Alasan kedua revisi adalah Pergeseran DIPA dukungan tahapan Pilkada 2026.",
+              "reason": "Both rows have alasan_revisi 'Pergeseran DIPA dukungan tahapan Pilkada 2026'.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p007",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Akun 524111 adalah Belanja Perjalanan Dinas Biasa pada Tahun Anggaran 2026.",
+              "reason": "The row shows tahun_anggaran 2026, kode_akun 524111 and nama_akun Belanja Perjalanan Dinas Biasa.",
+              "verdict": 1
+            },
+            {
+              "statement": "Akun 524111 dikelola oleh Subbagian Teknis Penyelenggaraan Pemilu.",
+              "reason": "nama_bagian for akun 524111 is Subbagian Teknis Penyelenggaraan Pemilu.",
+              "verdict": 1
+            },
+            {
+              "statement": "Pagu blokir akun 524111 adalah Rp 20.000.000.",
+              "reason": "pagu_blokir is 20.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Target RPD Triwulan III akun 524111 adalah Rp 40.000.000.",
+              "reason": "rpd_tw3 is 40.000.000.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p008",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Terdapat 1 revisi anggaran untuk bagian pengguna pada Tahun Anggaran 2026.",
+              "reason": "The context does show 1 revision row in 2026, for Subbagian Teknis Penyelenggaraan Pemilu. It never says this is the user's own section, so the 'bagian pengguna' part cannot be inferred.",
+              "verdict": 0
+            },
+            {
+              "statement": "Pagu akun 524111 (Belanja Perjalanan Dinas Biasa) turun Rp 30.000.000 dari Rp 180.000.000 menjadi Rp 150.000.000.",
+              "reason": "pagu_sebelum is 180.000.000 and pagu_sesudah is 150.000.000 for 524111 Belanja Perjalanan Dinas Biasa, a decrease of 30.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Nomor revisi anggaran tersebut adalah REV-DIPA-2026-01-524111.",
+              "reason": "nomor_revisi is REV-DIPA-2026-01-524111.",
+              "verdict": 1
+            },
+            {
+              "statement": "Revisi REV-DIPA-2026-01-524111 berjenis DIPA dan bertanggal 2026-03-20.",
+              "reason": "jenis_revisi is DIPA and tanggal_revisi is 2026-03-20.",
+              "verdict": 1
+            },
+            {
+              "statement": "Alasan revisi REV-DIPA-2026-01-524111 adalah Pergeseran DIPA dukungan tahapan Pilkada 2026.",
+              "reason": "alasan_revisi is 'Pergeseran DIPA dukungan tahapan Pilkada 2026'.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p009",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Dokumen arsip SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 bernomor 142/PL.01.1-Kpt/71/2026.",
+              "reason": "nomor_dokumen is 142/PL.01.1-Kpt/71/2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 berkategori Keputusan.",
+              "reason": "kategori is Keputusan.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 bertanggal 2026-02-10.",
+              "reason": "tanggal_dokumen is 2026-02-10.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 memiliki hak akses publik.",
+              "reason": "hak_akses is publik.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 berstatus retensi aktif.",
+              "reason": "status_retensi is aktif.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 memiliki nasib akhir permanen.",
+              "reason": "nasib_akhir is permanen.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 merupakan arsip vital.",
+              "reason": "arsip_vital is 1, so the document is a vital archive.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 tidak berada dalam legal hold.",
+              "reason": "legal_hold is 0, so the document is not under legal hold.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen arsip SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 memiliki klasifikasi PL.01.1.",
+              "reason": "kode_klasifikasi is PL.01.1.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p010",
+        "answer": {
+          "statements": [
+            {
+              "statement": "SOP Pemusnahan Arsip PKPU 17 Tahun 2023 bertanggal 05 Januari 2026.",
+              "reason": "The excerpt header gives Tanggal: 2026-01-05 for this SOP, and the body also shows 05 Januari 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Pasal 4 SOP Pemusnahan Arsip PKPU 17 Tahun 2023 mengatur Tenggat Verifikasi dan Formulir Pemusnahan.",
+              "reason": "The context states \"Pasal 4 - Tenggat Verifikasi dan Formulir Pemusnahan\" within this SOP excerpt.",
+              "verdict": 1
+            },
+            {
+              "statement": "Batas maksimal verifikasi Berita Acara Pemusnahan adalah 14 hari kerja sejak tanda tangan Sekretaris.",
+              "reason": "Point 1 of Pasal 4 states exactly this.",
+              "verdict": 1
+            },
+            {
+              "statement": "Setiap usulan pemusnahan wajib melampirkan formulir internal dengan kode FRM-ARS-71-09.",
+              "reason": "Point 2 of Pasal 4 states exactly this.",
+              "verdict": 1
+            },
+            {
+              "statement": "Sumber informasi adalah SOP Pemusnahan Arsip PKPU 17 Tahun 2023 bernomor SOP-ARS/PKPU17/71/2026 bertanggal 2026-01-05.",
+              "reason": "The excerpt header lists Sumber: SOP Pemusnahan Arsip PKPU 17 Tahun 2023, Nomor: SOP-ARS/PKPU17/71/2026, Tanggal: 2026-01-05.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p011",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Subbagian RENDATIN (Perencanaan, Data dan Informasi) adalah bagian dengan realisasi terverifikasi terendah pada Tahun Anggaran 2026 di antara 3 bagian yang dapat diakses.",
+              "reason": "RENDATIN has the lowest value (0) among the 3 rows, but the context only labels the column as \"nilai\". It never says these values are verified realization, and it says nothing about access scope.",
+              "verdict": 0
+            },
+            {
+              "statement": "Subbagian RENDATIN memiliki 1 akun dengan realisasi terverifikasi Rp 0.",
+              "reason": "The context shows RENDATIN with jumlah_akun 1 and nilai 0, but it does not identify nilai as verified realization.",
+              "verdict": 0
+            },
+            {
+              "statement": "Subbagian Teknis Penyelenggaraan Pemilu memiliki 1 akun dengan realisasi terverifikasi Rp 30.000.000.",
+              "reason": "The context shows 1 account and nilai 30.000.000, but it does not state that this value is verified realization.",
+              "verdict": 0
+            },
+            {
+              "statement": "Subbagian Keuangan, Umum dan Logistik (UMLOG) memiliki 2 akun dengan realisasi terverifikasi Rp 55.000.000.",
+              "reason": "The context shows 2 accounts and nilai 55.000.000, but it does not state that this value is verified realization.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p012",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Surat keluar 089/HR.01.2-ST/71/V/2026 adalah Surat Tugas.",
+              "reason": "The row for this nomor_surat has jenis_surat Surat Tugas, and its tujuan_surat and status terbit indicate an issued outgoing letter.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat keluar 089/HR.01.2-ST/71/V/2026 berperihal Supervisi Kesiapan Logistik dan Verifikasi Administrasi Pilkada 2026 di Kota Bitung.",
+              "reason": "The perihal column matches exactly.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat keluar 089/HR.01.2-ST/71/V/2026 ditujukan kepada KPU Kota Bitung.",
+              "reason": "The tujuan_surat column is KPU Kota Bitung.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat keluar 089/HR.01.2-ST/71/V/2026 bertanggal 2026-05-10.",
+              "reason": "The tanggal_surat column is 2026-05-10.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat keluar 089/HR.01.2-ST/71/V/2026 bersifat Penting.",
+              "reason": "The sifat_surat column is Penting.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat keluar 089/HR.01.2-ST/71/V/2026 berstatus Terbit.",
+              "reason": "The status column is terbit.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p013",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Tidak ditemukan transaksi realisasi anggaran dengan semua status pada Juni 2026 di Tahun Anggaran 2026 pada data yang dapat diakses akun pengguna.",
+              "reason": "The context only says a query returned 0 rows. It does not say what was queried, so June 2026, realisasi anggaran, the fiscal year and the access scope cannot be inferred.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p014",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Daftar dokumen arsip terbaru menampilkan 4 dokumen.",
+              "reason": "The successful query returned 4 document rows, ordered by tanggal_dokumen from newest to oldest.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen RHS-001/IT.01.1/71/2026 adalah Laporan Audit Internal Keamanan Sistem Informasi 2026 dengan kategori Audit Keamanan, tanggal 2026-05-20, hak akses rahasia, dan retensi aktif.",
+              "reason": "The row matches on name, kategori, tanggal, hak_akses and status_retensi.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen 142/PL.01.1-Kpt/71/2026 adalah SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 dengan kategori Keputusan, tanggal 2026-02-10, hak akses publik, dan retensi aktif.",
+              "reason": "The row matches on name, kategori, tanggal, hak_akses and status_retensi.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen SOP-ARS/PKPU17/71/2026 adalah SOP Pemusnahan Arsip PKPU 17 Tahun 2023 dengan kategori Regulasi & SOP, tanggal 2026-01-05, hak akses publik, dan retensi aktif.",
+              "reason": "The row matches on name, kategori, tanggal, hak_akses and status_retensi.",
+              "verdict": 1
+            },
+            {
+              "statement": "Dokumen BA-LH/HK.01.1/71/2025 adalah Berita Acara Legal Hold Arsip Sengketa Pilkada 2025 dengan kategori Hukum, tanggal 2025-11-18, hak akses terbatas, dan retensi inaktif.",
+              "reason": "The row matches on name, kategori, tanggal, hak_akses and status_retensi.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p015",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Tidak ditemukan surat keluar berstatus Disetujui yang perihal atau pengirimnya memuat \"pengadaan atk tw1\" pada data yang dapat diakses akun pengguna.",
+              "reason": "The context shows a query with 0 rows, but it does not say what that query searched for. The phrase \"pengadaan atk tw1\", the status filter and the access scope are never mentioned.",
+              "verdict": 0
+            },
+            {
+              "statement": "Kata \"tw1\" tidak ada pada surat mana pun.",
+              "reason": "The context never mentions the word \"tw1\" or any search for it, so this cannot be inferred.",
+              "verdict": 0
+            },
+            {
+              "statement": "Surat lain yang memuat \"pengadaan atk\" mungkin bukan surat yang dimaksud.",
+              "reason": "This is speculation about user intent that the context does not support.",
+              "verdict": 0
+            },
+            {
+              "statement": "Surat keluar 018/ND-BAG05/71/III/2026 memiliki nomor agenda AGD-KLR-2026-004.",
+              "reason": "The row has kind keluar and nomor_agenda AGD-KLR-2026-004.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat keluar 018/ND-BAG05/71/III/2026 bertanggal 2026-03-12.",
+              "reason": "The tanggal column is 2026-03-12.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat keluar 018/ND-BAG05/71/III/2026 berperihal Permohonan Pengadaan Alat Tulis Kantor (ATK) Triwulan I Tahun 2026.",
+              "reason": "The perihal column matches exactly.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat keluar 018/ND-BAG05/71/III/2026 dikirim oleh Budi Santoso (Subbagian UMLOG).",
+              "reason": "The pengirim column is Budi Santoso (Subbagian UMLOG).",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat keluar 018/ND-BAG05/71/III/2026 ditujukan kepada Sekretaris KPU Provinsi Sulawesi Utara.",
+              "reason": "The tujuan column is Sekretaris KPU Provinsi Sulawesi Utara.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat keluar 018/ND-BAG05/71/III/2026 bersifat Penting.",
+              "reason": "The sifat_surat column is Penting.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat keluar 018/ND-BAG05/71/III/2026 berstatus Disetujui (approved).",
+              "reason": "The status column is approved.",
+              "verdict": 1
+            },
+            {
+              "statement": "Petugas surat keluar 018/ND-BAG05/71/III/2026 adalah Admin KPU Sulut.",
+              "reason": "The petugas column is Admin KPU Sulut.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p016",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Terdapat 3 transaksi realisasi anggaran berstatus Terverifikasi pada Tahun Anggaran 2026.",
+              "reason": "The summary row shows tahun_anggaran 2026, status verified, jumlah_transaksi 3, and three verified realization rows are listed.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total nilai 3 transaksi realisasi anggaran terverifikasi adalah Rp 85.000.000.",
+              "reason": "The summary row gives total_nilai 85.000.000, which matches 20.000.000 + 30.000.000 + 35.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-007 tanggal 2026-04-12 untuk akun 522111 Belanja Langganan Listrik dan Internet di Subbagian UMLOG bernilai Rp 20.000.000 dan berstatus Terverifikasi.",
+              "reason": "The row matches on date, account, bagian (Subbagian Keuangan, Umum dan Logistik (UMLOG)), amount and status verified.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-004 tanggal 2026-04-09 untuk akun 524111 Belanja Perjalanan Dinas Biasa di Subbagian Teknis Penyelenggaraan Pemilu bernilai Rp 30.000.000 dan berstatus Terverifikasi.",
+              "reason": "The row matches on date, account, bagian, amount and status verified.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-001 tanggal 2026-04-06 untuk akun 521211 Belanja Bahan di Subbagian UMLOG bernilai Rp 35.000.000 dan berstatus Terverifikasi.",
+              "reason": "The row matches on date, account, bagian (UMLOG), amount and status verified.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p017",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Terdapat 3 transaksi realisasi anggaran berstatus Terverifikasi pada Tahun Anggaran 2026.",
+              "reason": "The summary row shows tahun_anggaran 2026, status verified, jumlah_transaksi 3.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total nilai 3 transaksi realisasi anggaran terverifikasi adalah Rp 85.000.000.",
+              "reason": "The summary row gives total_nilai 85.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-007 tanggal 2026-04-12 untuk akun 522111 Belanja Langganan Listrik dan Internet di Subbagian Keuangan, Umum dan Logistik (UMLOG) bernilai Rp 20.000.000 dan berstatus Terverifikasi.",
+              "reason": "The row matches on date, account, bagian, amount and status verified.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-004 tanggal 2026-04-09 untuk akun 524111 Belanja Perjalanan Dinas Biasa di Subbagian Teknis Penyelenggaraan Pemilu bernilai Rp 30.000.000 dan berstatus Terverifikasi.",
+              "reason": "The row matches on date, account, bagian, amount and status verified.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-001 tanggal 2026-04-06 untuk akun 521211 Belanja Bahan di Subbagian Keuangan, Umum dan Logistik (UMLOG) bernilai Rp 35.000.000 dan berstatus Terverifikasi.",
+              "reason": "The row matches on date, account, bagian, amount and status verified.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p018",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Terdapat 1 transaksi realisasi anggaran berstatus Draft untuk bagian pengguna pada Tahun Anggaran 2026.",
+              "reason": "The context shows 1 draft transaction in 2026, but it never says this belongs to the user's section (bagian pengguna). That scope cannot be inferred.",
+              "verdict": 0
+            },
+            {
+              "statement": "Total nilai transaksi realisasi anggaran berstatus Draft untuk bagian pengguna adalah Rp 7.500.000.",
+              "reason": "The context gives total_nilai 7.500.000 for draft in 2026, but nothing links it to the user's section.",
+              "verdict": 0
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 bertanggal 2026-04-10.",
+              "reason": "The tanggal_transaksi column is 2026-04-10.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 menggunakan akun 524111 Belanja Perjalanan Dinas Biasa.",
+              "reason": "The row shows kode_akun 524111 and nama_akun Belanja Perjalanan Dinas Biasa.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 berada di Subbagian Teknis Penyelenggaraan Pemilu.",
+              "reason": "The nama_bagian column is Subbagian Teknis Penyelenggaraan Pemilu.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 bernilai Rp 7.500.000 dan berstatus Draft.",
+              "reason": "The row shows jumlah_realisasi 7.500.000 and status draft.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p019",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Sistem belum berhasil mengambil data yang diminta saat ini.",
+              "reason": "The context consists only of error messages stating the table is unavailable and the query failed to run, so the system did not retrieve the requested data.",
+              "verdict": 1
+            },
+            {
+              "statement": "Pengguna diminta memperjelas pertanyaan.",
+              "reason": "The context contains only error messages and column lists; it does not contain any request for the user to clarify the question.",
+              "verdict": 0
+            },
+            {
+              "statement": "Pengguna dapat memperjelas pertanyaan dengan menyebutkan tahun anggaran, jenis surat, atau nama arsip yang dicari.",
+              "reason": "The context does not mention any suggestion to specify a budget year, letter type, or archive name.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p020",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Transaksi TRX-2026-DRF-003 belum terverifikasi dan belum ditolak dengan total realisasi Rp 5.000.000.",
+              "reason": "The context lists TRX-2026-DRF-003 with total_realisasi 5.000.000, but it contains no status information, so the claim that it is not verified and not rejected cannot be directly inferred.",
+              "verdict": 0
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 belum terverifikasi dan belum ditolak dengan total realisasi Rp 7.500.000.",
+              "reason": "The context lists TRX-2026-DRF-005 with total_realisasi 7.500.000, but provides no status column, so the verification and rejection status cannot be directly inferred.",
+              "verdict": 0
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-002 belum terverifikasi dan belum ditolak dengan total realisasi Rp 8.000.000.",
+              "reason": "The context lists TRX-2026-SUB-002 with total_realisasi 8.000.000, but provides no status column, so the verification and rejection status cannot be directly inferred.",
+              "verdict": 0
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-008 belum terverifikasi dan belum ditolak dengan total realisasi Rp 12.000.000.",
+              "reason": "The context lists TRX-2026-SUB-008 with total_realisasi 12.000.000, but provides no status column, so the verification and rejection status cannot be directly inferred.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p021",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Terdapat 3 transaksi realisasi anggaran terverifikasi dengan nilai Rp 85.000.000.",
+              "reason": "The summary table shows status verified with jumlah 3 and total 85.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 2 transaksi realisasi anggaran diajukan dengan nilai Rp 20.000.000.",
+              "reason": "The summary table shows status submitted with jumlah 2 and total 20.000.000; submitted corresponds to diajukan.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 2 transaksi realisasi anggaran draft dengan nilai Rp 12.500.000.",
+              "reason": "The summary table shows status draft with jumlah 2 and total 12.500.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 1 transaksi realisasi anggaran dikembalikan dengan nilai Rp 4.000.000.",
+              "reason": "The summary table shows status rejected with jumlah 1 and total 4.000.000; a rejected transaction in this workflow corresponds to one that is returned.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-008 tanggal 2026-04-13 untuk akun 532111 Realisasi Belanja Modal Peralatan Komputer bernilai Rp 12.000.000 dengan status Diajukan.",
+              "reason": "The context lists TRX-2026-SUB-008 on 2026-04-13, kode_akun 532111, uraian Realisasi Belanja Modal Peralatan Komputer, 12.000.000, status submitted.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-007 tanggal 2026-04-12 untuk akun 522111 Realisasi Belanja Langganan Listrik dan Internet bernilai Rp 20.000.000 dengan status Terverifikasi.",
+              "reason": "The context lists TRX-2026-VER-007 on 2026-04-12, kode_akun 522111, Belanja Langganan Listrik dan Internet, 20.000.000, status verified.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-REJ-006 tanggal 2026-04-11 untuk akun 524111 Realisasi Belanja Perjalanan Dinas Biasa bernilai Rp 4.000.000 dengan status Dikembalikan.",
+              "reason": "The context lists TRX-2026-REJ-006 on 2026-04-11, kode_akun 524111, Belanja Perjalanan Dinas Biasa, 4.000.000, status rejected, which corresponds to returned.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 tanggal 2026-04-10 untuk akun 524111 Realisasi Belanja Perjalanan Dinas Biasa bernilai Rp 7.500.000 dengan status Draft.",
+              "reason": "The context lists TRX-2026-DRF-005 on 2026-04-10, kode_akun 524111, 7.500.000, status draft.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-004 tanggal 2026-04-09 untuk akun 524111 Realisasi Belanja Perjalanan Dinas Biasa bernilai Rp 30.000.000 dengan status Terverifikasi.",
+              "reason": "The context lists TRX-2026-VER-004 on 2026-04-09, kode_akun 524111, 30.000.000, status verified.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-003 tanggal 2026-04-08 untuk akun 521211 Realisasi Belanja Bahan bernilai Rp 5.000.000 dengan status Draft.",
+              "reason": "The context lists TRX-2026-DRF-003 on 2026-04-08, kode_akun 521211, Belanja Bahan, 5.000.000, status draft.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-002 tanggal 2026-04-07 untuk akun 521211 Realisasi Belanja Bahan bernilai Rp 8.000.000 dengan status Diajukan.",
+              "reason": "The context lists TRX-2026-SUB-002 on 2026-04-07, kode_akun 521211, 8.000.000, status submitted.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-001 tanggal 2026-04-06 untuk akun 521211 Realisasi Belanja Bahan bernilai Rp 35.000.000 dengan status Terverifikasi.",
+              "reason": "The context lists TRX-2026-VER-001 on 2026-04-06, kode_akun 521211, 35.000.000, status verified.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p022",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Segala biaya yang timbul akibat diterbitkannya SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 dibebankan pada DIPA KPU Provinsi Sulawesi Utara Tahun Anggaran 2026.",
+              "reason": "The excerpt from the SK states that all costs arising from the decision are charged to DIPA KPU Provinsi Sulawesi Utara Tahun Anggaran 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Biaya SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 dibebankan pada Kode Akun 521211 (Belanja Bahan).",
+              "reason": "The SK excerpt explicitly mentions Kode Akun 521211 (Belanja Bahan) for the costs.",
+              "verdict": 1
+            },
+            {
+              "statement": "SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 ditetapkan pada tanggal 10 Februari 2026.",
+              "reason": "The SK excerpt states Tanggal Penetapan : 10 Februari 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 memiliki kode klasifikasi PL.01.1 (Perencanaan Pemilu & Pilkada).",
+              "reason": "The SK excerpt states Kode Klasifikasi : PL.01.1 (Perencanaan Pemilu & Pilkada).",
+              "verdict": 1
+            },
+            {
+              "statement": "SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 berstatus retensi Aktif dengan nasib akhir Permanen.",
+              "reason": "The SK excerpt states Status Retensi : Aktif (Nasib Akhir: Permanen).",
+              "verdict": 1
+            },
+            {
+              "statement": "SK Tim Monitoring dan Evaluasi Tahapan Pilkada 2026 bernomor 142/PL.01.1-Kpt/71/2026 dan bertanggal 2026-02-10.",
+              "reason": "The source header lists Nomor: 142/PL.01.1-Kpt/71/2026 and Tanggal: 2026-02-10 for this SK.",
+              "verdict": 1
+            },
+            {
+              "statement": "Akun 521211 (Belanja Bahan) Tahun Anggaran 2026 dikelola oleh Subbagian Keuangan, Umum dan Logistik (UMLOG).",
+              "reason": "The query result row for tahun_anggaran 2026, kode_akun 521211 Belanja Bahan lists nama_bagian Subbagian Keuangan, Umum dan Logistik (UMLOG).",
+              "verdict": 1
+            },
+            {
+              "statement": "Pagu aktif Akun 521211 (Belanja Bahan) Tahun Anggaran 2026 adalah Rp 150.000.000.",
+              "reason": "The query result shows pagu_aktif 150.000.000 for akun 521211 in 2026.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p023",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Daftar surat tugas menampilkan 1 surat tugas terbaru.",
+              "reason": "The first result has 1 row containing a single surat tugas, so the list shows one surat tugas.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat tugas 089/HR.01.2-ST/71/V/2026 bermaksud melaksanakan supervisi kesiapan logistik dan verifikasi administrasi.",
+              "reason": "The maksud_tugas is Melaksanakan supervisi kesiapan logistik dan verifikasi administrasi Pilkada 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat tugas 089/HR.01.2-ST/71/V/2026 bertempat di Kota Bitung.",
+              "reason": "The tempat_tugas is Kota Bitung.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat tugas 089/HR.01.2-ST/71/V/2026 dijadwalkan dari 2026-05-12 sampai 2026-05-14.",
+              "reason": "The tanggal_mulai is 2026-05-12 and tanggal_selesai is 2026-05-14.",
+              "verdict": 1
+            },
+            {
+              "statement": "Ahmad Kurniawan adalah pelaksana surat tugas 089/HR.01.2-ST/71/V/2026 dengan peran Ketua Tim Supervisi.",
+              "reason": "The second result shows id_surat_tugas 1 (the surat tugas with this number) with Ahmad Kurniawan as Ketua Tim Supervisi.",
+              "verdict": 1
+            },
+            {
+              "statement": "Siti Rahmawati adalah pelaksana surat tugas 089/HR.01.2-ST/71/V/2026 dengan peran Anggota Tim Supervisi.",
+              "reason": "The second result shows id_surat_tugas 1 with Siti Rahmawati as Anggota Tim Supervisi.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat tugas 089/HR.01.2-ST/71/V/2026 dibebankan pada akun anggaran 524111 Belanja Perjalanan Dinas Biasa.",
+              "reason": "The row lists kode_akun 524111 and nama_akun Belanja Perjalanan Dinas Biasa.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p024",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Terdapat 8 transaksi realisasi anggaran dengan semua status pada Tahun Anggaran 2026.",
+              "reason": "The status summary for 2026 sums to 2+1+2+3 = 8 transactions, and the detail result lists 8 rows.",
+              "verdict": 1
+            },
+            {
+              "statement": "Total nilai 8 transaksi realisasi anggaran adalah Rp 121.500.000.",
+              "reason": "12.500.000 + 4.000.000 + 20.000.000 + 85.000.000 = 121.500.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 2 transaksi Draft dengan nilai Rp 12.500.000.",
+              "reason": "The summary shows draft with 2 transactions totaling 12.500.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 1 transaksi Ditolak/Dikembalikan dengan nilai Rp 4.000.000.",
+              "reason": "The summary shows rejected with 1 transaction totaling 4.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 2 transaksi Diajukan dengan nilai Rp 20.000.000.",
+              "reason": "The summary shows submitted with 2 transactions totaling 20.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Terdapat 3 transaksi Terverifikasi dengan nilai Rp 85.000.000.",
+              "reason": "The summary shows verified with 3 transactions totaling 85.000.000.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-008 tanggal 2026-04-13 untuk akun 532111 Belanja Modal Peralatan Komputer di Subbagian RENDATIN bernilai Rp 12.000.000 dan berstatus Diajukan.",
+              "reason": "The row lists TRX-2026-SUB-008, 2026-04-13, 532111, Belanja Modal Peralatan Komputer, Subbagian RENDATIN, 12.000.000, submitted.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-007 tanggal 2026-04-12 untuk akun 522111 Belanja Langganan Listrik dan Internet di Subbagian UMLOG bernilai Rp 20.000.000 dan berstatus Terverifikasi.",
+              "reason": "The row lists TRX-2026-VER-007, 2026-04-12, 522111, Belanja Langganan Listrik dan Internet, UMLOG, 20.000.000, verified.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-REJ-006 tanggal 2026-04-11 untuk akun 524111 Belanja Perjalanan Dinas Biasa di Subbagian Teknis Penyelenggaraan Pemilu bernilai Rp 4.000.000 dan berstatus Ditolak/Dikembalikan.",
+              "reason": "The row lists TRX-2026-REJ-006, 2026-04-11, 524111, Subbagian Teknis Penyelenggaraan Pemilu, 4.000.000, rejected.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-005 tanggal 2026-04-10 untuk akun 524111 Belanja Perjalanan Dinas Biasa di Subbagian Teknis Penyelenggaraan Pemilu bernilai Rp 7.500.000 dan berstatus Draft.",
+              "reason": "The row lists TRX-2026-DRF-005, 2026-04-10, 524111, Subbagian Teknis Penyelenggaraan Pemilu, 7.500.000, draft.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-004 tanggal 2026-04-09 untuk akun 524111 Belanja Perjalanan Dinas Biasa di Subbagian Teknis Penyelenggaraan Pemilu bernilai Rp 30.000.000 dan berstatus Terverifikasi.",
+              "reason": "The row lists TRX-2026-VER-004, 2026-04-09, 524111, Subbagian Teknis Penyelenggaraan Pemilu, 30.000.000, verified.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-DRF-003 tanggal 2026-04-08 untuk akun 521211 Belanja Bahan di Subbagian UMLOG bernilai Rp 5.000.000 dan berstatus Draft.",
+              "reason": "The row lists TRX-2026-DRF-003, 2026-04-08, 521211, Belanja Bahan, UMLOG, 5.000.000, draft.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-SUB-002 tanggal 2026-04-07 untuk akun 521211 Belanja Bahan di Subbagian UMLOG bernilai Rp 8.000.000 dan berstatus Diajukan.",
+              "reason": "The row lists TRX-2026-SUB-002, 2026-04-07, 521211, Belanja Bahan, UMLOG, 8.000.000, submitted.",
+              "verdict": 1
+            },
+            {
+              "statement": "Transaksi TRX-2026-VER-001 tanggal 2026-04-06 untuk akun 521211 Belanja Bahan di Subbagian UMLOG bernilai Rp 35.000.000 dan berstatus Terverifikasi.",
+              "reason": "The row lists TRX-2026-VER-001, 2026-04-06, 521211, Belanja Bahan, UMLOG, 35.000.000, verified.",
+              "verdict": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p025",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Tidak ditemukan surat masuk dari pengirim KPU Kabupaten Minahasa Selatan pada data yang dapat diakses akun pengguna.",
+              "reason": "The context only shows a count of 0 and empty results without stating what was searched; it does not mention surat masuk, the sender KPU Kabupaten Minahasa Selatan, or access scope, so the specific claim cannot be directly inferred.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p026",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Tidak ditemukan surat masuk yang belum selesai ditindaklanjuti, ditugaskan kepada Ahmad Kurniawan, dan berasal dari pengirim KPU Kabupaten Minahasa Utara.",
+              "reason": "The context shows a count of 1 and then an empty result, without any mention of surat masuk, Ahmad Kurniawan, follow-up status, or the sender KPU Kabupaten Minahasa Utara, so this specific claim cannot be directly inferred.",
+              "verdict": 0
+            },
+            {
+              "statement": "Hasil pencarian tersebut terbatas pada data yang dapat diakses akun pengguna.",
+              "reason": "The context says nothing about access restrictions or the user's account scope.",
+              "verdict": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "r2p027",
+        "answer": {
+          "statements": [
+            {
+              "statement": "Surat 405/PL.02.1-Und/7102/IV/2026 adalah Undangan Rapat Koordinasi Pemutakhiran Data Pemilih (DPT) Pilkada 2026.",
+              "reason": "The perihal for this nomor is Undangan Rapat Koordinasi Pemutakhiran Data Pemilih (DPT) Pilkada 2026.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat 405/PL.02.1-Und/7102/IV/2026 berstatus Ditugaskan (assigned).",
+              "reason": "The status column shows assigned.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat 405/PL.02.1-Und/7102/IV/2026 dikirim oleh KPU Kabupaten Minahasa.",
+              "reason": "The pengirim column shows KPU Kabupaten Minahasa.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat 405/PL.02.1-Und/7102/IV/2026 bertanggal 2026-04-15.",
+              "reason": "The tanggal column shows 2026-04-15.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat 405/PL.02.1-Und/7102/IV/2026 adalah surat masuk dengan nomor agenda AGD-2026-014.",
+              "reason": "The kind is masuk and nomor_agenda is AGD-2026-014.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat 405/PL.02.1-Und/7102/IV/2026 ditujukan kepada Ketua KPU Provinsi Sulawesi Utara.",
+              "reason": "The tujuan column shows Ketua KPU Provinsi Sulawesi Utara.",
+              "verdict": 1
+            },
+            {
+              "statement": "Surat 405/PL.02.1-Und/7102/IV/2026 bersifat Segera.",
+              "reason": "The sifat_surat column shows Segera.",
+              "verdict": 1
+            },
+            {
+              "statement": "Petugas surat 405/PL.02.1-Und/7102/IV/2026 adalah Ahmad Kurniawan.",
+              "reason": "The petugas column shows Ahmad Kurniawan.",
+              "verdict": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Judge"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "judge:faithfulness-verdicts-1",
+      "phaseIndex": 1,
+      "phaseTitle": "Judge",
+      "agentId": "a5e77676d88dc93c2",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796603542644,
+      "queuedAt": 1796603542583,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the judge model in an automated evaluation pipeline. Read exactly these files, issuing all the Read calls together in one step:\n- C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\postfix_eval\\blind_after\\judge_opus\\batches\\r2_NLIStatementOutput_01.txt\n\nTogether the files contain 9 complete prompts written for a judge model, with ids r2p001 to r2p009. Each prompt sits betwe…",
+      "promptFramed": true,
+      "lastProgressAt": 1796603599344,
+      "tokens": 86889,
+      "toolCalls": 2,
+      "durationMs": 56699,
+      "resultPreview": "{\"answers\":[{\"id\":\"r2p001\",\"answer\":{\"statements\":[{\"statement\":\"KPU Kabupaten Minahasa mengundang perwakilan KPU Provinsi Sulawesi Utara untuk menghadiri Rapat Koordinasi Pemutakhiran DPT.\",\"reason\":\"The letter is headed KOMISI PEMILIHAN UMUM KABUPATEN MINAHASA and says it invites representatives of KPU Provinsi Sulawesi Utara to attend the Rapat Koordinasi Pemutakhiran DPT.\",\"verdict\":1},{\"state…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "judge:faithfulness-verdicts-2",
+      "phaseIndex": 1,
+      "phaseTitle": "Judge",
+      "agentId": "ad02e5b54b86dc10d",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796603542644,
+      "queuedAt": 1796603542583,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the judge model in an automated evaluation pipeline. Read exactly these files, issuing all the Read calls together in one step:\n- C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\postfix_eval\\blind_after\\judge_opus\\batches\\r2_NLIStatementOutput_02.txt\n\nTogether the files contain 9 complete prompts written for a judge model, with ids r2p010 to r2p018. Each prompt sits betwe…",
+      "promptFramed": true,
+      "lastProgressAt": 1796603615211,
+      "tokens": 86529,
+      "toolCalls": 2,
+      "durationMs": 72561,
+      "resultPreview": "{\"answers\":[{\"id\":\"r2p010\",\"answer\":{\"statements\":[{\"statement\":\"SOP Pemusnahan Arsip PKPU 17 Tahun 2023 bertanggal 05 Januari 2026.\",\"reason\":\"The excerpt header gives Tanggal: 2026-01-05 for this SOP, and the body also shows 05 Januari 2026.\",\"verdict\":1},{\"statement\":\"Pasal 4 SOP Pemusnahan Arsip PKPU 17 Tahun 2023 mengatur Tenggat Verifikasi dan Formulir Pemusnahan.\",\"reason\":\"The context stat…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "judge:faithfulness-verdicts-3",
+      "phaseIndex": 1,
+      "phaseTitle": "Judge",
+      "agentId": "ab11fae6d6db52a21",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796603542644,
+      "queuedAt": 1796603542584,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the judge model in an automated evaluation pipeline. Read exactly these files, issuing all the Read calls together in one step:\n- C:\\Users\\Nitro 5\\PTP-KPU\\backend\\tests\\kirana_readiness\\ragas_run\\postfix_eval\\blind_after\\judge_opus\\batches\\r2_NLIStatementOutput_03.txt\n\nTogether the files contain 9 complete prompts written for a judge model, with ids r2p019 to r2p027. Each prompt sits betwe…",
+      "promptFramed": true,
+      "lastProgressAt": 1796603621310,
+      "tokens": 91649,
+      "toolCalls": 2,
+      "durationMs": 78659,
+      "resultPreview": "{\"answers\":[{\"id\":\"r2p019\",\"answer\":{\"statements\":[{\"statement\":\"Sistem belum berhasil mengambil data yang diminta saat ini.\",\"reason\":\"The context consists only of error messages stating the table is unavailable and the query failed to run, so the system did not retrieve the requested data.\",\"verdict\":1},{\"statement\":\"Pengguna diminta memperjelas pertanyaan.\",\"reason\":\"The context contains only e…"
+    }
+  ],
+  "totalTokens": 265067,
+  "totalToolCalls": 6
+}

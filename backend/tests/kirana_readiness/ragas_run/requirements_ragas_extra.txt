@@ -1,0 +1,12 @@
+# Dependencies of backend/kirana-llm (pyproject.toml). The package itself is imported
+# from source through sys.path, so the repo is not modified by an editable install.
+# 0.3.38 (newest prebuilt CPU wheel on the project index) crashes on this CPU at
+# llama_backend_init with STATUS_ILLEGAL_INSTRUCTION (0xC000001D); 0.3.36 is the newest
+# prebuilt wheel on that index that runs here (AVX2). KIRANA requires >=0.3.2.
+llama-cpp-python==0.3.36
+python-dotenv>=1.0
+# Needed by the readiness harness (DATABASE_URL=sqlite+aiosqlite:///:memory:)
+aiosqlite
+# RAGAS evaluation, local embeddings (ONNX, no torch)
+ragas
+fastembed
