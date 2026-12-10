@@ -879,6 +879,16 @@ async def run_query(sql: str, *, user=None) -> str:
     try:
         async with engine.connect() as conn:
             if engine.dialect.name == "mysql":
+                # A statement the client gives up on (timeout below) is also stopped on the server.
+                try:
+                    await conn.execute(text(f"SET SESSION MAX_EXECUTION_TIME = {QUERY_TIMEOUT_SECONDS * 1000}"))
+                except Exception:
+                    logger.debug("KIRANA could not set MAX_EXECUTION_TIME", exc_info=True)
+                # Lists built with GROUP_CONCAT are cut at 1024 bytes by default.
+                try:
+                    await conn.execute(text("SET SESSION group_concat_max_len = 65535"))
+                except Exception:
+                    logger.debug("KIRANA could not set group_concat_max_len", exc_info=True)
                 # Writes fail at the database level even if validation is wrong.
                 await conn.execute(text("START TRANSACTION READ ONLY"))
             try:

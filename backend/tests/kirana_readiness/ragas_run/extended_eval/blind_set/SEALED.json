@@ -1,9 +1,0 @@
-{
- "what": "Hidden test set written, reviewed and sealed by independent agents (workflow wf_918ce4e2-a6b, Claude Opus 5.5). The developer of the fix did not read this file before the final test.",
- "file": "benchmark_cases_blind.json",
- "sha256": "6790573c0d10629de1972c6eb4c56d447d3c54c48e022714e71e04ded6a8b940",
- "sealed_local": "2026-12-07T04:08:43+08:00",
- "cases": 30,
- "author_tokens": 451945,
- "disclosure": "The sealing agent's one-sentence note, which the developer saw, mentioned that case BA-01 asks for an agenda number, that BM-03 has forbidden strings with 9-digit numbers and that BD-05 has no forbidden claims. No other content was seen. No change to the fix was made because of that note."
-}

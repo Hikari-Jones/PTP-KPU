@@ -16,6 +16,7 @@ import logging
 import math
 import re
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from sqlalchemy import text
@@ -385,6 +386,78 @@ _DATE_RE = re.compile(
     r"\b\d{1,2}\s+(?:januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\b|"
     r"\b\d{4}-\d{2}-\d{2}\b", re.IGNORECASE)
 
+_MONTH_NAMES = "januari februari maret april mei juni juli agustus september oktober november desember".split()
+_FULL_DATE = re.compile(r"\b(\d{1,2})\s+(" + "|".join(_MONTH_NAMES) + r")\s+(\d{4})\b|\b\d{4}-\d{2}-\d{2}\b", re.I)
+
+
+async def compare_event_passages(query: str, user) -> str:
+    """Disambiguate two meetings only when both have dated, attributable passages."""
+    dates = {m[0].lower() for m in _FULL_DATE.finditer(query)}
+    if len(dates) != 1:
+        return ""
+    asked = next(iter(dates))
+    chunks = await retrieve_chunks(query, user=user, top_k=20, min_score=0.0, relative_floor=0.0)
+    events = {}
+    for chunk in chunks:
+        lines = [line.strip() for line in chunk.text.splitlines() if line.strip()]
+        for index, line in enumerate(lines):
+            if not re.search(r"\b(?:dilaksanakan|berlangsung|diselenggarakan)\b", line, re.I):
+                continue
+            match = _FULL_DATE.search(line)
+            if not match:
+                continue
+            if index and not re.search(r"\b(?:rapat|pertemuan|kegiatan)\b", line, re.I):
+                line = lines[index - 1] + " " + line
+            terms = set(_tokenize(query)) & set(_tokenize(chunk.doc_title + " " + line))
+            if len(terms) >= 3:
+                key = (chunk.source_type, chunk.doc_id, match[0].lower())
+                if key not in events or len(events[key][1]) < len(line):
+                    events[key] = (chunk, line)
+    if len(events) != 2 or len({key[:2] for key in events}) != 2 or sum(key[2] == asked for key in events) != 1:
+        return ""
+    lines = ["Kedua dokumen memuat jadwal kegiatan yang berbeda."]
+    for chunk, line in events.values():
+        lines.append(f"- **{chunk.doc_title}** ({chunk.doc_number}): {line}")
+    return "\n".join(lines)
+
+
+def _event_interval(query, chunks):
+    """Compare unambiguous dates attached to events in visible, retrieved documents."""
+    if not re.search(r"\b(?:selisih|slisih|selang|jarak|(?:berapa|brp) (?:hr|hari))\b", query, re.I):
+        return ""
+    events = {}
+    for chunk in chunks:
+        key = (chunk.source_type, chunk.doc_id)
+        for line in chunk.text.splitlines():
+            if not re.search(r"\b(?:rapat|pertemuan|dilaksanakan|diselenggarakan|berlangsung)\b", line, re.I):
+                continue
+            for match in _FULL_DATE.finditer(line):
+                try:
+                    event = (date(int(match[3]), _MONTH_NAMES.index(match[2].lower()) + 1, int(match[1]))
+                             if match[1] else date.fromisoformat(match[0]))
+                except ValueError:
+                    continue
+                events.setdefault(key, set()).add((event, chunk.doc_title, chunk.doc_date))
+    if len(events) not in (1, 2) or any(len(items) != 1 for items in events.values()):
+        return ""
+    values = [next(iter(items)) for items in events.values()]
+    if len(values) == 2:
+        if not re.search(r"rapat|pertemuan|kegiatan|acara", query, re.I):
+            return ""
+        first, second = sorted(values)
+        return (f"Kegiatan dalam **{first[1]}** ({first[0]:%d-%m-%Y}) dan **{second[1]}** "
+                f"({second[0]:%d-%m-%Y}) berselisih **{(second[0] - first[0]).days} hari**.")
+    if not re.search(r"penetapan|ditetapkan|(?:tanggal|tgl) (?:surat|srt)|suratnya|srtnya", query, re.I):
+        return ""
+    event, title, issued = values[0]
+    try:
+        start = date.fromisoformat(str(issued)[:10])
+    except ValueError:
+        return ""
+    days = (event - start).days
+    return (f"**{title}** bertanggal {start:%d-%m-%Y}. Kegiatan berlangsung pada {event:%d-%m-%Y}, "
+            f"**{abs(days)} hari** {'sesudah' if days >= 0 else 'sebelum'} tanggal dokumen.")
+
 
 def format_extractive_answer(query: str, chunks: Sequence[RetrievedChunk]) -> str:
     """Produce a concise, 100% faithful cited answer directly from Top-K retrieved chunks."""
@@ -396,6 +469,8 @@ def format_extractive_answer(query: str, chunks: Sequence[RetrievedChunk]) -> st
 
     q_terms = set(_tokenize(query, drop_stopwords=True))
     top = chunks[0]
+    cited = [c for c in chunks[:2] if (c.source_type, c.doc_id) == (top.source_type, top.doc_id) or c.score >= top.score * 0.78]
+    interval = _event_interval(query, cited)
 
     # Pick the most relevant lines inside the top chunk(s) so the answer is direct and concise
     selected_lines: List[str] = []
@@ -419,6 +494,12 @@ def format_extractive_answer(query: str, chunks: Sequence[RetrievedChunk]) -> st
             # kept even when it shares no word with the question: "sebesar" may end one line and
             # "Rp 18.500.000" begin the next.
             asked_fact = bool((wants_amount and _AMOUNT_RE.search(ln)) or (wants_date and _DATE_RE.search(ln)))
+            if re.search(r"siapa.{0,35}(?:mengakses|boleh.*akses)|boleh mengakses", query, re.I):
+                if re.search(r"hanya.{0,40}(?:akses|administrator)|pemilik dokumen", ln, re.I):
+                    overlap += 6
+            if re.search(r"pejabat|ditetapkan oleh|yang menetapkan", query, re.I):
+                if re.search(r"^\s*keputusan\s+(?:ketua|sekretaris|kepala|menteri)|ditetapkan oleh", ln, re.I):
+                    overlap += 6
             # Skip boilerplate title banners if specific clauses matched
             if overlap > 0 or asked_fact:
                 scored_lines.append((overlap * 2 + has_fact + (3 if asked_fact else 0), idx, ln))
@@ -436,6 +517,8 @@ def format_extractive_answer(query: str, chunks: Sequence[RetrievedChunk]) -> st
                     selected_lines.append(ln)
 
     body_md = "\n".join(f"- {ln}" for ln in selected_lines[:6])
+    if interval:
+        body_md = interval + "\n\n" + body_md
     sources = []
     seen_docs = set()
     for ch in chunks[:2]:

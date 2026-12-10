@@ -54,3 +54,5 @@ Thumbs.db
 
 # Generated check reports (scripts/check.py)
 reports/
+
+/backend/tests/kirana_readiness/ragas_run/

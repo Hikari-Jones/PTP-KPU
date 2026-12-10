@@ -157,12 +157,15 @@ def stream_chat(
     max_tokens: Optional[int] = None,
     stop: Optional[List[str]] = None,
     cancel: Optional[threading.Event] = None,
+    grammar=None,
 ) -> Iterator[str]:
     """Yield the answer piece by piece as it is generated.
 
     `messages` is [{"role": "system"|"user"|"assistant", "content": ...}, ...].
     Stop iterating (or call `.close()`) to abort generation early. `cancel` lets
     a request that was abandoned while waiting its turn skip the work entirely.
+    `grammar` (a llama_cpp.LlamaGrammar) restricts the output to that grammar, e.g. a
+    JSON object of a given schema.
     """
     llm = get_llm()
     max_tokens = max_tokens or config.MAX_TOKENS
@@ -179,6 +182,8 @@ def stream_chat(
             stop=stop or [],
             stream=True,
         )
+        if grammar is not None:
+            completion_kwargs["grammar"] = grammar
         try:
             stream = llm.create_chat_completion(min_p=effective_min_p, **completion_kwargs)
         except TypeError:

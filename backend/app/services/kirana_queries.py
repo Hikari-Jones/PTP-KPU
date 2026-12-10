@@ -1781,23 +1781,51 @@ async def _handle_arsip_content_rag(message: str, *, user) -> Optional[Dict[str,
             return not_found
 
     text = kirana_doc_rag.format_extractive_answer(message, chunks)
+    facets = []
+    if re.search(r"siapa.{0,40}(?:mengakses|boleh.{0,10}akses)|boleh mengakses", message, re.I):
+        facets.append(("akses administrator pemilik izin", r"\b(?:hanya|boleh|dilarang)\b.{0,60}\b(?:diakses|mengakses|membaca)\b"))
+    if re.search(r"ditetapkan oleh|pejabat siapa|siapa yang menetapkan", message, re.I):
+        facets.append(("keputusan pejabat sekretaris ketua kepala", r"^keputusan\s+(?:ketua|sekretaris|kepala|menteri)\b"))
+    if chunks and facets:
+        target = chunks[0]
+        for search, pattern in facets:
+            extra = await kirana_doc_rag.retrieve_chunks(search, user=user, top_k=40, min_score=0.0, relative_floor=0.0)
+            same = [c for c in extra if (c.source_type, c.doc_id) == (target.source_type, target.doc_id)]
+            found = next(((line.strip(), c) for c in same for line in c.text.splitlines()
+                          if re.search(pattern, line.strip(), re.I)), None)
+            if found and found[0] not in text:
+                text = found[0] + "\n\n" + text
+                if found[1] not in chunks:
+                    chunks = [*chunks, found[1]]
     # A question that joins a document with the budget ("the amount requested in the nota dinas,
     # the account it is charged to and that account's pagu"): the account codes the retrieved
     # passage itself names are looked up, so the table figures belong to the right account.
-    if _BUDGET_FIGURE_WORDS_RE.search(message or ""):
-        top_doc = chunks[0].doc_id
-        passage = " ".join(c.text for c in chunks if c.doc_id == top_doc)
+    account_unit = None
+    if _BUDGET_FIGURE_WORDS_RE.search(message or "") or re.search(r"pengelola akun|akun yang dibebani", message, re.I):
+        top_doc = (chunks[0].source_type, chunks[0].doc_id)
+        passage = " ".join(c.text for c in chunks if (c.source_type, c.doc_id) == top_doc)
         codes = list(dict.fromkeys(kirana_semantic._ACCOUNT_CODE_RE.findall(passage)))[:3]
         if codes:
-            figures = await kirana_semantic.answer_for_accounts(codes, message, user=user)
+            amounts = {int(value.replace(".", "")) for value in re.findall(
+                r"\bRp\.?\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,00)?\s+yang\s+dibebankan\b", passage, re.I)}
+            amount = next(iter(amounts)) if len(amounts) == 1 and "permohonan" in message.lower() else None
+            figures = await kirana_semantic.answer_for_accounts(codes, message, user=user, requested_amount=amount)
             if figures is not None and figures.get("text"):
+                account_unit = figures.get("account_unit")
                 text += "\n\nData anggaran akun yang disebut dalam dokumen tersebut:\n\n" + figures["text"]
     # A question that joins a document with the employee records ("siapa ketua timnya dan apa
     # jabatannya"): the employees the passage names, with the line that names them and their
     # position from the employee table.
     if re.search(r"\b(siapa|jabatan\w*|ketua\w*|anggota|pelaksana|penanggung\s+jawab|bagian|subbagian|nip)\b",
                  message or "", re.IGNORECASE):
-        named_people = await _employees_named_in(chunks, user)
+        chair_units = set()
+        named_people = await _employees_named_in(chunks, user, chair_units=chair_units)
+        if (account_unit and account_unit != "-" and len(chair_units) == 1
+                and re.search(r"ketua tim|ketuanya", message, re.I) and "subbagian" in message.lower()):
+            relation = "sama" if account_unit in chair_units else "berbeda"
+            text = f"Subbagian ketua tim dan subbagian pengelola akun **{relation}**.\n\n" + text
+        if re.search(r"ditetapkan oleh|yang menetapkan", message, re.I) and not re.search(r"anggota|ketua tim", message, re.I):
+            named_people = []
         if named_people and re.search(r"\b(siapa|pegawai)\b", message or "", re.IGNORECASE):
             # The people are what is asked: they come first, the passage after them.
             text = "Pegawai yang disebut dalam dokumen tersebut:\n\n" + "\n".join(named_people) + "\n\n" + text
@@ -1808,12 +1836,12 @@ async def _handle_arsip_content_rag(message: str, *, user) -> Optional[Dict[str,
     return {"text": text, "used_database": True, "doc_chunks": chunks}
 
 
-async def _employees_named_in(chunks: Sequence[Any], user) -> List[str]:
+async def _employees_named_in(chunks: Sequence[Any], user, *, chair_units=None) -> List[str]:
     """Employees (visible to the user) whose name occurs in the passages, with the line naming them."""
     if not chunks:
         return []
-    top_doc = chunks[0].doc_id
-    passage = "\n".join(c.text for c in chunks if c.doc_id == top_doc)
+    top_doc = (chunks[0].source_type, chunks[0].doc_id)
+    passage = "\n".join(c.text for c in chunks if (c.source_type, c.doc_id) == top_doc)
     # Candidate names: runs of two to four capitalised words in the passage.
     phrases = []
     for m in re.finditer(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,3})\b", passage):
@@ -1845,6 +1873,9 @@ async def _employees_named_in(chunks: Sequence[Any], user) -> List[str]:
             at = lines.index(line)
             if at > 0 and line[:1].islower() and lines[at - 1]:
                 line = lines[at - 1] + " " + line
+        if (chair_units is not None and r.get("nama_bagian") not in (None, "", "-")
+                and re.search(r"(?:diketuai oleh|ketua(?: tim)?\s*[:\-])\s*" + re.escape(name) + r"\b", line, re.I)):
+            chair_units.add(r["nama_bagian"])
         out.append(f"- **{_escape_md(name)}**: jabatan **{_escape_md(r.get('jabatan'))}**, {_escape_md(r.get('nama_bagian'))}"
                    + (f" (dalam dokumen: \"{_escape_md(line)[:220]}\")" if line else ""))
     return out[:6]

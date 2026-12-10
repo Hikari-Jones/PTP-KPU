@@ -66,8 +66,11 @@ N_THREADS_BATCH = _int("KIRANA_N_THREADS_BATCH", 0) or None
 # Enable Flash Attention when supported by llama-cpp-python (faster prefill, lower KV overhead).
 FLASH_ATTN = os.environ.get("KIRANA_FLASH_ATTN", "1") != "0"
 # Bounded in-RAM KV-prefix cache (MB) so repeated system prompts reuse evaluated KV states.
-# 128 MB fits comfortably in the 2.5 GB container while cutting follow-up TTFT dramatically.
-PROMPT_CACHE_MB = _int("KIRANA_PROMPT_CACHE_MB", 128)
+# Each cached prompt of the query-plan step (about 1,500 to 2,200 tokens) takes 55 to 80 MB with
+# the 3B model; 768 MB keeps the routing prompt and about ten source prompts, so a question
+# about a source asked before skips 20 to 30 s of prompt reading on CPU. It fits in the
+# backend's 5 GB container next to the 2.1 GB weights.
+PROMPT_CACHE_MB = _int("KIRANA_PROMPT_CACHE_MB", 768)
 # Dynamic min-p sampling prunes low-probability hallucination tails on 3B models.
 MIN_P = _float("KIRANA_MIN_P", 0.05)
 # Upper bound on the length of one answer, in tokens.

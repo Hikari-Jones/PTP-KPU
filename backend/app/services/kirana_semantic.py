@@ -77,6 +77,8 @@ _SHORTHAND = {
     "kyk": "seperti", "dlu": "dulu", "trakhir": "terakhir", "terakir": "terakhir",
     "monev": "monitoring dan evaluasi", "dispo": "disposisi", "dispossi": "disposisi", "disposis": "disposisi",
     "progrm": "program", "prog": "program", "urutin": "urutkan", "sj": "saja",
+    "pnting": "penting", "bkn": "bukan", "smt": "semester", "ngupload": "mengunggah",
+    "plg": "paling", "kcl": "kecil", "prnh": "pernah", "dipake": "dipakai",
 }
 # "tw1", "tw 2": a quarter written in shorthand.
 _QUARTER_SHORT_RE = re.compile(r"\btw\s*([1-4])\b", re.IGNORECASE)
@@ -333,6 +335,7 @@ class Scope:
     wants: str = "list"                    # count | list
     premise: bool = False                  # a why-question
     claims_excess: bool = False            # ... that claims a figure exceeds its limit
+    requested_amount: Optional[int] = None  # One amount explicitly charged in a retrieved document
     ranking: Optional[str] = None          # max | min
     uncertain: bool = False                # a restriction that cannot be applied reliably
     soft_tokens: List[str] = field(default_factory=list)   # inferred keywords (subject, title, purpose)
@@ -1514,7 +1517,8 @@ async def _answer_letter_type(s: Scope, user) -> Optional[Dict[str, Any]]:
     return {"text": "\n".join(lines), "used_database": True}
 
 
-async def answer_for_accounts(codes: Sequence[str], message: str, *, user=None, history=None) -> Optional[Dict[str, Any]]:
+async def answer_for_accounts(codes: Sequence[str], message: str, *, user=None, history=None,
+                              requested_amount: Optional[int] = None) -> Optional[Dict[str, Any]]:
     """Budget figures of the given account codes, with the measures the question mentions.
 
     Used when a document passage names the account a question is about. The codes come from
@@ -1532,6 +1536,8 @@ async def answer_for_accounts(codes: Sequence[str], message: str, *, user=None, 
     scope.account_class, scope.account_inferred, scope.visible_accounts = None, False, False
     scope.account_groups, scope.quarter_span = [], None
     scope.per_account, scope.wants_owner, scope.compare, scope.claims_excess = False, False, False, False
+    if len(safe) == 1:
+        scope.requested_amount = requested_amount
     if not re.search(r"\b(rpd|rencana\s+penarikan)\b", scope.text):
         # "Triwulan I" in such a question dates the document; it is not a request for the plan.
         scope.metrics = [m for m in scope.metrics if m != "rpd"]
@@ -1819,6 +1825,9 @@ async def _answer_budget(s: Scope, message: str, user, history) -> Optional[Dict
         for key in _MEASURE_ORDER:
             if key in wanted or (key == "pagu_efektif" and "sisa" in wanted):
                 lines.append(parts[key])
+        if s.requested_amount is not None and "sisa" in wanted:
+            relation = "melebihi" if s.requested_amount > f["sisa"] else "tidak melebihi"
+            lines.append(f"Nilai permohonan {rp(s.requested_amount)} {relation} sisa anggaran {rp(f['sisa'])}.")
         if s.wants_difference and "pagu_awal" in s.metrics and "pagu_aktif" in s.metrics:
             change = f["aktif"] - f["awal"]
             word = "naik" if change > 0 else "turun" if change < 0 else "tidak berubah"
@@ -1829,7 +1838,7 @@ async def _answer_budget(s: Scope, message: str, user, history) -> Optional[Dict
                     lines.append(f"- **Target RPD Triwulan {_QUARTER_NAMES[index - 1]}:** {rp(value)}")
         if s.premise and not s.claims_excess and not ("pagu_blokir" in s.metrics and f["blokir"] == 0):
             lines += ["", "Sistem tidak mencatat alasan di balik angka tersebut; data di atas adalah posisi saat ini."]
-        return {"text": "\n".join(lines), "used_database": True}
+        return {"text": "\n".join(lines), "used_database": True, "account_unit": f["bagian"]}
 
     # Several accounts: the count and the totals come from the database, the table shows the
     # measures that were asked for.

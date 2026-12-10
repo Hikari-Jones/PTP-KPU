@@ -32,7 +32,7 @@ from contextlib import aclosing
 from datetime import date
 from typing import Any, AsyncIterator, Dict, List, Optional, Sequence, Set
 
-from app.services import kirana_db, kirana_doc_rag, kirana_queries, kirana_semantic
+from app.services import kirana_db, kirana_doc_rag, kirana_plan, kirana_queries, kirana_semantic
 
 logger = logging.getLogger(__name__)
 
@@ -980,11 +980,44 @@ async def run_agent(
         yield {"type": "done", "model": kirana_llm.MODEL_NAME, "used_database": False}
         return
 
+    # Data questions: the model chooses a source and fills a checked plan; code writes the SQL
+    # (kirana_plan). A question about what a document says goes to the document search, an
+    # explanation to the model without data. When the plan layer has no answer, the earlier
+    # path below (fixed queries, then a model-written query) answers as before.
+    explain_only = False
+    # A follow-up to a draft the assistant just wrote ("ubah tanggalnya") edits the draft: the
+    # earlier path handles it.
+    follows_draft = any(t.get("role") == "assistant" and ("```" in (t.get("content") or "")
+                                                          or "NOTA DINAS" in (t.get("content") or ""))
+                        for t in relevant_history[-2:])
+    if not draft_mode and not user_asked_sql and not follows_draft and user is not None and kirana_plan.enabled():
+        yield {"type": "status", "text": "Memahami pertanyaan…"}
+        try:
+            planned = await kirana_plan.answer(message, routed=routed, user=user, history=relevant_history)
+        except Exception:
+            logger.exception("KIRANA plan layer failed")
+            planned = None
+        if planned is not None and planned.get("text"):
+            yield {"type": "token", "text": planned["text"]}
+            yield {"type": "done", "model": kirana_llm.MODEL_NAME, "used_database": bool(planned.get("used_database")),
+                   "answer_path": "plan:" + str(planned.get("route") or "")}
+            return
+        if planned is not None and planned.get("route") == "kutipan_teks":
+            yield {"type": "status", "text": "Membaca dokumen…"}
+            rag = await kirana_queries._handle_arsip_content_rag(routed, user=user)
+            if rag is not None and rag.get("text"):
+                yield {"type": "token", "text": rag["text"]}
+                yield {"type": "done", "model": kirana_llm.MODEL_NAME, "used_database": bool(rag.get("used_database")),
+                       "answer_path": "plan:kutipan_teks"}
+                return
+        explain_only = planned is not None and planned.get("route") == "penjelasan"
+
     # High-precision direct execution for complex multi-metric financial queries,
     # multi-hop Surat Tugas joins, document-body RAG, help/capabilities queries,
     # prompt-injection/security guards, and read-only write-attempt guards.
     # All DB reads inside `kirana_queries` execute strictly via RBAC-scoped queries.
-    if not draft_mode and not user_asked_sql and kirana_queries.should_handle_directly(routed, relevant_history):
+    if not draft_mode and not user_asked_sql and not explain_only and kirana_queries.should_handle_directly(
+            routed, relevant_history):
         if kirana_queries.match_data_intent(routed) is not None or kirana_queries._is_complex_budget_query(routed):
             yield {"type": "status", "text": "Membaca database…"}
         resolved = await kirana_queries.resolve_query(message, user=user, history=relevant_history)
@@ -998,7 +1031,7 @@ async def run_agent(
             return
 
     # Select compact, task-adaptive prompt mode to cut 3B prefill latency & boost accuracy
-    conceptual_mode = _is_pure_conceptual_question(routed, draft_mode, user_asked_sql)
+    conceptual_mode = explain_only or _is_pure_conceptual_question(routed, draft_mode, user_asked_sql)
     if draft_mode:
         prompt_mode = "draft"
     elif conceptual_mode:
